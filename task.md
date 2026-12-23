@@ -77,7 +77,7 @@ Done when: each threat maps to a control and to the task that tests it.
 - [ ] Django + Flutter skeletons, Docker Compose (Postgres, Redis), Makefile.
 - [ ] `make check`: ruff, mypy, pytest, `dart format --set-exit-if-changed`, `flutter analyze`,
       `flutter test`, Bandit, Semgrep, pip-audit, OSV-Scanner, Gitleaks.
-- [ ] GitHub Actions runs `make check` with read-only token; actions pinned by commit SHA.
+- [x] GitHub Actions runs `make check` with read-only token; actions pinned by commit SHA.
 - [x] Django production settings pass `manage.py check --deploy`.
 Tests: health endpoint; a planted fake secret is caught (then removed, never committed).
 

@@ -1,0 +1,2 @@
+# Cover tests as well as application code. Omit installed dependencies only.
+**/.venv/

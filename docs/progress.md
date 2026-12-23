@@ -101,3 +101,28 @@ Seven tests passed. Gitleaks git mode passed against a disposable single-commit 
 A direct clone failed certificate validation, so the full history scan and hosted run
 still need confirmation via GitHub Actions. Next inspect the workflow result for this
 commit, then continue T1 scanners and isolated client verification.
+
+## T1 · Hosted CI verified and local Semgrep rules
+
+GitHub reported [run 51403050247](https://github.com/membli7/ideal-invention/actions/runs/51403050247)
+successful on main for e250575. This confirms the read-only workflow, history scan
+and then-current make check. Verify each new revision separately.
+
+This step requires local rule fixtures to distinguish safe and unsafe code, cover
+all server Python including tests and block findings. make check-semgrep was initially
+absent. The first incomplete ruleset failed with missing annotated rule IDs. The
+initial directory scan skipped tests by default, so the project ignore file limits
+exclusions to installed environments. A clean non-Git copy still skipped tests, so
+the Makefile explicitly supplies every server Python file outside the environment.
+
+- Verified Semgrep 1.190.0 (LGPL-2.1-or-later) on PyPI. Use Python 3.12 on Linux x64.
+  Refresh the isolated scanner lock after dependency review using
+  uv pip compile --python-version 3.12 --no-annotate --no-header --generate-hashes
+  tools/semgrep/requirements.in -o tools/semgrep/requirements.txt.
+  Installation requires hashed wheels. No remote rules or metrics.
+- make check-semgrep passed all three fixture groups. The scan covered seven server
+  files and reported zero findings for debug mode, CSRF exemptions and constructed SQL.
+  These narrow checks do not replace a full audit. Clean-copy make check passed.
+- Next check this commit's hosted run. Continue T1 with offline dependency checks
+  for pip-audit and OSV-Scanner, Compose, Celery and isolated Flutter verification.
+  No client, migration or runtime database checks claimed. T1-AUDIT remains pending.

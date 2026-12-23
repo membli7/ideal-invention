@@ -1,0 +1,23 @@
+rules:
+  - id: django-production-debug
+    message: Production debug must remain off.
+    languages: [python]
+    severity: ERROR
+    pattern: DEBUG = True
+  - id: django-csrf-exemption
+    message: Keep CSRF protection on cookie-authenticated routes.
+    languages: [python]
+    severity: ERROR
+    pattern: |
+      @django.views.decorators.csrf.csrf_exempt
+      def $VIEW(...):
+          ...
+  - id: django-constructed-sql
+    message: Use scoped ORM queries instead of constructing SQL strings.
+    languages: [python]
+    severity: ERROR
+    pattern-either:
+      - pattern: $CURSOR.execute(f"...", ...)
+      - pattern: $CURSOR.execute($LEFT + $RIGHT, ...)
+      - pattern: $CURSOR.execute($TEMPLATE.format(...), ...)
+      - pattern: $CURSOR.execute($TEMPLATE % $INPUT, ...)
