@@ -1,0 +1,52 @@
+# 004 · Posting and valuation
+
+Store money as integer KES cents. Use exact decimal quantities to three places on the
+server and integer thousandths on the client. Carry weighted cost as a ratio of value
+to units. Round once per final line, half up to the cent. Never round the moving average
+before multiplying. Reversals negate stored amounts and original cost allocations.
+For partial returns cap cumulative amounts at the original, allocating the residual
+on the last return. Reject returns beyond the quantity sold.
+
+## Posting examples
+
+| Event | Debit | Credit |
+|---|---|---|
+| Purchase | Inventory | Cash, bank, M-Pesa or supplier payable |
+| Completed sale after discount | Actual payment accounts and customer receivable | Sales |
+| Known sale cost | COGS | Inventory |
+| Return | Sales returns and inventory if resalable with known cost | Refund account or receivable, and original COGS for the restored value |
+| Debt repayment | Payment account | Receivable |
+| Expense or stock loss | Operating expense or stock loss | Payment account or inventory respectively |
+| Owner deposit or draw | Payment account or drawings respectively | Capital or payment account respectively |
+| Agent customer deposit | Cash | Agent float |
+| Agent customer withdrawal | Agent float | Cash |
+| Earned commission | Receiving account or commission receivable | Commission income |
+
+Require at least two nonzero lines and equal debits and credits per posted journal.
+For unknown cost, post the balanced proceeds only, retain an explicit unresolved cost
+record and flag stock valuation and profit as incomplete. Never generate a zero cost
+substitute. A later correction appends a linked journal. Nonfinancial events such as
+a draft never create a journal. Transfers affect account flows once on each side.
+
+## Hand checks for T6–T14
+
+Two units at 10000 cents plus three at 15000 yield 65000 / 5 = 13000 cents per unit.
+Sell two for 40000 total on credit. On sale date revenue is 40000, COGS 26000,
+gross profit 14000, cash flow zero and remaining value 39000. Collect 12000 later.
+Receivables fall to 28000 with no new revenue. With expenses 3000, loss 1000 and
+commission 500 the period net is 10500. A separate half-cent test sells 0.500 unit
+at 101 cents per unit for 51 cents. Closing cost of a fully depleted lot must reconcile.
+
+Recognize completed sales less returns on their business dates, including credit.
+Gross is revenue less COGS. Net deducts expenses and stock losses and adds other income.
+Compute actual inflows less outflows per cash, bank and M-Pesa account separately.
+Report unitemised revenue amount and share of completed sales before returns, with returns
+shown separately. If denominator is zero show unavailable. A 10000 unitemised sale
+alongside 40000 itemised is 20% unknown, so total profit cannot be exact.
+
+Allow negative stock and flag it. Snapshot the last valid average at server application
+if available. If replenishing nonpositive stock, flag prior shortfalls for reconciliation
+and use known new receipt cost for remaining positive units. Never divide by zero.
+Count mode estimates opening plus received less closing. Display “estimated” in both
+languages on every surface. Keep this separate from posted sales, flag losses, returns
+or overlapping itemised records for review and never infer a payment account from a count.

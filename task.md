@@ -63,12 +63,12 @@ proves debits equal credits.
 
 ### Phase 0: Plan safely
 **T0. Design and threat model**
-- [ ] `docs/threat-model.md`: assets, actors (outsider, another shop, dishonest attendant,
+- [x] `docs/threat-model.md`: assets, actors (outsider, another shop, dishonest attendant,
       stolen phone, forged M-Pesa message/callback, malicious upload), data flows, controls,
       public endpoint list.
-- [ ] `docs/decisions/`: architecture, offline sync, accounting rules, auth.
-- [ ] Data model diagram and API outline.
-- [ ] Put unknowns in `docs/questions.md`.
+- [x] `docs/decisions/`: architecture, offline sync, accounting rules, auth.
+- [x] Data model diagram and API outline.
+- [x] Put unknowns in `docs/questions.md`.
 Done when: each threat maps to a control and to the task that tests it.
 **GATE 0: verify all T0 deliverables and trace each threat to a control and test task.**
 

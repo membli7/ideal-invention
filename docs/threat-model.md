@@ -1,0 +1,70 @@
+# T0 threat model
+
+Scope covers Android, the browser, the API, workers and offline storage. These are design
+requirements. The test column names future evidence, not tests already passed.
+
+## Assets and boundaries
+
+Protect customer and staff identity, balances, debt histories, receipts, SMS contents,
+stock and cost records, audit history, unsent operations, session credentials, signing
+keys and backups. A device, a third-party message and a background task can all supply
+incorrect data. Only the server can commit financial effects.
+
+1. An owner or attendant unlocks a device. Authentication crosses TLS into the API and
+   the SMS adapter. Only the minimum delivery data goes to an authorized provider.
+2. Android saves a pending event and outbox entry together. On reconnection the API checks
+   the session, current membership, resource and operation before accessing shop data.
+3. Services lock affected rows, compute amounts, post balanced entries, stock changes,
+   audit metadata and the sync result in one PostgreSQL transaction. Redis carries job
+   identifiers only. Workers recheck scope before reading private data.
+4. Files go to private quarantine. Validated input becomes a preview. An explicit confirmation
+   is a separate command. OCR stays local or fake until consent and provider authorization.
+5. Reports return to authorized clients. A shopkeeper previews customer text and chooses
+   the recipient in the share sheet. Once sent the app cannot recall it.
+6. Backups leave the database boundary encrypted. Keep keys separate and restore only in
+   an isolated environment. Treat logs and monitoring as separate disclosure boundaries.
+
+## Public endpoint allowlist
+
+Only GET /health (constant liveness), POST /auth/otp/request and POST /auth/otp/verify
+are proposed for anonymous access. Limit requests, enforce schemas and protect browser
+login against CSRF. No anonymous refresh, uploads, reports, admin or callback in v1.
+Session renewal requires a valid credential. Static client assets contain no shop data.
+Before Phase 7, document and test the callback exception separately.
+
+## Control and test register
+
+| ID | Actor and harm | Prevent or contain | Required evidence |
+|---|---|---|---|
+| R01 | Outsider takes over a phone account | Generic replies, phone and IP limits, hashed single-use expiring challenges | T2 compare responses, expire, exhaust attempts and race two verifications |
+| R02 | Another shop reads or edits records | Check membership plus object shop, scope joins and workers, enforce RLS | T3 run every route under both shops, test foreign references and reused connections |
+| R03 | Dishonest attendant changes prices or reads profit | Server totals, narrow input and output fields, immutable audit trail | T3 matrix denies role escalation and exports, T8 reject altered prices, T14 inspect report access |
+| R04 | Stolen phone reveals records or submits queued sales | Encrypted store, PIN, secure tokens, remote revocation and lock pending records | T2 revoke both token types, T10 reconnect revoked device and verify no posting or silent wipe |
+| R05 | Forged M-Pesa message inflates receipts | Unverified source, preview, unique shop code, explicit matching without new revenue | T11 test altered text, duplicate code, reversal and cross-shop reuse |
+| R06 | Forged or replayed callback credits wrong shop | Disable v1 route, later bind merchant and amount, require status confirmation | T3 reject absent route, Phase 7 test wrong merchant, replay, delay and failed confirmation in sandbox |
+| R07 | Malicious upload exhausts resources or injects instructions | Limit bytes, pixels and rows, inspect type, re-encode images, isolate parsing, drafts only | T5 reject oversized CSV, T15 exercise disguised files, hostile OCR and timeouts |
+| R08 | Repeated delivery doubles money or stock | Unique operation ID, payload binding and atomic posting | T8 duplicate submit, T10 interrupt before commit and after commit before acknowledgement |
+| R09 | Concurrent sales corrupt stock or margins | Lock product rows consistently, preserve unknown cost and negative stock flags | T6 concurrent receipts, T8 cost snapshot, T10 two devices sell last unit |
+| R10 | Browser attacker submits writes or steals session | Same-origin cookies, CSRF, restrictive headers and no token logs | T1-AUDIT inspect headers and CORS, T2 reject missing or foreign CSRF context |
+| R11 | Insider exports personal data or formulas | Owner-only export, neutralize formula cells, redact logs and minimize share text | T5 formula fixtures, T13 share preview, T14 export permissions, T16 deletion review |
+| R12 | Operator loses records or exposes backups | Separate keys, limit backup access, restore drills and sanitized telemetry | T18 restore and reconcile counts, balances and permissions in isolation |
+| R13 | Compromised build leaks secrets | Read-only CI, pinned actions, dependency review and secret scanning | T1 detect disposable fake secret, T1-AUDIT inspect permissions, T17 inspect release bundles |
+| R14 | Staff hides changes by editing history | Deny edits to posted entries and audit events, use linked reversals | T3 deny audit updates, T6 reverse movements, T7 check balanced reversals and duplicate reversal handling |
+
+Residual risk includes stale offline rights until reconnection, permanent loss of a destroyed
+unsynced device and misdirected shares. Show sync status, last successful sync and recipient
+preview. A pasted message alone never proves settlement.
+
+Design references: [OWASP authorization](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html),
+[OWASP uploads](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html)
+and [PostgreSQL row security](https://www.postgresql.org/docs/current/ddl-rowsecurity.html).
+
+## Evidence and priority
+
+At 0c7af6c the only executable path is Makefile line 2 invoking tools/check_docs.py
+on repository text. This local check has the caller's privileges. It proves no runtime
+security property. Run reviewed revisions without deployment credentials. AGENTS.md
+(Security rules) and task.md (T0 through T19) define the intended boundaries above.
+Start with account takeover and cross-shop isolation because either could affect every
+record in a shop. Next verify posting integrity, offline recovery and sensitive uploads.
+R06 depends on adding a callback after pilot. No attack or production exposure is asserted.
