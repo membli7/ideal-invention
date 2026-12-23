@@ -1,0 +1,36 @@
+name: Foundation checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install checksum-verified tools
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP"
+          mkdir check-bin
+          curl --fail --silent --show-error --location --retry 3 \
+            https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz -o gl.tgz
+          echo '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gl.tgz' | sha256sum -c -
+          tar -xzf gl.tgz -C check-bin gitleaks
+          curl --fail --silent --show-error --location --retry 3 \
+            https://github.com/astral-sh/uv/releases/download/0.14.0/uv-x86_64-unknown-linux-gnu.tar.gz -o uv.tgz
+          echo '5ef099434875a9c9178db4c6d058b829f9b0619aaf9258ee38dec848acc216b9  uv.tgz' | sha256sum -c -
+          tar -xzf uv.tgz -C check-bin --strip-components=1 uv-x86_64-unknown-linux-gnu/uv
+          echo "$RUNNER_TEMP/check-bin" >> "$GITHUB_PATH"
+      - name: Check commit history
+        run: gitleaks git --redact --no-banner --log-opts="--all" .
+      - name: Verify project
+        run: make check

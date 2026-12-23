@@ -85,3 +85,19 @@ insecure settings. No database or production credentials are needed.
 - Daybreak connected but reported no available scan credits and no saved repository scans.
   No paid scan launched. Client and database integration remain unverified.
   Next T1 step is read-only CI for make check with immutable action references.
+
+## T1 · Read-only GitHub Actions
+
+Acceptance is a push and pull request workflow on the standard public Linux runner with
+contents read permission, no persisted credentials, immutable action references and
+a mandatory make check. The local workflow contract test first failed on the missing
+workflow. It passed after implementation, as did actionlint 1.7.12. Verified the
+actions/checkout v7.0.1 MIT release commit and pinned its full SHA. The installation
+step checked Gitleaks and uv archives against published SHA-256 digests. No cache,
+write token, production secrets or external code analysis service is used.
+
+Executed the tool installation step and make check using uv 0.14.0 in a clean copy.
+Seven tests passed. Gitleaks git mode passed against a disposable single-commit tree.
+A direct clone failed certificate validation, so the full history scan and hosted run
+still need confirmation via GitHub Actions. Next inspect the workflow result for this
+commit, then continue T1 scanners and isolated client verification.
