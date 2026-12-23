@@ -45,3 +45,21 @@ security tools and a disposable secret detection test. No database connectivity,
 migration, device test or security audit is claimed. The cloud CLI plugin catalog timed
 out and no Daybreak plugin was exposed. Applied the published Codex Security threat
 model guidance manually and retry plugin discovery at future audit checkpoints.
+
+## T1 · Secret detection checkpoint
+
+The initial make check-secrets failed because the target was absent. Installed the
+MIT-licensed Gitleaks 8.30.1 release in a disposable tools directory after checking the
+Linux x64 archive SHA-256 against GitHub release metadata. Install the same version
+on PATH before running make check. The [release](https://github.com/gitleaks/gitleaks/releases/tag/v8.30.1)
+provides the binaries. This step scans the current tree. CI should also check history.
+
+make check-secrets detected one synthetic value outside the repository, removed its
+temporary directory and reported zero leaks in the staged source. Clean-copy make check
+also passed with six server tests. OpenAI's Codex Security threat model projection
+processed all 14 rows. This is document processing, not a completed Daybreak scan.
+
+Flutter 3.50.4 archive checksum matched the official stable release. Automatic review
+blocked startup due to cloud metadata access. Do not retry that network action.
+Use an isolated runner without metadata access for client checks. No verified client
+files yet. Continue T1 with the remaining tooling and CI. Do not start T1-AUDIT yet.
