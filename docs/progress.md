@@ -126,3 +126,29 @@ the Makefile explicitly supplies every server Python file outside the environmen
 - Next check this commit's hosted run. Continue T1 with offline dependency checks
   for pip-audit and OSV-Scanner, Compose, Celery and isolated Flutter verification.
   No client, migration or runtime database checks claimed. T1-AUDIT remains pending.
+
+## 2026-12-24 · T1 scanner dependency remediation
+
+[Hosted run 51403926337](https://github.com/membli7/ideal-invention/actions/runs/51403926337)
+passed for ab8d702. Local index matched that tree. Two untracked Flutter drafts are
+still unverified. Daybreak reported exhausted credits and no scan was launched.
+
+Acceptance is to eliminate affected build dependencies while preserving all three
+Semgrep rules, their fixtures, the seven server targets and blocking exit behavior.
+OSV-Scanner 2.8.1 scan source --offline on server/uv.lock and the Semgrep lock
+first returned 1. It reported five advisories for mcp 1.29.0 and two for wcmatch
+8.5.2 in the Python scanner environment. No advisory matched the 28 server lock
+entries. The Python frontend pins incompatible versions of these two libraries.
+
+The Linux x64 lock now pins just the official Semgrep 1.190.0 wheel by SHA-256.
+Only its standalone native executable runs. The --experimental flag selects this
+CLI implementation. Do not use the Python entry point or an old scanner virtualenv.
+Existing local virtualenvs are not removed. No rule exclusions were introduced.
+To refresh, verify the manylinux x86_64 wheel digest from PyPI, update the two pins
+and rerun the rule tests and the direct negative scan.
+
+make check-semgrep passed 3/3 rule tests and scanned all seven files. Running the
+same scanner with --error on the fixture found four violations and exited 1.
+Offline OSV retest returned 0 for the server and scanner locks. This checks package
+advisories, not bundled native libraries. Clean staged make check passed. Next add
+the offline OSV scan to make check, including failure on a missing advisory database.

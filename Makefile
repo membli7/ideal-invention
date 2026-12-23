@@ -29,13 +29,14 @@ check-deploy:
 		POSTGRES_PASSWORD=$$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))') \
 		uv run --locked python manage.py check --deploy --fail-level WARNING
 
-SEMGREP_ENV := tools/semgrep/.venv
-SEMGREP := $(SEMGREP_ENV)/bin/semgrep scan --metrics=off --disable-version-check --strict
+# The wheel includes a standalone native scanner. No Python frontend is invoked.
+SEMGREP_ENV := tools/semgrep/.native
+SEMGREP := $(SEMGREP_ENV)/osemgrep scan --experimental --metrics=off --disable-version-check --strict
 
 .PHONY: setup-semgrep check-semgrep
 setup-semgrep:
-	test -x $(SEMGREP_ENV)/bin/python || uv venv --python 3.12 $(SEMGREP_ENV)
-	uv pip sync --require-hashes --only-binary :all: --python $(SEMGREP_ENV)/bin/python tools/semgrep/requirements.txt
+	uv pip install --no-deps --only-binary :all: --require-hashes --target $(SEMGREP_ENV) -r tools/semgrep/requirements.txt
+	ln -sfn semgrep/bin/semgrep-core $(SEMGREP_ENV)/osemgrep
 
 check-semgrep: setup-semgrep
 	$(SEMGREP) --test --config tools/semgrep/django.yaml tools/semgrep/django.py

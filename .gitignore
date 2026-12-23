@@ -11,3 +11,6 @@ __pycache__/
 .codex/
 .dart_tool/
 build/
+
+# Isolated native Semgrep bundle
+/tools/semgrep/.native/
