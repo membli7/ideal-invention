@@ -1,12 +1,12 @@
 # task.md: Shop bookkeeping system
 
-Follow `AGENTS.md`. Do tasks in order. Stop at every GATE.
+Follow `AGENTS.md`. Do tasks in order. Verify every GATE and continue automatically on documented success.
 
 ## 1. Goal
 A shopkeeper can record sales, stock, purchases, expenses, debts, and M-Pesa activity
 on a phone or in a browser, in English or Swahili, and see true profit, cash, and stock.
 
-## 2. Assumptions (owner to confirm; record changes in docs/decisions/)
+## 2. Assumptions (working defaults; record changes in docs/decisions/)
 1. Country is Kenya, currency KES, timezone Africa/Nairobi.
 2. Android first, plus web. iOS is out of scope.
 3. One owner may have several shops; each shop may have attendants.
@@ -70,7 +70,7 @@ proves debits equal credits.
 - [ ] Data model diagram and API outline.
 - [ ] Put unknowns in `docs/questions.md`.
 Done when: each threat maps to a control and to the task that tests it.
-**GATE 0: owner approval.**
+**GATE 0: verify all T0 deliverables and trace each threat to a control and test task.**
 
 ### Phase 1: Foundation
 **T1. Repository, tooling, CI**
@@ -105,7 +105,7 @@ A new endpoint without a matrix entry fails the build.
 - [ ] en/sw localization, language switch, KES and date formatting, navigation, large touch targets.
 - [ ] Empty, loading, offline, and error states.
 Tests: missing translation key fails the build; widget tests in both languages; small screen.
-**GATE 1: audit `docs/audits/02.md` of T2-T4, then owner approval.**
+**GATE 1: audit `docs/audits/02.md` of T2-T4, then verify the results and resolve all Critical and High findings.**
 
 ### Phase 2: Stock
 **T5. Products**
@@ -134,12 +134,12 @@ shortage/overage record.
 - [ ] Web offline: decide and document what is supported; do not promise what is untested.
 Tests: duplicate delivery, out-of-order, crash mid-sync, two devices selling the same item,
 wrong device clock, permission removed while offline. No record lost or doubled.
-**GATE 2: audit `docs/audits/03.md` of money and sync, then owner approval.**
+**GATE 2: audit `docs/audits/03.md` of money and sync, then verify the results and resolve all Critical and High findings.**
 
 ### Phase 4: M-Pesa and debts
 **T11. M-Pesa manual, paste, statement import**
 - [ ] Parsers for English and Swahili confirmation messages and official statements, built from
-      redacted real samples supplied by the owner. If none exist, stop and ask.
+      redacted real samples supplied by the owner. If absent, record the blocker and defer the parsers. Never invent formats.
 - [ ] Preview before saving; dedupe by transaction code; mark source as
       manual / pasted / statement / verified. Pasted text is never "verified".
 - [ ] Match to sale, debt, expense, or transfer. Statement passwords are never stored.
@@ -161,10 +161,10 @@ day boundaries in Africa/Nairobi.
 - [ ] Capture, upload securely, `OcrProvider` interface, extract to an editable DRAFT.
 - [ ] Nothing changes stock or money until the user confirms. Manual entry always works.
 - [ ] Before choosing a real OCR service: present cost, data handling, and accuracy on the
-      owner's sample receipts, and wait for approval. Ask user consent before sending images out.
+      owner's sample receipts, and retain the manual fallback unless separately authorized. Require user consent before sending images out.
 Tests: non-image disguised as image, huge image, hostile text in image, wrong totals,
 provider timeout.
-**GATE 3: audit `docs/audits/04.md`, then owner approval.**
+**GATE 3: audit `docs/audits/04.md`, then verify the results and resolve all Critical and High findings.**
 
 ### Phase 6: Hardening and pilot
 **T16. Privacy and compliance** — privacy notice (en/sw), data inventory, retention, export
@@ -182,7 +182,7 @@ restore, error monitoring without personal data, rollback, dependency update pro
 
 **T19. Pilot** — usability script in Swahili and English, feedback form, 3-5 shops running
 alongside their paper records for 2 weeks, discrepancy log.
-**GATE 4: independent human penetration test and owner approval before wider release.**
+**GATE 4: independent human penetration test and documented release readiness before wider release. No automatic release.**
 
 ### Phase 7 (after pilot): Daraja C2B
 Precondition: a pilot shop with its own Till/Paybill and approved production access.
@@ -196,7 +196,7 @@ Tests: forged, replayed, delayed, duplicate, wrong-shop callbacks.
 
 ### Phase 8 (only if pilot users ask)
 In-app messaging, customer portal, push notifications, eTIMS integration, attendant analytics.
-Each needs its own design, threat model update, and approval.
+Each needs its own design, threat model update, and documented verification.
 
 ## 6. Release acceptance
 - A sale can be recorded offline and appears once after sync.

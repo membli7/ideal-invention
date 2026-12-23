@@ -10,13 +10,16 @@ The full specification and ordered task list are in `task.md`. Read it completel
 2. Do ONE task at a time, in order. Never start the next task with a failing check.
 3. For each task: restate acceptance criteria, write failing tests, implement the minimum,
    run `make check`, self-review the diff, update `docs/progress.md`, commit.
-4. Stop at every **GATE** in `task.md` and wait for the owner's written approval. This applies
-   in persistent or long-running mode too.
+4. Use automatic verification at every **GATE**. Record evidence before advancing.
+   Continue without routine sign-off when all checks and audits pass. Push each verified
+   step to main, verify the remote head and resume there. Never force-push.
+   Before T1 the check covers documentation only. T1 must add every specified tool.
+   Record incomplete work explicitly. Never treat an unavailable check as a pass.
 5. Never claim something works unless you ran it. In `docs/progress.md` record the command,
    its result, and anything you could NOT verify.
 6. If a requirement is ambiguous, or an external fact is unknown (M-Pesa, KRA, app store,
    library behaviour), check official documentation. If still unknown, write it in
-   `docs/questions.md` and ask. Do not invent API fields, endpoints, or legal rules.
+   `docs/questions.md` and document a safe fallback or blocker. Do not invent API fields, endpoints, or legal rules.
 7. No features that are not in `task.md`.
 
 ## Stack (do not change without approval)
@@ -75,11 +78,11 @@ docs/      progress.md, questions.md, threat-model.md, decisions/, audits/
 - Every endpoint needs tests for: success, unauthenticated, another shop's user, wrong role,
   invalid input.
 - Every bug fix starts with a failing test.
-- Never delete, skip, or weaken a test or scanner rule to make a build pass. Ask instead.
+- Never delete, skip, or weaken a test or scanner rule to make a build pass. Report and fix the cause.
 - External services (SMS, OCR, Daraja) sit behind interfaces and are faked in tests.
 - Coverage: at least 90% on ledger, sales, purchases, sync, mpesa, permissions; 80% overall.
 
-## Actions that need the owner's approval
+## Excluded from autonomous work without separate authorization
 Deploying, spending money, using production credentials, calling production Daraja or SMS,
 destructive database or git operations, force-push, disabling a security control,
 adding a paid service, changing the stack.
