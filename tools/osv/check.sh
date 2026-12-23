@@ -30,7 +30,7 @@ echo 'OSV advisory detection passed'
 
 status=0
 "$scanner" scan source --offline --all-packages --format json \
-  -L server/uv.lock -L tools/semgrep/requirements.txt > "$work/report.json" || status=$?
+  -L server/uv.lock -L tools/semgrep/requirements.txt -L tools/pip-audit/requirements.txt > "$work/report.json" || status=$?
 if [ "$status" != 0 ]; then
   python3 - "$work/report.json" <<'PY'
 import json
@@ -44,4 +44,6 @@ with open(sys.argv[1]) as report:
 PY
   exit "$status"
 fi
-python3 tools/osv/inventory.py "$work/report.json" server/uv.lock tools/semgrep/requirements.txt
+python3 tools/osv/inventory.py "$work/report.json" server/uv.lock tools/semgrep/requirements.txt tools/pip-audit/requirements.txt
+PIP_DISABLE_PIP_VERSION_CHECK=1 PIP_NO_INDEX=1 \
+  tools/pip-audit/.venv/bin/python tools/pip-audit/offline.py "$work/report.json"

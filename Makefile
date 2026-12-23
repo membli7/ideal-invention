@@ -1,11 +1,11 @@
 .PHONY: setup test check
-setup: setup-semgrep
+setup: setup-semgrep setup-pip-audit
 	cd server && uv sync --locked
 
 test:
 	cd server && uv run --locked python -m pytest -q
 
-check: check-secrets check-types check-bandit check-deploy check-semgrep check-osv
+check: check-secrets check-types check-bandit check-deploy check-semgrep check-dependencies
 	python3 tools/check_docs.py
 	cd server && uv run --locked ruff format --check .
 	cd server && uv run --locked ruff check .
@@ -42,7 +42,16 @@ check-semgrep: setup-semgrep
 	$(SEMGREP) --test --config tools/semgrep/django.yaml tools/semgrep/django.py
 	find server -name .venv -prune -o -type f -name "*.py" -exec $(SEMGREP) --error --config tools/semgrep/django.yaml {} +
 
-.PHONY: check-osv
-check-osv:
+AUDIT_ENV := tools/pip-audit/.venv
+
+.PHONY: setup-pip-audit check-dependencies check-pip-audit check-osv
+setup-pip-audit:
+	test -x $(AUDIT_ENV)/bin/python || uv venv --python 3.12 $(AUDIT_ENV)
+	uv pip sync --require-hashes --only-binary :all: --python $(AUDIT_ENV)/bin/python tools/pip-audit/requirements.txt
+
+# Both audits share one offline advisory snapshot. Run once per invocation.
+check-osv check-pip-audit: check-dependencies
+check-dependencies: setup
 	python3 -m unittest discover -s tools/osv
+	$(AUDIT_ENV)/bin/python -m unittest discover -s tools/pip-audit
 	sh tools/osv/check.sh

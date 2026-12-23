@@ -173,3 +173,27 @@ is pinned by checksum. Each run downloads the official complete PyPI advisory ar
 and uses [offline matching](https://google.github.io/osv-scanner/usage/offline-mode/).
 The downloads themselves require internet access. Next verify hosted CI for this
 commit and continue T1 with local pip-audit integration and the development stack.
+
+## T1 · Installed Python package audit
+
+[Hosted run 51461603423](https://github.com/membli7/ideal-invention/actions/runs/51461603423)
+passed on bf109fa. Acceptance for this step is to audit installed packages in each
+environment against its own lock, reject unresolved versions or missing evidence
+and keep inventory local. The initial make check-pip-audit target was absent.
+Tests first failed on the missing module, then on the missing per-lock scope.
+
+- Use the Apache-2.0 [pip-audit 2.10.1](https://pypi.org/project/pip-audit/2.10.1/)
+  Python Auditor and PipSource APIs with a local vulnerability service. This checks
+  installed versions against the same OSV snapshot as the lockfile scan. It does
+  not provide a second advisory source. The default CLI would query an external
+  service. Internal Python APIs may change, so retest before upgrading. Use
+  uv pip compile --python-version 3.12 --no-annotate --no-header --generate-hashes
+  tools/pip-audit/requirements.in -o tools/pip-audit/requirements.txt after review.
+- make check-dependencies passed five adapter tests, two inventory tests, the known
+  advisory probe and scans of 28 server, one native scanner and 29 audit lock entries.
+  Installed counts on Linux were 26, one and 29 respectively. No matched advisories.
+  Ruff and clean staged make check passed with seven server tests.
+- Next confirm hosted CI. Then add non-root PostgreSQL and Redis Compose services,
+  Celery and make run. This workspace has no Docker daemon. Verify Compose syntax
+  locally and run integration checks on an isolated CI runner. Flutter verification
+  still requires isolation from cloud metadata. T1-AUDIT has not started.
