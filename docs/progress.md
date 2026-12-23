@@ -152,3 +152,24 @@ same scanner with --error on the fixture found four violations and exited 1.
 Offline OSV retest returned 0 for the server and scanner locks. This checks package
 advisories, not bundled native libraries. Clean staged make check passed. Next add
 the offline OSV scan to make check, including failure on a missing advisory database.
+
+## T1 · Offline dependency verification
+
+[Hosted run 51461112228](https://github.com/membli7/ideal-invention/actions/runs/51461112228)
+passed on dda2d22, including native Semgrep. The next acceptance check requires every
+locked PyPI distribution to appear in OSV results and advisories or missing data to
+stop the build. The scanner must never transmit the dependency inventory.
+
+make check-osv initially had no target. An absent database returned 127, and a
+temporary requirements file naming an affected version returned 1 without installing
+it. The inventory tests failed on the absent module. After implementation, both
+tests passed, including rejection of omissions, wrong versions and wrong ecosystems.
+make check-osv verified detection, all 28 server entries and the Semgrep wheel with
+zero matched advisories. Ruff passed on the inventory scripts. Clean-copy make check
+passed. This does not cover OS packages, native libraries or the unverified client.
+
+The [Apache-2.0 OSV-Scanner release](https://github.com/google/osv-scanner/releases/tag/v2.8.1)
+is pinned by checksum. Each run downloads the official complete PyPI advisory archive
+and uses [offline matching](https://google.github.io/osv-scanner/usage/offline-mode/).
+The downloads themselves require internet access. Next verify hosted CI for this
+commit and continue T1 with local pip-audit integration and the development stack.

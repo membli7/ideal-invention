@@ -5,7 +5,7 @@ setup: setup-semgrep
 test:
 	cd server && uv run --locked python -m pytest -q
 
-check: check-secrets check-types check-bandit check-deploy check-semgrep
+check: check-secrets check-types check-bandit check-deploy check-semgrep check-osv
 	python3 tools/check_docs.py
 	cd server && uv run --locked ruff format --check .
 	cd server && uv run --locked ruff check .
@@ -41,3 +41,8 @@ setup-semgrep:
 check-semgrep: setup-semgrep
 	$(SEMGREP) --test --config tools/semgrep/django.yaml tools/semgrep/django.py
 	find server -name .venv -prune -o -type f -name "*.py" -exec $(SEMGREP) --error --config tools/semgrep/django.yaml {} +
+
+.PHONY: check-osv
+check-osv:
+	python3 -m unittest discover -s tools/osv
+	sh tools/osv/check.sh
