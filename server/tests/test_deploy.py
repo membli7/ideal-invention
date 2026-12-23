@@ -1,21 +1,20 @@
-import os
-import secrets
-import subprocess
-import sys
-from pathlib import Path
+import pytest
+from django.core.management import call_command
+from django.core.management.base import SystemCheckError
+from django.test import override_settings
 
 
-def test_production_settings():
-    env = {
-        **os.environ,
-        "DJANGO_SETTINGS_MODULE": "config.settings",
-        "DJANGO_SECRET_KEY": secrets.token_urlsafe(64),
-        "DJANGO_ALLOWED_HOSTS": "shop.example.test",
-        "POSTGRES_PASSWORD": secrets.token_urlsafe(32),
-    }
-    subprocess.run(
-        [sys.executable, "manage.py", "check", "--deploy", "--fail-level", "WARNING"],
-        cwd=Path(__file__).resolve().parents[1],
-        env=env,
-        check=True,
-    )
+def check_deployment() -> None:
+    call_command("check", "--deploy", "--fail-level", "WARNING")
+
+
+def test_production_settings() -> None:
+    check_deployment()
+
+
+def test_deploy_rejects_insecure_settings() -> None:
+    with (
+        override_settings(SECURE_SSL_REDIRECT=False),
+        pytest.raises(SystemCheckError, match=r"security\.W008"),
+    ):
+        check_deployment()

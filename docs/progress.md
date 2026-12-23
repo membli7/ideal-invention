@@ -63,3 +63,25 @@ Flutter 3.50.4 archive checksum matched the official stable release. Automatic r
 blocked startup due to cloud metadata access. Do not retry that network action.
 Use an isolated runner without metadata access for client checks. No verified client
 files yet. Continue T1 with the remaining tooling and CI. Do not start T1-AUDIT yet.
+
+## 2026-12-23 · T1 server analysis and deployment checks
+
+Started from cea5be6. Acceptance for this step requires strict typing and security scans
+on server Python, a separate production settings CLI check and a regression test for
+insecure settings. No database or production credentials are needed.
+
+- Before implementation, make check-types and make check-bandit had no targets.
+  Strict mypy reported six untyped tests. Bandit identified two low-severity subprocess
+  warnings in the deployment test. The new isolated regression test initially failed
+  because Django settings were unavailable.
+- Moved test initialization to conftest, added return types and used Django's command API
+  for deployment tests. The negative test verifies W008 when HTTPS redirection is absent.
+  The CLI still runs separately with ephemeral values and warnings treated as failures.
+- make check-types check-bandit check-deploy test passed. Strict mypy covered seven files,
+  Bandit reported no issues or skipped files, the deployment CLI passed and seven tests
+  passed. Ruff initially flagged nested contexts. After combining them, make check passed in a clean staged copy.
+- Verified PyPI releases for mypy 2.5.0 and django-stubs 6.1.3 (MIT), Bandit 1.9.4
+  (Apache-2.0). All are locked development tools. No scanner rules suppressed.
+- Daybreak connected but reported no available scan credits and no saved repository scans.
+  No paid scan launched. Client and database integration remain unverified.
+  Next T1 step is read-only CI for make check with immutable action references.
