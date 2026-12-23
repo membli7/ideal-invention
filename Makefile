@@ -55,3 +55,7 @@ check-dependencies: setup
 	python3 -m unittest discover -s tools/osv
 	$(AUDIT_ENV)/bin/python -m unittest discover -s tools/pip-audit
 	sh tools/osv/check.sh
+
+.PHONY: services
+services:
+	docker compose up -d --wait --wait-timeout 100

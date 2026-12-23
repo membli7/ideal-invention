@@ -197,3 +197,22 @@ Tests first failed on the missing module, then on the missing per-lock scope.
   Celery and make run. This workspace has no Docker daemon. Verify Compose syntax
   locally and run integration checks on an isolated CI runner. Flutter verification
   still requires isolation from cloud metadata. T1-AUDIT has not started.
+
+## T1 · PostgreSQL and Redis development services
+
+[Hosted run 51462084743](https://github.com/membli7/ideal-invention/actions/runs/51462084743)
+passed for fcab7db. This step requires pinned images, non-root processes, loopback
+bindings, authenticated health checks and a separate unprivileged database login.
+
+- docker-compose config failed on the missing configuration before implementation.
+  Verified the official Docker Library tags and Docker Hub manifest digests for
+  PostgreSQL 19.0 (PostgreSQL License) and Redis 8.12.2 (AGPLv3 option, separate
+  unmodified server). See [local setup](local-development.md).
+- With checksum-verified Compose 5.8.1, config rejected absent credentials. With
+  ephemeral values, config --format json passed checks for exact services, non-root
+  users, loopback bindings, health checks, digests, dropped capabilities and
+  no-new-privileges. sh -n tools/check_services.sh and clean staged make check passed.
+- No Docker daemon is available here. Verify the hosted services step for this
+  commit before relying on startup, SQL initialization, role flags or Redis access.
+  It runs on a disposable runner using generated credentials and no migrations.
+  Next add Celery and make run, then finish isolated Flutter checks within T1.

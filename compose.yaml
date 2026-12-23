@@ -1,0 +1,45 @@
+services:
+  postgres:
+    image: postgres:19.0-alpine3.25@sha256:6b82e2d3451fb17269ec8993e3aaad8e02f8d729c8c207a0a3cb83a3e938b6b8
+    user: postgres
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      POSTGRES_DB: shop
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?Set a local bootstrap password}
+      SHOP_DB_PASSWORD: ${POSTGRES_PASSWORD:?Set a separate application password}
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+    ports: ["127.0.0.1:5432:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./infra/init.sql:/docker-entrypoint-initdb.d/10-shop.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", 'PGPASSWORD="$$SHOP_DB_PASSWORD" psql -h 127.0.0.1 -U shop_app -d shop -Atqc "SELECT 1" | grep -qx 1']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:8.12.2-alpine3.23@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
+    user: redis
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?Set a local alphanumeric Redis password}
+    command:
+      - sh
+      - -ec
+      - |
+        case "$$REDISCLI_AUTH" in *[!a-zA-Z0-9]*) exit 1 ;; esac
+        printf 'requirepass %s\n' "$$REDISCLI_AUTH" | redis-server - --appendonly yes
+    ports: ["127.0.0.1:6379:6379"]
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -qx PONG"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  pgdata:
+  redisdata:

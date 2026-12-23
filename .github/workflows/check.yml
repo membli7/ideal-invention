@@ -34,3 +34,5 @@ jobs:
         run: gitleaks git --redact --no-banner --log-opts="--all" .
       - name: Verify project
         run: make check
+      - name: Test isolated PostgreSQL and Redis services
+        run: sh tools/check_services.sh

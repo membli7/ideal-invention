@@ -1,0 +1,27 @@
+#!/bin/sh
+# Use only on an isolated CI runner. Never operate on a developer's volumes.
+set -eu
+[ "${GITHUB_ACTIONS:-}" = true ] || exit 1
+export COMPOSE_PROJECT_NAME="shoptest-${GITHUB_RUN_ID:?}-${GITHUB_RUN_ATTEMPT:?}"
+random_value() { python3 -c 'import secrets; print(secrets.token_hex(32))'; }
+POSTGRES_ADMIN_PASSWORD=$(random_value)
+POSTGRES_PASSWORD=$(random_value)
+REDIS_PASSWORD=$(random_value)
+export POSTGRES_ADMIN_PASSWORD POSTGRES_PASSWORD REDIS_PASSWORD
+
+docker compose config --quiet
+docker compose up -d --wait --wait-timeout 100
+for service in postgres redis; do
+    uid=$(docker compose exec -T "$service" id -u)
+    test "$uid" -gt 0
+done
+role=$(docker compose exec -T postgres sh -ec '
+    export PGPASSWORD="$SHOP_DB_PASSWORD"
+    psql -h 127.0.0.1 -U shop_app -d shop -Atqc \
+        "SELECT NOT (rolsuper OR rolbypassrls OR rolcreaterole OR rolcreatedb)
+         FROM pg_roles WHERE rolname = current_user"
+')
+test "$role" = t
+docker compose exec -T redis sh -ec 'unset REDISCLI_AUTH; redis-cli ping' | grep -q NOAUTH
+docker compose exec -T redis redis-cli ping | grep -qx PONG
+echo "Non-root services, database role and Redis authentication verified"
