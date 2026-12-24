@@ -26,9 +26,14 @@ incorrect data. Only the server can commit financial effects.
 
 ## Public endpoint allowlist
 
-Only GET /health (constant liveness), POST /auth/otp/request and POST /auth/otp/verify
-are proposed for anonymous access. Limit requests, enforce schemas and protect browser
-login against CSRF. No anonymous refresh, uploads, reports, admin or callback in v1.
+Anonymous access is limited to GET /health (constant liveness), GET /auth/csrf
+(CSRF cookie only), POST /auth/otp/request and POST /auth/otp/verify. The server
+does not serve the Flutter page. A separate non-cacheable GET supplies Django's
+CSRF cookie before the first POST without creating a session or disclosing identity.
+No cross-origin grant is sent. Require HTTPS, a valid CSRF token and Django's
+origin or referer checks on every browser write, including POST /auth/logout.
+Accept only the current session for logout. Apply the phone and IP limits in
+[the login policy](decisions/auth.md) before issuing or verifying codes. No anonymous refresh, uploads, reports, admin or callback in v1.
 Session renewal requires a valid credential. Static client assets contain no shop data.
 Before Phase 7, document and test the callback exception separately.
 

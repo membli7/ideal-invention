@@ -51,3 +51,13 @@ an unprivileged network-disabled container. Only the SDK, client and check scrip
 are mounted. The web check builds with locally bundled web resources. A web build
 does not establish offline bookkeeping support. Android host files come from the
 matching Flutter template. No APK or emulator test is part of this initial check.
+
+## Browser authentication tests
+
+By default no SMS provider is configured. The local server will return 503
+on OTP requests. Only development with a migrated, isolated database may use
+SHOP_LOCAL_SMS=memory. This captures at most 100 messages in process memory,
+never prints codes and has no readback endpoint. The launcher still does not
+migrate the local database. Use the isolated database tests for a complete
+round trip. The tests inject their own adapter and use Django's client with
+CSRF enforcement. The CI role is restricted to the disposable test cluster.

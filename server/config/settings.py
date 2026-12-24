@@ -5,6 +5,8 @@ import os
 from django.core.exceptions import ImproperlyConfigured
 from django.utils.csp import CSP
 
+from accounts.sms import MemorySmsProvider
+
 
 def required_secret(name: str) -> str:
     value = os.environ.get(name, "")
@@ -75,3 +77,8 @@ SECURE_CSP = {
     "frame-ancestors": [CSP.NONE],
     "form-action": [CSP.NONE],
 }
+
+# No external SMS backend is configured or contacted.
+LOGIN_SMS_PROVIDER = (
+    MemorySmsProvider() if os.environ.get("SHOP_LOCAL_SMS") == "memory" else None
+)

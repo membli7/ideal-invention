@@ -1,7 +1,8 @@
 # Proposed internal API
 
-These are project design paths, not provider specifications or implemented routes.
-Anonymous access is limited to GET /health, POST /auth/otp/request and POST /auth/otp/verify.
+Only the T2 routes below and GET /health are implemented. The table describes
+the planned access model. Anonymous requests can reach health, CSRF cookie
+setup and the two OTP routes only.
 All other operations require credentials. Prefix shop resources with /shops/{shop_id}/.
 Reject unknown fields and out-of-scope IDs. Scope lists, previews, media and jobs too.
 
@@ -21,11 +22,34 @@ Reject unknown fields and out-of-scope IDs. Scope lists, previews, media and job
 | GET reports, exports and ledger | Allowed | Denied |
 | POST sync and GET scoped changes | Per operation | Same restrictions as online |
 
-All writes carry a UUID idempotency key. Bind it to identity, scope and validated content.
+Business writes carry a UUID idempotency key. Bind it to identity, scope and validated content.
 Return the canonical object ID, status, version and per-item reason codes where relevant.
 Never trust client totals or caller-supplied ownership. List reads use opaque scoped cursors.
 Reject invalid input with 400, missing credentials with 401, denied role with 403, invisible
-object with 404, conflicting reuse with 409 and throttling with 429. Return localized
+object with 404, conflicting reuse with 409 and business API throttling with 429. Return localized
 client messages by code. No sensitive values in errors. The T3 permission matrix must
 enumerate each concrete route and method including deliberate public exceptions. Cover
 success, anonymous, foreign shop, invalid role and bad input with documented exceptions.
+
+## T2 browser login
+
+Use HTTPS on the same origin. These routes return status codes and cookies.
+Use the current csrftoken cookie in X-CSRFToken on each POST. Django also
+validates the browser Origin or secure Referer. Never put credentials in URLs.
+Send JSON objects of at most 1024 bytes with exactly the specified fields.
+All IDs are canonical lowercase UUIDv4 strings. Reject unexpected query fields,
+duplicate keys and non-string values.
+
+| Method and path | Input | Success |
+|---|---|---|
+| GET /auth/csrf | No parameters | 204 sets the secure CSRF cookie without creating a login session |
+| POST /auth/otp/request | phone, request_id | 202 with no body, including for retries and throttled requests |
+| POST /auth/otp/verify | phone, request_id, attempt_id, code | 204 replaces any anonymous session with a Secure, HttpOnly, SameSite Lax session and rotates CSRF |
+| POST /auth/logout | Empty JSON object | 204 invalidates only the calling session |
+
+Reuse the request ID when retrying the same send. Use a new one for a resend.
+Submit the code as a six-digit string. Retry an attempt with the same attempt ID.
+A consumed proof never creates a second session. A lost successful reply may
+require a fresh challenge. Invalid proofs return 401. Authenticated users must
+log out before starting another login. The two OTP routes return 503 without an
+SMS adapter. See the [authentication decisions](decisions/auth.md).

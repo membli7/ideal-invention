@@ -362,3 +362,30 @@ in-memory provider, uniform requests and shared phone and IP limits. See the
 - Verify hosted PostgreSQL 19 results on this commit. Next test the two documented
   OTP HTTP routes for uniform replies, strict input, browser CSRF and session
   rotation. Keep the public provider disabled outside explicit development tests.
+
+## T2 · Browser login and logout
+
+[Hosted run 51512301963](https://github.com/membli7/ideal-invention/actions/runs/51512301963)
+passed for 9a7febb. Acceptance here covers the OTP request and verification
+routes, strict JSON, non-disclosing replies, browser CSRF, session rotation and
+logout limited to the calling session. Added GET /auth/csrf to the threat model
+and API because the static Flutter page cannot seed Django's CSRF cookie.
+
+- manage.py test accounts.test_web first caught a test-only typing import at
+  runtime. After fixing it, seven tests failed with 404 before implementation.
+  A new test then reproduced unbounded retention in the development SMS fake.
+  Bounded it to 100 in-memory messages. Corrected the forwarding header test
+  to use HTTP_X_FORWARDED_FOR and reran it against the direct-peer limit.
+- manage.py test accounts passed 31 PostgreSQL tests including the browser
+  client with real CSRF enforcement. pytest -q passed 22 tests and 23 subtests.
+  Python trace hit 98/98 executable lines in accounts/web.py. Ruff, strict mypy
+  and Bandit passed. Reviewed the staged diff and the anonymous allowlist.
+  The first clean run exhausted temporary storage during Semgrep installation.
+  Removed generated build caches from earlier disposable checkouts and reran.
+  git diff --cached --check and clean staged make check passed with offline
+  Flutter. No schema change in this step.
+- The adapter is off by default. No real SMS, browser UI, device, production
+  environment or Android credentials tested. No shop data exists on these
+  routes. T3 must include them in the permission matrix. Confirm the hosted
+  PostgreSQL 19 run, then write failing T2 tests for listing and revoking
+  only one's own devices and denying revoked sessions on subsequent requests.

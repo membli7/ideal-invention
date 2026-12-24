@@ -88,7 +88,7 @@ Tests: health endpoint; a planted fake secret is caught (then removed, never com
 
 **T2. Accounts and login**
 - [x] Custom user model keyed by normalised phone number.
-- [ ] OTP through an `SmsProvider` interface (console fake in development): hashed, expiring,
+- [x] OTP through an `SmsProvider` interface (console fake in development): hashed, expiring,
       single-use, attempt-limited, rate-limited per phone and IP; no account enumeration.
 - [ ] Sessions per AGENTS.md; logout; revoke device; app PIN lock.
 Tests: expired, reused, brute-forced, rate-limited, revoked token.
