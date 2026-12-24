@@ -3,6 +3,7 @@ name = "ideal-invention-server"
 version = "0.1.0"
 requires-python = ">=3.12,<3.15"
 dependencies = [
+    "celery[redis]==5.7.0",
     "Django==6.1.4",
     "djangorestframework==3.18.3",
     "psycopg==3.3.11",
@@ -11,6 +12,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "bandit==1.9.4",
+    "celery-types==0.26.0",
     "django-stubs==6.1.3",
     "mypy==2.5.0",
     "pytest==9.2.0",

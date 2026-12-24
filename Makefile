@@ -27,6 +27,7 @@ check-deploy:
 		DJANGO_ALLOWED_HOSTS=shop.example.test \
 		DJANGO_SECRET_KEY=$$(python3 -c 'import secrets; print(secrets.token_urlsafe(64))') \
 		POSTGRES_PASSWORD=$$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))') \
+		REDIS_PASSWORD=$$(python3 -c 'import secrets; print(secrets.token_hex(32))') \
 		uv run --locked python manage.py check --deploy --fail-level WARNING
 
 # The wheel includes a standalone native scanner. No Python frontend is invoked.

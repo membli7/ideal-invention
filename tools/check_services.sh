@@ -25,3 +25,23 @@ test "$role" = t
 docker compose exec -T redis sh -ec 'unset REDISCLI_AUTH; redis-cli ping' | grep -q NOAUTH
 docker compose exec -T redis redis-cli ping | grep -qx PONG
 echo "Non-root services, database role and Redis authentication verified"
+
+# Check actual broker transport on the temporary Redis instance.
+unset POSTGRES_ADMIN_PASSWORD
+DJANGO_SECRET_KEY=$(random_value)
+export DJANGO_SECRET_KEY DJANGO_ALLOWED_HOSTS=localhost
+cd server
+.venv/bin/celery -A config worker -P solo -c 1 -n checks@localhost \
+    --loglevel=WARNING --without-gossip --without-mingle &
+worker=$!
+trap 'kill "$worker" 2>/dev/null || true; wait "$worker" || true' EXIT
+for attempt in 1 2 3 4 5; do
+    kill -0 "$worker"
+    if .venv/bin/celery -A config inspect ping -d checks@localhost --timeout=3 | grep -q pong; then
+        echo "Celery responded through Redis"
+        exit 0
+    fi
+    sleep 1
+done
+echo "Celery did not respond" >&2
+exit 1

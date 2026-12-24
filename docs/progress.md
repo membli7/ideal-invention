@@ -216,3 +216,22 @@ bindings, authenticated health checks and a separate unprivileged database login
   commit before relying on startup, SQL initialization, role flags or Redis access.
   It runs on a disposable runner using generated credentials and no migrations.
   Next add Celery and make run, then finish isolated Flutter checks within T1.
+
+## 2026-12-24 · T1 worker configuration
+
+[Hosted run 51462723185](https://github.com/membli7/ideal-invention/actions/runs/51462723185)
+passed on 3fae9df including PostgreSQL and Redis startup, non-root, role and
+authentication checks. The local tree matched that revision with two untracked
+client drafts. Daybreak reported no available scan credits.
+
+Acceptance requires authenticated Redis, JSON-only task input, no persistent results
+and a worker ping in isolated CI. The first worker test failed on missing config.celery.
+Configured Django task discovery with Celery 5.7.0 (BSD-3-Clause), its Redis extra
+(redis 8.2.1, MIT) and development celery-types 0.26.0 (Apache-2.0), checked on PyPI.
+Worker and Django processes require REDIS_PASSWORD. Use generated values in tests.
+No business tasks, user records or migrations added.
+
+make test check-types check-bandit check-deploy passed ten tests, strict typing, Bandit
+and deployment checks. Ruff formatting, lint, sh -n tools/check_services.sh and clean
+staged make check passed. No local Docker runtime. Confirm the broker round trip in
+hosted CI before the next T1 step, make run and isolated client checks.
