@@ -151,3 +151,22 @@ Discard input and late results on interruption. Probe only for the token key on
 startup and fail closed if the probe takes more than ten seconds. Keep the
 public title screen separate from the locked home. Fresh OTP enrollment still
 needs to mount the gate and commit credentials after PIN confirmation.
+
+## T2 · Android authentication transport
+
+Bind one [HTTP client](https://pub.dev/packages/http/versions/1.7.0) to a trusted
+HTTPS origin with no path, query, user info or fragment. Allow no redirects or
+automatic retries. Bootstrap CSRF before every POST and require a Secure
+host-only root cookie. Forward only that cookie value and the CSRF header.
+Set the HTTPS origin explicitly. Limit each request to 15 seconds and each
+reply body to 1024 bytes. Return status or generic failures only.
+
+Reuse a LoginChallenge for a send retry. A deliberate resend creates a new one.
+Each explicit proof submission gets its own UUIDv4. Never automatically replay
+a proof after a lost verification response. No browser session or inbox access.
+
+Block overlapping refreshes. An ambiguous or failed rotation disables further
+rotation on the same client. Use one transport per login. The session controller
+must serialize persistence and logout, discard uncertain state, and require
+fresh authentication after failure. Do not create a second client to retry
+an old grant. This transport has no default service origin or storage access.

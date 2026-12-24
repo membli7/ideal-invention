@@ -566,3 +566,36 @@ callback. Public screens still show only the project title or an error.
   Connect successful fresh login to PIN enrollment before storing the pair.
   The signed-out title is still a placeholder and enrollment is not yet reachable
   through sign-in. Retry native verification on an isolated Android runner.
+
+## T2 · Android authentication transport
+
+Verified [run 51604309874](https://github.com/membli7/ideal-invention/actions/runs/51604309874)
+for b2f893e. The remote tree matched ea66802. The earlier transport draft was
+absent after scratch cleanup. Rebuilt it from the API contract and recorded
+tests. Acceptance includes HTTPS, CSRF, UUID retry handling, no redirects,
+bounded replies, and denial of overlapping or ambiguous refresh attempts.
+
+- flutter test --no-pub test/android_auth_api_test.dart failed on the missing
+  adapter and package. Verified pub.dev metadata, licenses and SHA-256 values
+  for http 1.7.0 (BSD) and uuid 4.7.0 (MIT). The SDK supplies the other locked
+  dependencies. After implementation, flutter test --coverage --no-pub
+  test/android_auth_api_test.dart passed 11 cases with 84/84 adapter lines hit.
+- In a disposable loopback-only checkout, ran the locked Django ASGI service
+  over HTTPS with a temporary certificate and SMS disabled. The first health
+  probe raced startup, then succeeded on retry. flutter test --no-pub
+  test/local_peer_test.dart passed using a trust context restricted to that
+  certificate. The actual client obtained CSRF and reached the disabled SMS
+  response (503). Issuance, rotation and logout still used simulated replies.
+  This extra local probe is outside the committed suite. No real messages sent.
+- Daybreak reported credits exhausted. No paid scan attempted. Reviewed the
+  diff, CSRF cookie policy, request paths and refresh handling. No new server
+  endpoints or schema changes. Android hardware and end-to-end login unverified.
+- Clean staged make check passed with 37 Flutter tests, web build, analyzer,
+  22 server tests and 23 subtests, Ruff, mypy, deployment checks and security
+  scans. OSV covered 76 Pub entries. Recheck docs, whitespace and Gitleaks
+  after this log update.
+- Verify hosted CI. Next finish the T2 Android session controller tests using
+  simulated secure storage and the real PIN service. Require proof before
+  PIN enrollment, persist both tokens only after confirmation, fail closed
+  on partial storage and serialize refresh with logout. Wire the client UI
+  after the controller checks pass.
