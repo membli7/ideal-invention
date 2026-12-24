@@ -8,7 +8,7 @@ from django.core.exceptions import ImproperlyConfigured
 
 
 def broker_url(password: str) -> str:
-    if not password:
+    if not password.strip():
         raise ImproperlyConfigured("A Redis password is required")
     return f"redis://:{quote(password, safe='')}@127.0.0.1:6379/0"
 

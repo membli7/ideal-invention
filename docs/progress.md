@@ -275,3 +275,33 @@ formatting, analysis and two narrow-screen widget tests with no external network
   The Swahili title needs fluent review. No Android compilation, device test or
   application features claimed. Confirm the hosted Docker isolation step next,
   then assess T1 completion against the checklist before T1-AUDIT.
+
+## 2026-12-24 · T1 completion and T1-AUDIT
+
+Verified remote a740d23 and all 31 changed files. [Run 51507484795](https://github.com/membli7/ideal-invention/actions/runs/51507484795)
+passed the full build and service checks. Standalone make setup test initially
+lacked Dart on PATH. Rerunning with CLIENT_SANDBOX pointing to a loopback-only
+wrapper passed 12 server and two Flutter tests. Flutter test --coverage reported
+19/20 lines in main.dart. A temporary Python trace run including test threads
+measured 66/67 executable lines in server/config before the audit.
+
+Acceptance for [audit 01](audits/01.md) is evidence for settings, CORS, headers,
+secrets, non-root containers, CI permissions and dependencies. All findings have
+retests or follow-up tasks. No open Critical or High was found within that scope.
+
+- pytest -q reproduced seven failures across missing CSP and blank credential cases.
+  After fixes, 18 tests and two subtests passed. Python trace measured 77/78 lines
+  in server/config. No business model or migration changes.
+- python -m unittest discover -s tools/osv failed on both new Pub cases before
+  the change. All four passed in the locked server environment after the fix.
+  Reused the installed PyYAML 6.0.5 safe loader, verified against PyPI (MIT).
+  sh tools/osv/check.sh passed for 29 Pub entries, 46 server entries and
+  30 scanner entries. pip-audit passed for all three Python environments.
+- Reviewed the staged diff. git diff --cached --check and clean staged make check
+  passed with CLIENT_SANDBOX using a verified Flutter SDK, an empty network
+  namespace with only loopback enabled, and the bundled offline package cache.
+  Daybreak remained unavailable on retry. No paid scan, Android build, human
+  language review or release verification was performed.
+- Verify the hosted audit run on main. Once green, start T2 with failing tests
+  for phone normalization and uniqueness, then create the custom user and test
+  its initial migration against an empty isolated PostgreSQL database.

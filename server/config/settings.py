@@ -3,8 +3,17 @@
 import os
 
 from django.core.exceptions import ImproperlyConfigured
+from django.utils.csp import CSP
 
-SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
+
+def required_secret(name: str) -> str:
+    value = os.environ.get(name, "")
+    if not value.strip():
+        raise ImproperlyConfigured(f"{name} must be set")
+    return value
+
+
+SECRET_KEY = required_secret("DJANGO_SECRET_KEY")
 ALLOWED_HOSTS = [host.strip() for host in os.environ["DJANGO_ALLOWED_HOSTS"].split(",")]
 if not all(ALLOWED_HOSTS) or any("*" in h or h.startswith(".") for h in ALLOWED_HOSTS):
     raise ImproperlyConfigured("Explicit host names required")
@@ -23,6 +32,7 @@ INSTALLED_APPS = [
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "django.middleware.csp.ContentSecurityPolicyMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -35,7 +45,7 @@ DATABASES = {
         "HOST": os.getenv("POSTGRES_HOST", "localhost"),
         "NAME": os.getenv("POSTGRES_DB", "shop"),
         "USER": os.getenv("POSTGRES_USER", "shop_app"),
-        "PASSWORD": os.environ["POSTGRES_PASSWORD"],
+        "PASSWORD": required_secret("POSTGRES_PASSWORD"),
     }
 }
 REST_FRAMEWORK = {
@@ -55,3 +65,10 @@ SESSION_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_SECURE = True
 CSRF_COOKIE_SAMESITE = "Lax"
 X_FRAME_OPTIONS = "DENY"
+# Django serves the JSON API and error pages. Flutter assets are built separately.
+SECURE_CSP = {
+    "default-src": [CSP.NONE],
+    "base-uri": [CSP.NONE],
+    "frame-ancestors": [CSP.NONE],
+    "form-action": [CSP.NONE],
+}

@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-# Fetch only public tools and the complete PyPI advisory dataset. Never upload a lock.
+# Fetch only public tools and the complete PyPI and Pub advisory datasets. Never upload a lock.
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 scanner="$work/osv-scanner"
@@ -13,10 +13,12 @@ echo "$digest  $scanner" | sha256sum -c -
 chmod 700 "$scanner"
 
 export OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY="$work/db"
-db="$work/db/osv-scalibr/PyPI"
-mkdir -p "$db"
-curl -fsSL --retry 3 --max-time 180 \
-  https://osv-vulnerabilities.storage.googleapis.com/PyPI/all.zip -o "$db/all.zip"
+for ecosystem in PyPI Pub; do
+  db="$work/db/osv-scalibr/$ecosystem"
+  mkdir -p "$db"
+  curl -fsSL --retry 3 --max-time 180 \
+    "https://osv-vulnerabilities.storage.googleapis.com/$ecosystem/all.zip" -o "$db/all.zip"
+done
 
 # Prove the local matcher is working without installing the advisory fixture.
 printf 'wcmatch==8.5.2\n' > "$work/requirements.txt"
@@ -30,7 +32,7 @@ echo 'OSV advisory detection passed'
 
 status=0
 "$scanner" scan source --offline --all-packages --format json \
-  -L server/uv.lock -L tools/semgrep/requirements.txt -L tools/pip-audit/requirements.txt > "$work/report.json" || status=$?
+  -L client/pubspec.lock -L server/uv.lock -L tools/semgrep/requirements.txt -L tools/pip-audit/requirements.txt > "$work/report.json" || status=$?
 if [ "$status" != 0 ]; then
   python3 - "$work/report.json" <<'PY'
 import json
@@ -44,6 +46,6 @@ with open(sys.argv[1]) as report:
 PY
   exit "$status"
 fi
-python3 tools/osv/inventory.py "$work/report.json" server/uv.lock tools/semgrep/requirements.txt tools/pip-audit/requirements.txt
+server/.venv/bin/python tools/osv/inventory.py "$work/report.json" client/pubspec.lock server/uv.lock tools/semgrep/requirements.txt tools/pip-audit/requirements.txt
 PIP_DISABLE_PIP_VERSION_CHECK=1 PIP_NO_INDEX=1 \
   tools/pip-audit/.venv/bin/python tools/pip-audit/offline.py "$work/report.json"

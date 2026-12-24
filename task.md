@@ -74,17 +74,17 @@ Done when: each threat maps to a control and to the task that tests it.
 
 ### Phase 1: Foundation
 **T1. Repository, tooling, CI**
-- [ ] Django + Flutter skeletons, Docker Compose (Postgres, Redis), Makefile.
-- [ ] `make check`: ruff, mypy, pytest, `dart format --set-exit-if-changed`, `flutter analyze`,
+- [x] Django + Flutter skeletons, Docker Compose (Postgres, Redis), Makefile.
+- [x] `make check`: ruff, mypy, pytest, `dart format --set-exit-if-changed`, `flutter analyze`,
       `flutter test`, Bandit, Semgrep, pip-audit, OSV-Scanner, Gitleaks.
 - [x] GitHub Actions runs `make check` with read-only token; actions pinned by commit SHA.
 - [x] Django production settings pass `manage.py check --deploy`.
 Tests: health endpoint; a planted fake secret is caught (then removed, never committed).
 
 **T1-AUDIT. First security audit**
-- [ ] Review settings, CORS, headers, secrets, containers (non-root), CI permissions, dependencies.
-- [ ] Write `docs/audits/01.md`: finding, severity, evidence, fix, retest result.
-- [ ] Fix all Critical and High findings; list others with a target task.
+- [x] Review settings, CORS, headers, secrets, containers (non-root), CI permissions, dependencies.
+- [x] Write `docs/audits/01.md`: finding, severity, evidence, fix, retest result.
+- [x] Fix all Critical and High findings; list others with a target task.
 
 **T2. Accounts and login**
 - [ ] Custom user model keyed by normalised phone number.

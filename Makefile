@@ -64,10 +64,10 @@ setup-pip-audit:
 	test -x $(AUDIT_ENV)/bin/python || uv venv --python 3.12 $(AUDIT_ENV)
 	uv pip sync --require-hashes --only-binary :all: --python $(AUDIT_ENV)/bin/python tools/pip-audit/requirements.txt
 
-# Both audits share one offline advisory snapshot. Run once per invocation.
+# Both audits use the same offline PyPI snapshot. Run once per invocation.
 check-osv check-pip-audit: check-dependencies
 check-dependencies: setup-server
-	python3 -m unittest discover -s tools/osv
+	server/.venv/bin/python -m unittest discover -s tools/osv
 	$(AUDIT_ENV)/bin/python -m unittest discover -s tools/pip-audit
 	sh tools/osv/check.sh
 

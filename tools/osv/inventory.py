@@ -1,4 +1,4 @@
-"""Confirm that OSV actually examined each Python lock entry."""
+"""Confirm that OSV actually examined each Python and Dart lock entry."""
 
 import json
 import re
@@ -6,22 +6,28 @@ import sys
 import tomllib
 from pathlib import Path
 
+import yaml
+
 
 def normalize(name):
     return re.sub(r"[-_.]+", "-", name).lower()
 
 
-def verify(expected, packages):
+def verify(expected, packages, ecosystem="PyPI"):
+    canonical = normalize if ecosystem == "PyPI" else str
     scanned = {
-        (normalize(p["name"]), p["version"])
+        (canonical(p["name"]), p["version"])
         for entry in packages
-        if (p := entry["package"])["ecosystem"] == "PyPI"
+        if (p := entry["package"])["ecosystem"] == ecosystem
     }
     if not expected or scanned != expected:
         raise ValueError(f"OSV inventory mismatch: {expected ^ scanned}")
 
 
 def inventory(path):
+    if path.name == "pubspec.lock":
+        data = yaml.safe_load(path.read_text())
+        return {(name, pkg["version"]) for name, pkg in data["packages"].items()}
     if path.name == "uv.lock":
         data = tomllib.loads(path.read_text())
         return {
@@ -43,5 +49,6 @@ if __name__ == "__main__":
     for filename in sys.argv[2:]:
         path = Path(filename)
         expected = inventory(path)
-        verify(expected, sources[path.resolve()])
+        ecosystem = "Pub" if path.name == "pubspec.lock" else "PyPI"
+        verify(expected, sources[path.resolve()], ecosystem)
         print(f"OSV coverage passed for {path} ({len(expected)} entries)")

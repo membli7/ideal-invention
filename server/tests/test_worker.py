@@ -10,6 +10,8 @@ class WorkerTests(TestCase):
     def test_empty_credentials_rejected(self) -> None:
         with self.assertRaises(ImproperlyConfigured):
             broker_url("")
+        with self.assertRaises(ImproperlyConfigured):
+            broker_url("  ")
 
     def test_broker_is_authenticated_local_redis(self) -> None:
         self.assertEqual(app.conf.broker_url, broker_url(os.environ["REDIS_PASSWORD"]))
