@@ -235,3 +235,21 @@ make test check-types check-bandit check-deploy passed ten tests, strict typing,
 and deployment checks. Ruff formatting, lint, sh -n tools/check_services.sh and clean
 staged make check passed. No local Docker runtime. Confirm the broker round trip in
 hosted CI before the next T1 step, make run and isolated client checks.
+
+## T1 · Local HTTPS API and worker startup
+
+[Hosted run 51506024350](https://github.com/membli7/ideal-invention/actions/runs/51506024350)
+passed on 6a82325 including a real Celery ping over authenticated Redis.
+The next acceptance check is one local startup command for the data services,
+worker and API without relaxing HTTPS settings or running migrations.
+
+make -n run initially reported no target and the ASGI tests failed on the missing
+entry point. Added the Django ASGI entry point and Uvicorn 0.58.0 (PyPI, BSD-3-Clause)
+as a locked development dependency. The launcher binds to loopback, generates a
+one-day certificate, checks /health with certificate verification and stops both
+children on exit. It removes the temporary key and does not start the Flutter client.
+
+make -n run, shell syntax checks, two ASGI tests and clean staged make check passed.
+Direct launcher testing confirmed the HTTPS health response and signal shutdown.
+Local Redis was unavailable as expected without Docker. Verify the hosted combined
+launcher and worker smoke test next. Then finish offline Flutter validation within T1.

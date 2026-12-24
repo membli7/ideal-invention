@@ -60,3 +60,7 @@ check-dependencies: setup
 .PHONY: services
 services:
 	docker compose up -d --wait --wait-timeout 100
+
+.PHONY: run
+run: services
+	cd server && uv run --locked --env-file ../.env bash ../tools/run-local.sh

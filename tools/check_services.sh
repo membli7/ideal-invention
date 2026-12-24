@@ -31,17 +31,18 @@ unset POSTGRES_ADMIN_PASSWORD
 DJANGO_SECRET_KEY=$(random_value)
 export DJANGO_SECRET_KEY DJANGO_ALLOWED_HOSTS=localhost
 cd server
-.venv/bin/celery -A config worker -P solo -c 1 -n checks@localhost \
-    --loglevel=WARNING --without-gossip --without-mingle &
-worker=$!
-trap 'kill "$worker" 2>/dev/null || true; wait "$worker" || true' EXIT
-for attempt in 1 2 3 4 5; do
-    kill -0 "$worker"
-    if .venv/bin/celery -A config inspect ping -d checks@localhost --timeout=3 | grep -q pong; then
-        echo "Celery responded through Redis"
+log=$(mktemp)
+bash ../tools/run-local.sh >"$log" 2>&1 &
+stack=$!
+trap 'kill "$stack" 2>/dev/null || true; wait "$stack" || true; rm -f "$log"' EXIT
+for attempt in $(seq 1 30); do
+    kill -0 "$stack"
+    if grep -q '^API ready' "$log" && \
+        .venv/bin/celery -A config inspect ping -d shop@localhost --timeout=3 | grep -q pong; then
+        echo "Verified local HTTPS health response and Celery through Redis"
         exit 0
     fi
     sleep 1
 done
-echo "Celery did not respond" >&2
+echo "Local HTTPS or Celery health check timed out" >&2
 exit 1
