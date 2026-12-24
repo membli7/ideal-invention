@@ -10,6 +10,7 @@ from django.contrib.sessions.models import Session
 from django.test import AsyncClient, Client, TransactionTestCase, override_settings
 from django.utils.timezone import now
 
+from .android_tokens import authenticate_access, issue_tokens, rotate_refresh
 from .devices import DEVICE_SESSION_KEY
 from .models import Device, LoginChallenge, User
 from .sms import MemorySmsProvider
@@ -324,3 +325,19 @@ class BrowserLoginTests(TransactionTestCase):
             self.assertEqual(reply.status_code, 401)
             self.assertFalse(Session.objects.filter(pk=session.session_key).exists())
         self.assertEqual(foreign.get("/auth/devices", secure=True).status_code, 200)
+
+    def test_browser_revocation_ends_android_credentials_for_same_account(self) -> None:
+        self.browser, browser_id = self.open_device()
+        user = User.objects.get()
+        pair = issue_tokens(user)
+        native = Device.objects.get(android_grants__isnull=False)
+        codes = self.browser.get("/auth/devices", secure=True).json()["devices"]
+        self.assertEqual({entry["id"] for entry in codes}, {browser_id, str(native.pk)})
+        self.assertEqual(
+            self.post(f"/auth/devices/{native.pk}/revoke", {}).status_code, 204
+        )
+        self.assertIsNone(authenticate_access(pair.access))
+        self.assertIsNone(rotate_refresh(pair.refresh))
+        self.assertEqual(
+            self.browser.get("/auth/devices", secure=True).status_code, 200
+        )

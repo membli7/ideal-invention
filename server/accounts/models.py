@@ -99,3 +99,33 @@ class Device(models.Model):
     revoked_at: models.DateTimeField[datetime | None, datetime | None] = (
         models.DateTimeField(null=True, default=None)
     )
+
+
+class AndroidGrant(models.Model):
+    """One generation of an opaque access and refresh pair."""
+
+    id: models.UUIDField[uuid.UUID, uuid.UUID] = models.UUIDField(
+        primary_key=True, default=uuid.uuid4, editable=False
+    )
+    device: models.ForeignKey[Device, Device] = models.ForeignKey(
+        Device, on_delete=models.CASCADE, related_name="android_grants"
+    )
+    access_digest: models.CharField[str, str] = models.CharField(
+        max_length=64, unique=True
+    )
+    refresh_digest: models.CharField[str, str] = models.CharField(
+        max_length=64, unique=True
+    )
+    access_expires_at: models.DateTimeField[datetime, datetime] = models.DateTimeField()
+    rotated_at: models.DateTimeField[datetime | None, datetime | None] = (
+        models.DateTimeField(null=True, default=None)
+    )
+
+    class Meta:
+        constraints = (
+            models.UniqueConstraint(
+                fields=["device"],
+                condition=models.Q(rotated_at__isnull=True),
+                name="accounts_one_current_android_grant",
+            ),
+        )

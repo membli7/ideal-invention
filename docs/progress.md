@@ -414,3 +414,29 @@ and preservation of the prior schema's records during upgrade.
 - Confirm the hosted PostgreSQL 19 checks. Next, write tests for Android bearer
   token expiry, refresh rotation, replay and device revocation. Keep credentials
   and the app PIN in platform secure storage when the client is connected.
+
+## T2 · Android access and refresh token service
+
+[Hosted run 51552560728](https://github.com/membli7/ideal-invention/actions/runs/51552560728)
+passed for eefbfb4, including 0003 and 38 PostgreSQL 19 tests. Acceptance here
+covers short-lived access, single-use refresh rotation, replay revocation,
+shared account device revocation and storage of credential digests only.
+See [Android token policy](decisions/auth.md).
+
+- manage.py test accounts.test_android_tokens first failed on the missing service.
+  Implemented opaque pairs with Python secrets and Django keyed digests. A
+  PostgreSQL device lock serializes refreshes and a partial unique constraint
+  allows one current grant. Access expires after five minutes and devices after
+  30 days. A retired refresh invalidates the device. Browser revocation also
+  blocks Android access and refresh for that account's selected device.
+- manage.py makemigrations --check --dry-run found no changes. The PostgreSQL
+  accounts suite passed 48 tests on a clean schema. Tests cover simultaneous refresh,
+  failure during rotation, expired or revoked devices, a disabled account and
+  browser-to-Android revocation. A separate upgrade from 0003 preserved the prior
+  account and left the new grant table empty.
+- pytest -q passed 22 tests and 23 subtests. Ruff, strict mypy and Bandit passed.
+  Reviewed the staged diff. git diff --cached --check and clean staged make check
+  passed. Daybreak reported exhausted credits during this run.
+- Confirm hosted migration and tests. Next write endpoint tests for Android
+  OTP exchange, refresh throttling, bearer-only access and logout. Keep browser
+  CSRF protection. Platform secure storage and local PIN remain subsequent T2 work.
