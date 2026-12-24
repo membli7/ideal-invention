@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import uuid
+from datetime import datetime
 
 from django.contrib.auth.base_user import AbstractBaseUser, BaseUserManager
 from django.contrib.auth.hashers import make_password
+from django.contrib.postgres.fields import ArrayField
 from django.db import models
 
 from .phone import normalize_phone
@@ -51,3 +53,31 @@ class User(AbstractBaseUser):
                 name="accounts_canonical_mobile",
             ),
         )
+
+
+class LoginChallenge(models.Model):
+    """Only for login. The request UUID is also the idempotency key."""
+
+    id: models.UUIDField[uuid.UUID, uuid.UUID] = models.UUIDField(primary_key=True)
+    phone_key: models.CharField[str, str] = models.CharField(
+        max_length=64, db_index=True
+    )
+    code_hash: models.CharField[str, str] = models.CharField(max_length=128)
+    expires_at: models.DateTimeField[datetime, datetime] = models.DateTimeField(
+        db_index=True
+    )
+    attempts: ArrayField[list[uuid.UUID], list[uuid.UUID]] = ArrayField(
+        models.UUIDField(), default=list
+    )
+
+
+class LoginBudget(models.Model):
+    """Sliding windows shared by all workers. No raw phone numbers or IPs."""
+
+    key: models.CharField[str, str] = models.CharField(primary_key=True, max_length=64)
+    sends: ArrayField[list[datetime], list[datetime]] = ArrayField(
+        models.DateTimeField(), default=list
+    )
+    checks: ArrayField[list[datetime], list[datetime]] = ArrayField(
+        models.DateTimeField(), default=list
+    )

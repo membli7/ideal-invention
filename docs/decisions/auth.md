@@ -33,3 +33,33 @@ The [custom user](https://docs.djangoproject.com/en/6.1/topics/auth/customizing/
 is introduced in accounts.0001_initial before any app schema exists. New identities
 default to an unusable password. Only the forthcoming verified OTP flow may provision
 an account from public requests. No public registration endpoint is added here.
+
+## T2 · Login challenge service
+
+The initial policy uses six random decimal digits and a five-minute exclusive
+deadline. A UUIDv4 request key identifies one challenge. Each check has its own
+UUIDv4 attempt key. Retrying a send cannot deliver twice. Retrying an attempt
+cannot test another guess or grant another login. Only a valid proof can create a
+new account. Disabled users receive no login. The request path never reads users.
+
+Limit sends to three per normalized phone and ten per peer IP over a rolling
+15 minutes. Permit at most five failed code checks for a phone in the same
+window, even across resends and changes of IP. Count up to twenty verification
+submissions per peer including unknown challenges. Treat IPv4-mapped addresses
+as IPv4. Use the direct connection address only. Trust no forwarded headers.
+
+Django generates the code and hashes it with the configured password hasher.
+Django's keyed digest separates phone and IP identifiers in throttle storage.
+Keep the Django secret consistent across workers. Rotation invalidates outstanding
+challenges and resets the keyed budgets. Acquire PostgreSQL locks in IP, phone,
+challenge order. Invalidate older challenges on resend. Clear hashes on consumption,
+exhaustion, observed expiry or reported delivery failure. The clock is server-side.
+
+Deliver after commit through the in-memory SMS adapter. Never print codes or queue
+them in Redis. A crash between commit and delivery requires a fresh request key.
+No production SMS integration is authorized. T16 must set retention and deletion
+rules for stale challenges and inactive budgets before use with real records.
+
+These thresholds are initial project decisions. See the [NIST out-of-band guidance](https://pages.nist.gov/800-63-4/sp800-63b.html)
+and [Django password functions](https://docs.djangoproject.com/en/6.1/topics/auth/passwords/).
+SMS has known limitations and this does not establish an assurance level.

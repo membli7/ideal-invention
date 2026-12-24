@@ -336,3 +336,29 @@ and an initial migration tested with PostgreSQL. See [input policy](decisions/au
 - Verify the hosted PostgreSQL 19 migration and tests on this commit before starting
   T2 challenge tests for expiry, reuse, attempt limits and phone/IP rate limits.
   Use a memory-only SMS fake and never log challenge data.
+
+## T2 · Login challenge service
+
+Verified [run 51510303450](https://github.com/membli7/ideal-invention/actions/runs/51510303450)
+on de20f3e including the three PostgreSQL 19 tests. The local index matched the
+remote tree. Acceptance here covers hashed, expiring, single-use codes with an
+in-memory provider, uniform requests and shared phone and IP limits. See the
+[login policy](decisions/auth.md). The HTTP and session work is still pending.
+
+- manage.py test accounts.test_otp first failed on missing LoginChallenge.
+  The migration check required django.contrib.postgres for array fields. Added
+  that built-in app. Additional tests exposed acceptance of invalid operation
+  IDs and extra budget rows on replay. Fixed both before rerunning.
+- manage.py test accounts passed 20 PostgreSQL tests on a fresh local cluster,
+  including races on send and verify, retries, expiry, failure on delivery,
+  disabled users and limits across resends. A separate MigrationExecutor run
+  upgraded 0001 with a synthetic account to 0002 and retained its UUID and phone.
+  manage.py makemigrations --check --dry-run reported no drift.
+- pytest -q passed 22 tests and 23 subtests. Python trace hit 113/113 executable
+  lines in otp.py and 14/14 in sms.py. Ruff, strict mypy and Bandit passed.
+  Reviewed lock ordering and the staged diff. git diff --cached --check and clean
+  staged make check passed with isolated Flutter. Daybreak reported exhausted
+  credits. No outbound message, paid service or production credential used.
+- Verify hosted PostgreSQL 19 results on this commit. Next test the two documented
+  OTP HTTP routes for uniform replies, strict input, browser CSRF and session
+  rotation. Keep the public provider disabled outside explicit development tests.
