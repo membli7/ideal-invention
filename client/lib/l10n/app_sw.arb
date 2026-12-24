@@ -47,5 +47,57 @@
   "pinBusy": "Jaribu tena baada ya muda mfupi.",
   "@pinBusy": {
     "description": "needs-review"
+  },
+  "phoneField": "Nambari ya simu",
+  "@phoneField": {
+    "description": "needs-review"
+  },
+  "sendCode": "Tuma msimbo",
+  "@sendCode": {
+    "description": "needs-review"
+  },
+  "codeField": "Msimbo wa tarakimu sita",
+  "@codeField": {
+    "description": "needs-review"
+  },
+  "verifyCode": "Thibitisha msimbo",
+  "@verifyCode": {
+    "description": "needs-review"
+  },
+  "newCode": "Badilisha nambari au pata msimbo mpya",
+  "@newCode": {
+    "description": "needs-review"
+  },
+  "invalidPhone": "Weka nambari ya simu ya mkononi ya Kenya.",
+  "@invalidPhone": {
+    "description": "needs-review"
+  },
+  "sendFailed": "Imeshindikana kutuma msimbo. Jaribu tena baadaye.",
+  "@sendFailed": {
+    "description": "needs-review"
+  },
+  "verifyFailed": "Angalia msimbo wako au uombe mwingine.",
+  "@verifyFailed": {
+    "description": "needs-review"
+  },
+  "signOut": "Toka",
+  "@signOut": {
+    "description": "needs-review"
+  },
+  "localOnly": "Umetoka kwenye simu hii. Haijathibitishwa kama umetoka kwenye seva.",
+  "@localOnly": {
+    "description": "needs-review"
+  },
+  "eraseFailed": "Imeshindikana kufuta taarifa za kuingia. Linda simu hii na ujaribu tena.",
+  "@eraseFailed": {
+    "description": "needs-review"
+  },
+  "retryLogin": "Jaribu tena",
+  "@retryLogin": {
+    "description": "needs-review"
+  },
+  "loginUnavailable": "Huduma ya kuingia haipatikani.",
+  "@loginUnavailable": {
+    "description": "needs-review"
   }
 }

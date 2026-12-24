@@ -30,6 +30,14 @@ final class AndroidSession implements LocalLock {
     _pin.lock();
   }
 
+  // Recheck storage only after an interrupted enrollment has settled.
+  Future<bool> lockAndCheck() async {
+    lock();
+    await _working?.future;
+    if (_ended) throw const VaultFailure();
+    return _vault.hasSession();
+  }
+
   Future<T> _exclusive<T>(Future<T> Function() perform) async {
     if (_working != null || _ended) throw const AuthFailure();
     final done = _working = Completer<void>();

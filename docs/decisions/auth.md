@@ -191,3 +191,25 @@ Logout locks immediately. Wait for pending writes before revoking the latest
 pair, then clear session keys even if remote revocation cannot be confirmed.
 Tell the user when only local logout succeeded. A storage deletion error must
 be surfaced separately. This must never remove the future T10 outbox.
+
+## T2 · Android sign-in screens
+
+Only enable network login on Android when the trusted build supplies an
+HTTPS origin via SHOP_API_ORIGIN. No default host, free-form host field,
+SMS permission or inbox reader. The existing local shell remains available
+without configuration. An invalid configured origin fails closed. Use
+separate app identities and storage for separate environments. Never point
+an installed application holding credentials at a different origin.
+
+Retry a failed send with the same request ID for unchanged input. Explicitly
+requesting another code starts a new challenge. Allow switching to a messaging
+app to read a code, but clear input on pause even when no frame is drawn.
+Ignore a late verification and drop uncommitted proof on interruption. After
+interrupted PIN setup, check storage after any write finishes. Require a PIN
+for a committed pair or fresh sign-in otherwise.
+
+Keep sign-out available after local lockout. Distinguish a confirmed logout,
+local-only removal and a failed erase. A failed erase blocks sign-in and
+offers cleanup again. Revisit this flow before T10 introduces unsent data.
+The shell has no protected business calls yet. Wire rotation to those calls
+before relying on server access. Never infer server authorization from a PIN.

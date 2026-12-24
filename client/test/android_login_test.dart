@@ -1,0 +1,256 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:ideal_invention/main.dart';
+import 'package:material_ui/material_ui.dart';
+
+void main() {
+  const channel = MethodChannel('plugins.it_nomads.com/flutter_secure_storage');
+  final store = <String, String>{};
+  final requests = <http.Request>[];
+  final phone = '07' + '0' * 8;
+  final code = '1' * 6;
+  final pin = '3' * 6;
+  final field = find.byType(TextField);
+  final button = find.byType(FilledButton);
+  int sendStatus = 202;
+  int logoutStatus = 204;
+  bool failDelete = false;
+  Completer<void>? pending;
+  Future<void> start(
+    WidgetTester t,
+    String locale, {
+    String origin = 'https://shop.example.test',
+  }) async {
+    t.view.physicalSize = const Size(320, 568);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.resetPhysicalSize);
+    addTearDown(t.view.resetDevicePixelRatio);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+      call,
+    ) async {
+      final args = call.arguments as Map;
+      final key = args['key'] as String;
+      switch (call.method) {
+        case 'containsKey':
+          return store.containsKey(key);
+        case 'read':
+          return store[key];
+        case 'write':
+          store[key] = args['value'] as String;
+          return null;
+        case 'delete':
+          if (failDelete) throw PlatformException(code: 'failed');
+          store.remove(key);
+          return null;
+        default:
+          fail('unexpected storage operation');
+      }
+    });
+    addTearDown(
+      () => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        channel,
+        null,
+      ),
+    );
+    await t.pumpWidget(
+      ShopApp(
+        locale: Locale(locale),
+        androidOrigin: origin,
+        clientFactory: () => MockClient((r) async {
+          expect(r.url.origin, 'https://shop.example.test');
+          if (r.method == 'GET')
+            return http.Response(
+              '',
+              204,
+              headers: {'set-cookie': 'csrftoken=${'z' * 32}; Secure; Path=/'},
+            );
+          requests.add(r);
+          switch (r.url.path) {
+            case '/auth/otp/request':
+              return http.Response('untrusted', sendStatus);
+            case '/auth/android/verify':
+              await pending?.future;
+              if (jsonDecode(r.body)['code'] != code)
+                return http.Response('untrusted', 403);
+              return http.Response(
+                jsonEncode({'access': 'a' * 43, 'refresh': 'b' * 43}),
+                200,
+                headers: {'content-type': 'application/json'},
+              );
+            case '/auth/android/logout':
+              return http.Response('', logoutStatus);
+            default:
+              fail('unexpected path');
+          }
+        }),
+      ),
+    );
+    await t.pumpAndSettle();
+  }
+
+  Future<void> submit(WidgetTester t, String value) async {
+    await t.enterText(field, value);
+    await t.pump();
+    await t.ensureVisible(button);
+    await t.tap(button);
+    await t.pumpAndSettle();
+  }
+
+  Future<void> resume(WidgetTester t) async {
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await t.pump();
+    expect(find.byType(ShopHome), findsNothing);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await t.pumpAndSettle();
+  }
+
+  setUp(() {
+    pending = null;
+    sendStatus = 202;
+    logoutStatus = 204;
+    failDelete = false;
+    store.clear();
+    requests.clear();
+  });
+  for (final sw in [false, true]) {
+    testWidgets('sign-in, proof and interrupted PIN setup sw=$sw', (t) async {
+      await start(t, sw ? 'sw' : 'en');
+      final send = sw ? 'Tuma msimbo' : 'Send code';
+      expect(find.text(send), findsOneWidget);
+      await submit(t, '123');
+      expect(requests, isEmpty);
+      await submit(t, phone);
+      expect(
+        find.text(sw ? 'Thibitisha msimbo' : 'Verify code'),
+        findsOneWidget,
+      );
+      expect(t.widget<TextField>(field).obscureText, isTrue);
+      await t.enterText(field, code);
+      await resume(t);
+      expect(t.widget<TextField>(field).controller!.text, isEmpty);
+      await submit(t, '2' * 6);
+      expect(find.textContaining('untrusted'), findsNothing);
+      expect(find.byType(ShopHome), findsNothing);
+      await submit(t, code);
+      expect(
+        jsonDecode(requests.last.body)['request_id'],
+        jsonDecode(requests.first.body)['request_id'],
+      );
+      expect(
+        find.text(sw ? 'Weka PIN ya tarakimu sita' : 'Create a six-digit PIN'),
+        findsOneWidget,
+      );
+      expect(store, isEmpty);
+      await submit(t, pin);
+      await resume(t);
+      expect(find.text(send), findsOneWidget);
+      expect(store, isEmpty);
+    });
+  }
+  testWidgets('failed send retries the same ID, user can request a new one', (
+    t,
+  ) async {
+    sendStatus = 503;
+    await start(t, 'en');
+    await submit(t, phone);
+    expect(find.textContaining('untrusted'), findsNothing);
+    sendStatus = 202;
+    await submit(t, phone);
+    expect(requests.last.body, requests.first.body);
+    await t.tap(find.text('Change number or get a new code'));
+    await t.pumpAndSettle();
+    await submit(t, phone);
+    expect(requests.last.body, isNot(requests.first.body));
+  });
+  testWidgets('late verification cannot enroll after leaving the app', (
+    t,
+  ) async {
+    await start(t, 'en');
+    await submit(t, phone);
+    pending = Completer<void>();
+    await t.enterText(field, code);
+    await t.pump();
+    await t.tap(button);
+    await t.pump();
+    expect(requests.length, 2);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    pending!.complete();
+    await t.pump();
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await t.pumpAndSettle();
+    expect(find.text('Create a six-digit PIN'), findsNothing);
+    expect(store, isEmpty);
+  });
+  testWidgets('insecure configuration stays closed', (t) async {
+    await start(t, 'en', origin: 'http://shop.example.test');
+    expect(field, findsNothing);
+    expect(requests, isEmpty);
+    expect(find.byType(ShopHome), findsNothing);
+  });
+  testWidgets('a rapid app switch clears pending code without a frame', (
+    t,
+  ) async {
+    await start(t, 'en');
+    await submit(t, phone);
+    await t.enterText(field, code);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await t.pumpAndSettle();
+    expect(t.widget<TextField>(field).controller!.text, isEmpty);
+  });
+
+  Future<void> authorize(WidgetTester t) async {
+    await t.enterText(field, pin);
+    await t.pump();
+    await t.tap(button);
+    await t.pump();
+    for (int i = 0; i < 100 && find.byType(ShopHome).evaluate().isEmpty; i++) {
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await t.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.byType(ShopHome), findsOneWidget);
+    expect(store, contains('tokens'));
+  }
+
+  for (final outcome in ['confirmed', 'local', 'failed']) {
+    testWidgets('enroll, relock, unlock and sign out with $outcome result', (
+      t,
+    ) async {
+      await start(t, 'en');
+      await submit(t, phone);
+      await submit(t, code);
+      await submit(t, pin);
+      await authorize(t);
+      await resume(t);
+      expect(find.text('Enter your PIN'), findsOneWidget);
+      await authorize(t);
+      if (outcome == 'local') logoutStatus = 401;
+      if (outcome == 'failed') failDelete = true;
+      await t.tap(find.text('Sign out'));
+      await t.pumpAndSettle();
+      expect(find.byType(ShopHome), findsNothing);
+      expect(requests.last.url.path, '/auth/android/logout');
+      if (outcome == 'failed') {
+        expect(find.textContaining('Could not remove'), findsOneWidget);
+        expect(field, findsNothing);
+        failDelete = false;
+        await t.tap(find.text('Try again'));
+        await t.pumpAndSettle();
+      }
+      expect(
+        find.textContaining('Signed out on this phone'),
+        outcome == 'local' ? findsOneWidget : findsNothing,
+      );
+      expect(store, isEmpty);
+      expect(find.text('Send code'), findsOneWidget);
+    });
+  }
+}

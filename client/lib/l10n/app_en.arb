@@ -14,5 +14,18 @@
   "pinInvalid": "Incorrect PIN.",
   "pinExhausted": "Too many attempts. Sign in again.",
   "pinUnavailable": "Unable to unlock. Sign in again.",
-  "pinBusy": "Try again shortly."
+  "pinBusy": "Try again shortly.",
+  "phoneField": "Phone number",
+  "sendCode": "Send code",
+  "codeField": "Six-digit code",
+  "verifyCode": "Verify code",
+  "newCode": "Change number or get a new code",
+  "invalidPhone": "Enter a Kenyan mobile number.",
+  "sendFailed": "Could not send the code. Try again later.",
+  "verifyFailed": "Check your code or request a new one.",
+  "signOut": "Sign out",
+  "localOnly": "Signed out on this phone. Server sign-out could not be confirmed.",
+  "eraseFailed": "Could not remove sign-in data. Keep this phone secure and try again.",
+  "retryLogin": "Try again",
+  "loginUnavailable": "Sign-in is unavailable."
 }

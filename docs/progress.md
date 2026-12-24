@@ -620,3 +620,50 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   Daybreak still unavailable due to exhausted credits. Next wire the Android
   phone and code forms to enrollment and sign-out in English and Swahili.
   Keep a missing service origin offline and reject insecure configuration.
+
+## T2 · Android sign-in screens
+
+- Hosted checks passed on cd6ae04 (run 51650345176) and 995e826 (run
+  51650827849). Require a trusted HTTPS build origin, localized sign-in,
+  confirmed PIN enrollment, immediate relock and distinct sign-out results.
+- In an isolated checkout flutter test --no-pub test/android_login_test.dart
+  first failed on missing Android configuration. Five tests passed, then a
+  fast pause and resume without a frame left code input intact. Changed to
+  clear on the lifecycle event. flutter test --coverage --no-pub on the same
+  file passed all nine tests. Coverage reached 84/87 lines in android_login
+  and 92/95 in phone_form. flutter analyze --no-pub passed. Simulated HTTPS
+  and platform storage in these tests, with the actual PIN service. Checked
+  both locales at 320 by 568. Swahili needs fluent review.
+- Reviewed the diff for origin selection, retries, interruption, failure
+  messages, the Internet permission and sign-out cleanup. No SMS permissions,
+  new dependencies, server endpoints or schema changes. Sign-in is disabled
+  without SHOP_API_ORIGIN. Keep different environments in separate installs.
+- flutter build bundle initially lacked an SDK. Checked Debian trixie index
+  signatures with sqv and package SHA-256 digests, extracted temporary tools
+  and verified adb 34.0.5. In a loopback-only namespace, flutter build bundle
+  --no-pub --debug --target-platform android-arm64 produced nonempty kernels
+  for the app with a reserved HTTPS test origin and for the integration test.
+  flutter test --no-pub integration_test/android_vault_test.dart -d android
+  found no Android device. No APK, native plugin or device durability proven.
+- Additional disposable checks used signed-index Debian PostgreSQL 17.12
+  alongside the separate hosted PostgreSQL 19 check. A local socket was
+  unavailable. Retried on isolated loopback with temporary credentials,
+  including the required Redis setting omitted on the first TCP attempt.
+  manage.py migrate --noinput and manage.py test accounts passed all 56
+  tests. Started Django with a temporary HTTPS certificate. Health succeeded
+  on retry. flutter test --no-pub test/full_peer_test.dart passed in a
+  disposable checkout using the matching transport. It requested a code
+  through the memory adapter, verified it, rotated credentials, logged out
+  and confirmed 401 on subsequent refresh. The local harness is outside
+  the committed tests. No real phone or external provider involved.
+- Clean staged make check passed. 57 Flutter tests, web build, 22 server
+  tests and 23 subtests, deployment checks, Gitleaks, Bandit, Semgrep, OSV,
+  pip-audit, mypy, Ruff and Flutter analyzer passed. A separate JSON and XML
+  check confirmed 25 matching locale keys, review markers, cleartext disabled
+  and only Internet permission in the main manifest. Recheck documentation,
+  whitespace and secrets after logging. Daybreak credits still exhausted.
+- Confirm hosted CI. Keep T2 open. Retry the native vault test on a clean
+  disposable Android installation. Independently write failing browser client
+  tests for same-origin HTTPS, Django CSRF rotation, cookie-only login and
+  logout, then implement the browser transport. Browser device management and
+  real device verification remain outstanding. No external SMS or deployment.

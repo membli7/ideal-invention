@@ -11,10 +11,12 @@ class PinGate extends StatefulWidget {
     required this.lock,
     required this.child,
     this.enroll = false,
+    this.onSignOut,
   });
   final LocalLock lock;
   final Widget child;
   final bool enroll;
+  final VoidCallback? onSignOut;
   @override
   State<PinGate> createState() => _PinGateState();
 }
@@ -33,7 +35,7 @@ class _PinGateState extends State<PinGate> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    widget.lock.lock();
+    if (!widget.enroll || widget.lock.isOpen) widget.lock.lock();
     _active =
         WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
   }
@@ -180,6 +182,13 @@ class _PinGateState extends State<PinGate> with WidgetsBindingObserver {
                       ),
                     ),
                   ),
+                  if (widget.onSignOut != null &&
+                      (_result == PinResult.exhausted ||
+                          _result == PinResult.unavailable))
+                    TextButton(
+                      onPressed: _working ? null : widget.onSignOut,
+                      child: Text(l.signOut),
+                    ),
                 ],
               ),
             ),

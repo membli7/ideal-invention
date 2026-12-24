@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 
+import 'features/accounts/android_login.dart';
 import 'features/accounts/android_vault.dart';
 import 'features/accounts/pin_gate.dart';
 import 'features/accounts/pin_lock.dart';
@@ -9,7 +11,14 @@ import 'l10n/generated/app_localizations.dart';
 void main() => runApp(const ShopApp());
 
 class ShopApp extends StatelessWidget {
-  const ShopApp({super.key, this.locale});
+  const ShopApp({
+    super.key,
+    this.locale,
+    this.androidOrigin = const String.fromEnvironment('SHOP_API_ORIGIN'),
+    this.clientFactory,
+  });
+  final String androidOrigin;
+  final http.Client Function()? clientFactory;
   final Locale? locale;
 
   @override
@@ -20,7 +29,13 @@ class ShopApp extends StatelessWidget {
     onGenerateTitle: (context) => AppLocalizations.of(context)!.appTitle,
     theme: ThemeData(colorSchemeSeed: const Color(0xff00695c)),
     home: !kIsWeb && defaultTargetPlatform == TargetPlatform.android
-        ? const _AndroidEntry()
+        ? androidOrigin.isEmpty
+              ? const _AndroidEntry()
+              : AndroidLogin(
+                  origin: androidOrigin,
+                  clientFactory: clientFactory,
+                  child: const ShopHome(),
+                )
         : const ShopTitle(),
   );
 }
