@@ -81,3 +81,21 @@ class LoginBudget(models.Model):
     checks: ArrayField[list[datetime], list[datetime]] = ArrayField(
         models.DateTimeField(), default=list
     )
+
+
+class Device(models.Model):
+    """A revocable login bound to an account. Shop access is evaluated separately."""
+
+    id: models.UUIDField[uuid.UUID, uuid.UUID] = models.UUIDField(
+        primary_key=True, default=uuid.uuid4, editable=False
+    )
+    user: models.ForeignKey[User, User] = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="devices"
+    )
+    created_at: models.DateTimeField[datetime, datetime] = models.DateTimeField(
+        auto_now_add=True
+    )
+    expires_at: models.DateTimeField[datetime, datetime] = models.DateTimeField()
+    revoked_at: models.DateTimeField[datetime | None, datetime | None] = (
+        models.DateTimeField(null=True, default=None)
+    )

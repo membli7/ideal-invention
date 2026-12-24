@@ -45,7 +45,9 @@ duplicate keys and non-string values.
 | GET /auth/csrf | No parameters | 204 sets the secure CSRF cookie without creating a login session |
 | POST /auth/otp/request | phone, request_id | 202 with no body, including for retries and throttled requests |
 | POST /auth/otp/verify | phone, request_id, attempt_id, code | 204 replaces any anonymous session with a Secure, HttpOnly, SameSite Lax session and rotates CSRF |
-| POST /auth/logout | Empty JSON object | 204 invalidates only the calling session |
+| POST /auth/logout | Empty JSON object | 204 revokes the calling device and ends its session |
+| GET /auth/devices | Active session, no parameters | 200 lists active devices for the account, each with id, created_at and current |
+| POST /auth/devices/{device_id}/revoke | Active session and empty JSON object | 204 revokes an owned device, including an already revoked device |
 
 Reuse the request ID when retrying the same send. Use a new one for a resend.
 Submit the code as a six-digit string. Retry an attempt with the same attempt ID.
@@ -53,3 +55,7 @@ A consumed proof never creates a second session. A lost successful reply may
 require a fresh challenge. Invalid proofs return 401. Authenticated users must
 log out before starting another login. The two OTP routes return 503 without an
 SMS adapter. See the [authentication decisions](decisions/auth.md).
+
+Authenticated device operations are account-scoped. Revoking a foreign or missing
+device returns 404. A browser that revokes its own device clears its session cookie
+in the same response. See the [browser session policy](decisions/auth.md).

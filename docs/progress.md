@@ -389,3 +389,28 @@ and API because the static Flutter page cannot seed Django's CSRF cookie.
   routes. T3 must include them in the permission matrix. Confirm the hosted
   PostgreSQL 19 run, then write failing T2 tests for listing and revoking
   only one's own devices and denying revoked sessions on subsequent requests.
+
+## T2 · Browser device revocation
+
+Verified [run 51513674073](https://github.com/membli7/ideal-invention/actions/runs/51513674073)
+and matching main tree at a5ba3c0. This step requires a device per browser login,
+account-scoped listing and revocation, session denial after revocation or expiry,
+and preservation of the prior schema's records during upgrade.
+
+- New manage.py test cases first failed with 404 on the missing device endpoints.
+  The added self-revocation case exposed a cookie that remained until the next
+  request. Fixed it to clear immediately. The full accounts suite passed
+  38 tests on verified PostgreSQL 17.12, including account ownership, malformed
+  session binding, repeated revocation, CSRF and denial of expired devices via ASGI.
+- manage.py makemigrations --check --dry-run found no drift. The empty test database
+  applied 0003, and a separate disposable 0002-to-0003 upgrade preserved an existing
+  synthetic account. Older browser sessions require fresh login. The browser
+  lifetime is 24 hours and each successful login has a separate device record.
+- pytest -q passed 22 tests and 23 subtests. Ruff, strict mypy and Bandit passed.
+  Reviewed the staged diff and account ownership checks. git diff --cached --check
+  and clean staged make check passed with Flutter isolated from external networks.
+  Daybreak still reported exhausted credits. Android sign-in and the app PIN
+  remain unverified and incomplete.
+- Confirm the hosted PostgreSQL 19 checks. Next, write tests for Android bearer
+  token expiry, refresh rotation, replay and device revocation. Keep credentials
+  and the app PIN in platform secure storage when the client is connected.

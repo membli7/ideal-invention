@@ -63,3 +63,22 @@ rules for stale challenges and inactive budgets before use with real records.
 These thresholds are initial project decisions. See the [NIST out-of-band guidance](https://pages.nist.gov/800-63-4/sp800-63b.html)
 and [Django password functions](https://docs.djangoproject.com/en/6.1/topics/auth/passwords/).
 SMS has known limitations and this does not establish an assurance level.
+
+## T2 · Browser devices
+
+A device record represents one login. It is account-wide and grants no shop access.
+Each fresh browser login binds the new Django session to its own device UUID.
+Both expire 24 hours after login. Cookies from before device binding require a
+fresh login. These lifetime and migration choices apply to the browser only.
+
+The middleware checks the current authenticated account, ownership, expiry and
+revocation before any protected handler runs. Logout revokes the current device.
+Revoking an owned device is idempotent and clears the caller's cookie immediately
+when it revokes itself. Another browser's revoked session is cleared on its next
+request. Requests already in progress may finish. List only the caller's active
+devices with their UUID, creation time and whether they are the current browser.
+Keep shop membership checks independent, and add the revocation audit event in T3.
+T16 covers deletion of expired device records.
+
+See [Django middleware](https://docs.djangoproject.com/en/6.1/topics/http/middleware/)
+and [Django sessions](https://docs.djangoproject.com/en/6.1/topics/http/sessions/).

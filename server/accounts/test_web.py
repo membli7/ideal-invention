@@ -4,11 +4,14 @@ import json
 from typing import TYPE_CHECKING
 from uuid import uuid4
 
+from asgiref.sync import async_to_sync
 from django.contrib.auth import SESSION_KEY
 from django.contrib.sessions.models import Session
-from django.test import Client, TransactionTestCase, override_settings
+from django.test import AsyncClient, Client, TransactionTestCase, override_settings
+from django.utils.timezone import now
 
-from .models import LoginChallenge, User
+from .devices import DEVICE_SESSION_KEY
+from .models import Device, LoginChallenge, User
 from .sms import MemorySmsProvider
 
 if TYPE_CHECKING:
@@ -217,3 +220,107 @@ class BrowserLoginTests(TransactionTestCase):
         for _ in range(101):
             self.sms.send(PHONE, str(uuid4()))
         self.assertLessEqual(len(self.sms.messages), 100)
+
+    def open_device(self, phone: str = PHONE) -> tuple[Client, str]:
+        browser, payload = self.browser, self.payload
+        self.browser = Client(enforce_csrf_checks=True)
+        self.payload = {"phone": phone, "request_id": str(uuid4())}
+        try:
+            self.browser.get("/auth/csrf", secure=True)
+            self.assertEqual(self.post(VERIFY, self.proof()).status_code, 204)
+            reply = self.browser.get("/auth/devices", secure=True)
+            self.assertEqual(reply.status_code, 200)
+            self.assertIn("no-store", reply["Cache-Control"])
+            devices = reply.json()["devices"]
+            current = [entry for entry in devices if entry["current"]]
+            self.assertEqual(len(current), 1)
+            return self.browser, str(current[0]["id"])
+        finally:
+            self.browser, self.payload = browser, payload
+
+    def test_owner_can_revoke_another_session_only_once(self) -> None:
+        peer, peer_id = self.open_device()
+        self.browser, current_id = self.open_device()
+        reply = self.browser.get("/auth/devices", secure=True)
+        self.assertEqual(
+            {entry["id"] for entry in reply.json()["devices"]}, {peer_id, current_id}
+        )
+        revoke = f"/auth/devices/{peer_id}/revoke"
+        for _ in range(2):
+            self.assertEqual(self.post(revoke, {}).status_code, 204)
+        old_key = peer.session.session_key
+        self.assertEqual(peer.get("/auth/devices", secure=True).status_code, 401)
+        self.assertFalse(Session.objects.filter(pk=old_key).exists())
+        self.assertEqual(
+            self.browser.get("/auth/devices", secure=True).status_code, 200
+        )
+
+    def test_foreign_device_is_hidden_and_cannot_be_revoked(self) -> None:
+        peer, peer_id = self.open_device("01" + "0" * 8)
+        self.browser, current_id = self.open_device()
+        devices = self.browser.get("/auth/devices", secure=True).json()["devices"]
+        self.assertEqual([entry["id"] for entry in devices], [current_id])
+        for target in (peer_id, str(uuid4())):
+            self.assertEqual(
+                self.post(f"/auth/devices/{target}/revoke", {}).status_code, 404
+            )
+        self.assertEqual(peer.get("/auth/devices", secure=True).status_code, 200)
+
+    def test_revoke_requires_auth_csrf_and_empty_payload(self) -> None:
+        self.assertEqual(
+            self.browser.get("/auth/devices", secure=True).status_code, 401
+        )
+        peer, peer_id = self.open_device()
+        path = f"/auth/devices/{peer_id}/revoke"
+        self.assertEqual(self.post(path, {}).status_code, 401)
+        self.browser = peer
+        self.assertEqual(self.browser.get(path, secure=True).status_code, 405)
+        self.assertEqual(
+            self.browser.post(
+                path, {}, content_type="application/json", secure=True
+            ).status_code,
+            403,
+        )
+        self.assertEqual(self.post(path, {"owner": str(uuid4())}).status_code, 400)
+        response = self.post(path, {})
+        self.assertEqual(response.status_code, 204)
+        self.assertEqual(response.cookies["sessionid"]["max-age"], 0)
+        self.assertEqual(
+            self.browser.get("/auth/devices", secure=True).status_code, 401
+        )
+
+    def test_unbound_legacy_session_requires_login_again(self) -> None:
+        self.browser.force_login(User.objects.create_user(PHONE))
+        self.assertEqual(
+            self.browser.get("/auth/devices", secure=True).status_code, 401
+        )
+        self.assertFalse(Session.objects.exists())
+
+    def test_logout_removes_current_device_from_other_sessions_list(self) -> None:
+        peer, peer_id = self.open_device()
+        self.browser, current_id = self.open_device()
+        self.assertEqual(self.post(LOGOUT, {}).status_code, 204)
+        listed = peer.get("/auth/devices", secure=True).json()["devices"]
+        self.assertEqual([entry["id"] for entry in listed], [peer_id])
+        self.assertNotEqual(peer_id, current_id)
+
+    def test_expired_device_denied_through_asgi(self) -> None:
+        browser, device_id = self.open_device()
+        Device.objects.filter(pk=device_id).update(expires_at=now())
+        api = AsyncClient()
+        api.cookies = browser.cookies
+        reply = async_to_sync(api.get)("/auth/devices", secure=True)
+        self.assertEqual(reply.status_code, 401)
+        self.assertFalse(Session.objects.exists())
+
+    def test_malformed_and_foreign_session_bindings_are_denied(self) -> None:
+        foreign, foreign_id = self.open_device("01" + "0" * 8)
+        for binding in ("invalid", foreign_id):
+            browser, _ = self.open_device()
+            session = browser.session
+            session[DEVICE_SESSION_KEY] = binding
+            session.save()
+            reply = browser.get("/auth/devices", secure=True)
+            self.assertEqual(reply.status_code, 401)
+            self.assertFalse(Session.objects.filter(pk=session.session_key).exists())
+        self.assertEqual(foreign.get("/auth/devices", secure=True).status_code, 200)

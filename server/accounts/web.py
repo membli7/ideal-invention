@@ -4,13 +4,19 @@ import json
 from uuid import UUID
 
 from django.conf import settings
-from django.contrib.auth import login, logout
-from django.http import HttpRequest, HttpResponse
+from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.debug import sensitive_variables
 from django.views.decorators.http import require_GET, require_POST
 
+from .devices import (
+    end_browser_session,
+    list_browser_devices,
+    revoke_browser_device,
+    start_browser_session,
+)
+from .models import User
 from .otp import request_login, verify_login
 
 MAX_BYTES = 1024
@@ -100,18 +106,43 @@ def otp_verify(request: HttpRequest) -> HttpResponse:
         return HttpResponse(status=400)
     if user is None:
         return HttpResponse(status=401)
-    request.session.flush()
-    login(request, user)
+    start_browser_session(request, user)
     return HttpResponse(status=204)
 
 
 @never_cache
 @require_POST
 def sign_out(request: HttpRequest) -> HttpResponse:
-    if not request.user.is_authenticated:
+    user = request.user
+    if not isinstance(user, User):
         return HttpResponse(status=401)
     data = _parse(request, set())
     if isinstance(data, HttpResponse):
         return data
-    logout(request)
+    end_browser_session(request, user)
+    return HttpResponse(status=204)
+
+
+@never_cache
+@require_GET
+def own_devices(request: HttpRequest) -> HttpResponse:
+    user = request.user
+    if not isinstance(user, User):
+        return HttpResponse(status=401)
+    if request.GET:
+        return HttpResponse(status=400)
+    return JsonResponse({"devices": list_browser_devices(request, user)})
+
+
+@never_cache
+@require_POST
+def revoke_own_device(request: HttpRequest, device_id: UUID) -> HttpResponse:
+    user = request.user
+    if not isinstance(user, User):
+        return HttpResponse(status=401)
+    data = _parse(request, set())
+    if isinstance(data, HttpResponse):
+        return data
+    if not revoke_browser_device(request, user, device_id):
+        return HttpResponse(status=404)
     return HttpResponse(status=204)

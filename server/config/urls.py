@@ -16,4 +16,6 @@ urlpatterns = [
     path("auth/otp/request", web.otp_request),
     path("auth/otp/verify", web.otp_verify),
     path("auth/logout", web.sign_out),
+    path("auth/devices", web.own_devices),
+    path("auth/devices/<uuid:device_id>/revoke", web.revoke_own_device),
 ]

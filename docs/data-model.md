@@ -1,8 +1,8 @@
 # Shop records
 
 Every entity has a UUID primary key. All business rows also have a required shop_id,
-omitted from most boxes for readability. User is global. Device registrations are bound
-to a shop membership. Enforce same-shop references, including indirect links. Amount
+omitted from most boxes for readability. Users and login devices are global. Each
+shop request also requires current membership. Enforce same-shop references, including indirect links. Amount
 fields are integer cents. Quantity fields have three decimal places. All times are UTC.
 
 ```mermaid
@@ -21,6 +21,8 @@ erDiagram
     }
     Device {
         uuid id PK
+        timestamp created_at
+        timestamp expires_at
         timestamp revoked_at
     }
     Product {
@@ -137,7 +139,7 @@ erDiagram
     }
     User ||--o{ Membership : holds
     Shop ||--o{ Membership : grants
-    Membership ||--o{ Device : registers
+    User ||--o{ Device : registers
     Device ||--o{ SyncOperation : submits
     Membership ||--o{ AuditEvent : triggers
     Supplier o|--o{ Purchase : supplies
