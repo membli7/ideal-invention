@@ -305,3 +305,34 @@ retests or follow-up tasks. No open Critical or High was found within that scope
 - Verify the hosted audit run on main. Once green, start T2 with failing tests
   for phone normalization and uniqueness, then create the custom user and test
   its initial migration against an empty isolated PostgreSQL database.
+
+## T2 · Phone identity checkpoint
+
+[Audit CI 51508715104](https://github.com/membli7/ideal-invention/actions/runs/51508715104)
+passed on 9b89229. Acceptance for this step is a UUID user with a unique normalized
+mobile number, one lookup key across equivalent input, a non-disclosing display,
+and an initial migration tested with PostgreSQL. See [input policy](decisions/auth.md).
+
+- python -m pytest -q tests/test_identity.py initially failed on missing accounts.models.
+  Four additional separator cases failed before tightening the parser. Deferred field
+  annotations fixed a Django runtime import error. pytest -q then passed 40 tests
+  and two subtests. Ruff and mypy --strict passed after fixing field types and
+  using immutable migration sequences.
+  The first full check flagged nine plain test assertions (Bandit B101). Replaced
+  them with SimpleTestCase checks, preserving all cases. pytest then passed 22 tests
+  and 23 subtests. Bandit passed unchanged. Python trace across pytest and the three
+  database tests hit 45/45 executable lines in accounts/models.py and phone.py.
+- Docker was absent locally. Verified the signed Debian index and SHA-256 hashes
+  for PostgreSQL 17.12 server and client packages, extracted to temporary storage.
+  The sandbox rejected a Unix socket. Retried on loopback only with SCRAM and
+  disposable credentials. manage.py makemigrations --check --dry-run reported no
+  drift. manage.py test accounts --verbosity 2 applied accounts.0001_initial and
+  passed three database tests on a fresh test database. No prior application
+  schema exists. The separate CI test role can create test databases on ephemeral
+  runners only. The application role and its permissions are unchanged.
+- Reviewed the diff. sh -n tools/check_services.sh, git diff --cached --check and
+  clean staged make check passed with the isolated Flutter wrapper. No OTP delivery,
+  login session, client PIN, production credentials or shop permissions involved.
+- Verify the hosted PostgreSQL 19 migration and tests on this commit before starting
+  T2 challenge tests for expiry, reuse, attempt limits and phone/IP rate limits.
+  Use a memory-only SMS fake and never log challenge data.

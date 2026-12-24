@@ -30,6 +30,19 @@ echo "Non-root services, database role and Redis authentication verified"
 unset POSTGRES_ADMIN_PASSWORD
 DJANGO_SECRET_KEY=$(random_value)
 export DJANGO_SECRET_KEY DJANGO_ALLOWED_HOSTS=localhost
+# Use a disposable database creator only for Django's test runner.
+CI_DB_PASSWORD=$(random_value)
+export CI_DB_PASSWORD
+docker compose exec -T -e CI_DB_PASSWORD postgres \
+    psql -U postgres -X -v ON_ERROR_STOP=1 -d postgres < infra/ci-test-role.sql
+(
+    cd server
+    export POSTGRES_USER=shop_ci_test POSTGRES_PASSWORD="$CI_DB_PASSWORD"
+    export POSTGRES_HOST=127.0.0.1 POSTGRES_DB=postgres
+    .venv/bin/python manage.py makemigrations --check --dry-run
+    .venv/bin/python manage.py test accounts --verbosity 2
+)
+unset CI_DB_PASSWORD
 cd server
 log=$(mktemp)
 bash ../tools/run-local.sh >"$log" 2>&1 &

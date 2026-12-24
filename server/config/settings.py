@@ -24,7 +24,9 @@ USE_TZ = True
 TIME_ZONE = "UTC"
 LANGUAGES = [("en", "English"), ("sw", "Kiswahili")]
 LANGUAGE_CODE = "en"
+AUTH_USER_MODEL = "accounts.User"
 INSTALLED_APPS = [
+    "accounts",
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sessions",
