@@ -35,3 +35,19 @@ another terminal. Do not add this certificate to your system trust store.
 The API listens only on 127.0.0.1 port 8443 and the JSON-only Celery worker
 connects to local Redis. Ctrl+C stops both processes. PostgreSQL and Redis continue
 until you stop them. No client is launched by this command.
+
+## Client checks
+
+Use the official Flutter 3.50.4 Linux x64 SDK with Dart 3.14.4. Set FLUTTER_ROOT to
+the extracted SDK and put its bin directory on PATH. Run make setup, make test and
+make check at the repository root. The client uses the pinned pubspec.lock and the
+SDK's preloaded archives. If the SDK cache is empty, start from a fresh verified
+archive. Generated translations and platform-local properties stay out of Git.
+The Android application ID ke.shop.ideal_invention is provisional for development.
+Release signing and deployment are deliberately unconfigured.
+
+GitHub Actions downloads the pinned SDK and verifies its digest before starting
+an unprivileged network-disabled container. Only the SDK, client and check script
+are mounted. The web check builds with locally bundled web resources. A web build
+does not establish offline bookkeeping support. Android host files come from the
+matching Flutter template. No APK or emulator test is part of this initial check.

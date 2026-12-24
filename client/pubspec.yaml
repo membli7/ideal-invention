@@ -1,0 +1,19 @@
+name: ideal_invention
+description: Shop bookkeeping for Android and web.
+publish_to: none
+version: 0.1.0+1
+environment:
+  sdk: '>=3.14.4 <4.0.0'
+  flutter: '3.50.4'
+dependencies:
+  material_ui: 1.14.0
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+flutter:
+  generate: true
+  uses-material-design: true

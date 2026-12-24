@@ -253,3 +253,25 @@ make -n run, shell syntax checks, two ASGI tests and clean staged make check pas
 Direct launcher testing confirmed the HTTPS health response and signal shutdown.
 Local Redis was unavailable as expected without Docker. Verify the hosted combined
 launcher and worker smoke test next. Then finish offline Flutter validation within T1.
+
+## T1 · Isolated Flutter foundation
+
+[Hosted run 51506491907](https://github.com/membli7/ideal-invention/actions/runs/51506491907)
+passed for e953ffc including verified local TLS health and a live worker response.
+This step requires a shared Android/web entry point, reproducible locked SDK packages,
+formatting, analysis and two narrow-screen widget tests with no external network access.
+
+- Checked the Flutter stable release index, SDK SHA-256 and pub.dev for the official
+  material_ui 1.14.0 release (BSD-style Flutter license). Its archive hash matched
+  the SDK preload cache. Gradle 9.5.0 has a distribution checksum. Android uses a
+  provisional development ID, disables cleartext and backup, and has no release key.
+- In a fresh isolated network namespace with only loopback, the initial pub resolution
+  failed without preloading. Loaded the bundled packages and resolved Flutter tools
+  offline, then the widget test failed on absent main.dart. The analyzer caught
+  deprecated Material imports. Migrated to material_ui and regenerated translations.
+- dart format, flutter analyze, flutter test and flutter build web with local resources
+  passed. Both 320x568 language tests passed. Clean staged make check passed with
+  a loopback-only client sandbox. The SDK cache is separate from the staged files.
+  The Swahili title needs fluent review. No Android compilation, device test or
+  application features claimed. Confirm the hosted Docker isolation step next,
+  then assess T1 completion against the checklist before T1-AUDIT.

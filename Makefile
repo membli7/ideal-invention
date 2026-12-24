@@ -1,15 +1,29 @@
-.PHONY: setup test check
-setup: setup-semgrep setup-pip-audit
+.PHONY: setup setup-server test test-server check check-client
+setup: setup-server
+	cd client && $(CLIENT_SANDBOX) bash ../tools/client.sh setup
+
+setup-server: setup-semgrep setup-pip-audit
 	cd server && uv sync --locked
 
-test:
+test: test-server
+	cd client && $(CLIENT_SANDBOX) bash ../tools/client.sh test
+
+test-server:
 	cd server && uv run --locked python -m pytest -q
 
 check: check-secrets check-types check-bandit check-deploy check-semgrep check-dependencies
 	python3 tools/check_docs.py
 	cd server && uv run --locked ruff format --check .
 	cd server && uv run --locked ruff check .
-	$(MAKE) test
+	$(MAKE) test-server
+	$(MAKE) check-client
+
+check-client:
+ifeq ($(GITHUB_ACTIONS),true)
+	bash tools/ci-client.sh
+else
+	cd client && $(CLIENT_SANDBOX) bash ../tools/client.sh check
+endif
 
 .PHONY: check-secrets
 check-secrets:
@@ -52,7 +66,7 @@ setup-pip-audit:
 
 # Both audits share one offline advisory snapshot. Run once per invocation.
 check-osv check-pip-audit: check-dependencies
-check-dependencies: setup
+check-dependencies: setup-server
 	python3 -m unittest discover -s tools/osv
 	$(AUDIT_ENV)/bin/python -m unittest discover -s tools/pip-audit
 	sh tools/osv/check.sh
