@@ -498,3 +498,71 @@ The Flutter SDK supplies integration_test. See [storage policy](decisions/auth.m
   log, recheck documentation, secrets and whitespace. No schema change.
 - Confirm hosted CI, then implement the failing PIN lock tests, including restart,
   lockout, secure storage failure and interrupted unlock. Keep T2 open.
+
+## T2 · Android local PIN service
+
+Verified [run 51602597500](https://github.com/membli7/ideal-invention/actions/runs/51602597500)
+on 21b95a5. The local PIN must survive app restarts, limit guesses, reject
+concurrent attempts, deny access on storage failures and lock immediately on
+logout or interruption. The [policy](decisions/auth.md) records the six-digit
+choice, five-guess budget and limitations on compromised devices.
+
+- flutter test --no-pub test/pin_lock_test.dart first failed on missing
+  pin_lock.dart. A subsequent logout test and analyzer run failed on the
+  missing endSession method. Added serialized local cleanup and tested a race
+  with unlock. Verified pub.dev releases and hashes for BSD-3-Clause hashlib
+  4.2.5 and its convertlib 4.4.4 dependency. Hashing and verification use
+  library APIs in a worker isolate. No custom cryptographic primitive.
+- flutter test --coverage --no-pub passed all 16 tests including failed writes,
+  fresh salts, corrupt records and attempt exhaustion across new instances.
+  Coverage hit 51/51 lines in pin_lock.dart and 25/25 in android_vault.dart.
+  The tests use synthetic inputs and simulated storage. The Android integration
+  suite now also checks local PIN enrollment and unlocking. No connected device,
+  real restart, low-end performance, PIN UI or authenticated enrollment verified.
+- Reviewed the staged diff and credential deletion order. Clean staged make check
+  passed with isolated Flutter, web build, analyzer, 22 server tests and 23
+  subtests, dependency scans covering 71 Pub entries, and the remaining scanners.
+  Recheck documentation, whitespace and secrets with this log. No schema change.
+- Confirm hosted CI. Next implement the bilingual Android enrollment and lock
+  screen tests, prevent late unlock on backgrounding and gate startup on stored
+  session presence. T2 still needs client login and device verification.
+
+## T2 · Android PIN screen and startup guard
+
+Acceptance is matching enrollment input, hidden digits, relocking on departure
+from the foreground and no disclosure of stored sessions, even on a delayed
+callback. Public screens still show only the project title or an error.
+
+- flutter test --no-pub test/pin_gate_test.dart initially failed on the missing
+  widget. Simulated the resumed lifecycle for widget tests in both languages.
+  test/session_entry_test.dart failed because startup never checked the vault.
+  Added a presence-only check and kept the web target outside Android storage.
+- Two existing shell tests then timed out. Automatic approval review rejected
+  updating main with the separate PIN service commit during those failures.
+  Left main at 21b95a5. A dedicated stalled-channel case reproduced the missing
+  error state. Bounded the read-only startup check to ten seconds. Kept all test
+  assertions and scanner rules. Verify the combined service and UI together.
+- flutter test --coverage --no-pub then passed 26 tests including both original
+  shell tests and the new timeout regression. Coverage hit 94/95 lines in
+  pin_gate.dart and all 77 lines across the service and vault. Checked the
+  localized controls at 320 by 568. Swahili strings still need fluent review.
+  No Android SDK, emulator, hardware or live login flow verified here.
+- flutter build bundle --no-pub --debug --target-platform android-arm64 first
+  failed on a missing Android SDK. Verified the Debian trixie index signatures
+  with sqv and package SHA-256 digests. Extracted SDK components and platform
+  tools into a temporary directory. adb version reported 34.0.5. Retried in
+  a loopback-only network namespace with ANDROID_HOME set. Both lib/main.dart
+  and integration_test/android_vault_test.dart compiled to non-empty Flutter
+  kernel bundles. This does not exercise Gradle, Kotlin, the native plugin,
+  an APK, or a real Android device. No signing or deployment performed.
+- Reviewed the combined diff and repeated make check in a fresh staged tree.
+  All 26 Flutter tests, the analyzer, web build, 22 server tests, 23 subtests,
+  Gitleaks, Bandit, Semgrep, OSV, pip-audit, mypy, Ruff and deployment checks
+  passed. No migrations or public endpoints changed. Recheck the progress log
+  with the documentation, secrets and whitespace checks before pushing.
+- Confirm this combined revision on hosted CI. Next write T2 tests for a
+  same-origin Android HTTPS client using a fake transport for CSRF bootstrap,
+  OTP request and verification, redirect denial and ambiguous refresh handling.
+  Connect successful fresh login to PIN enrollment before storing the pair.
+  The signed-out title is still a placeholder and enrollment is not yet reachable
+  through sign-in. Retry native verification on an isolated Android runner.

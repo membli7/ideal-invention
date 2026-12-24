@@ -123,3 +123,31 @@ durability after a crash. On ambiguous rotation or a storage error, block access
 and require reauthentication before retrying any session operation. Do not erase
 queued business records. The app lock must gate access independently. Mock channel
 tests cannot establish on-device encryption or durability.
+
+## T2 · Local PIN policy
+
+Choose a separate six-digit ASCII PIN on Android after a successful OTP exchange
+and before storing the session. Keep a salted verifier and five remaining attempts
+in the same secure namespace, separate from the token pair. Never send a local
+PIN to Django. Use [hashlib](https://pub.dev/packages/hashlib/versions/4.2.5)
+Argon2id with the [OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)
+19 MiB, two-pass, one-lane profile, 16 random salt bytes and 32 output bytes.
+Run the library functions off the UI isolate. Reject unexpected parameters and
+bound verification cost. Keep the raw PIN out of persistence and diagnostics.
+
+One foreground isolate controls local access. Start locked. Allow one attempt
+at a time. Persist the reduced budget before checking a guess and reset on
+success. Locking invalidates pending results. On exhaustion require a fresh
+server login. Do not allow enrollment to replace an existing verifier or inherit
+a session. Local logout invalidates attempts and removes tokens before the
+verifier. Never clear pending business records as a side effect. Server logout
+and revocation remain separate requirements.
+
+The PIN is a local screen lock. It grants no server permissions. Its retry state
+depends on the OS and plugin and cannot prevent a compromised device from
+rolling back app data. Test forced termination and unlock latency on low-end
+Android before relying on the control. The Android gate hides its child on every non-resumed lifecycle event.
+Discard input and late results on interruption. Probe only for the token key on
+startup and fail closed if the probe takes more than ten seconds. Keep the
+public title screen separate from the locked home. Fresh OTP enrollment still
+needs to mount the gate and commit credentials after PIN confirmation.

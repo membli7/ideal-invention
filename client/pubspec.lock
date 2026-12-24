@@ -57,6 +57,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.19.1"
+  convertlib:
+    dependency: transitive
+    description:
+      name: convertlib
+      sha256: "57c9536bb6d413ce0724494e0aa8cadeae564b4dc3524b8df583689f897beaf2"
+      url: "https://pub.dev"
+    source: hosted
+    version: "4.4.4"
   crypto:
     dependency: transitive
     description:
@@ -183,6 +191,14 @@ packages:
     description: flutter
     source: sdk
     version: "0.0.0"
+  hashlib:
+    dependency: "direct main"
+    description:
+      name: hashlib
+      sha256: "25a1cfafa2452f3d8a7ba9ba9468d800a08110bcf98ae28d8d94d085e4dbc877"
+      url: "https://pub.dev"
+    source: hosted
+    version: "4.2.5"
   hooks:
     dependency: transitive
     description:

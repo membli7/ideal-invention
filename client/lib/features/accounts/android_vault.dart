@@ -32,6 +32,18 @@ final class AndroidVault {
     ),
   );
   static const _key = 'tokens';
+  static const _pin = 'local_pin_v1';
+
+  Future<bool> hasSession() => _guard(
+    () => _storage.containsKey(key: _key).timeout(const Duration(seconds: 10)),
+  );
+
+  Future<void> clearPinRecord() => _guard(() => _storage.delete(key: _pin));
+
+  Future<String?> readPinRecord() => _guard(() => _storage.read(key: _pin));
+
+  Future<void> savePinRecord(String record) =>
+      _guard(() => _storage.write(key: _pin, value: record));
 
   Future<T> _guard<T>(Future<T> Function() operation) async {
     if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {

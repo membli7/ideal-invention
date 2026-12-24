@@ -1,5 +1,51 @@
 {
   "@@locale": "sw",
   "appTitle": "Rekodi za duka",
-  "@appTitle": {"description": "needs-review"}
+  "@appTitle": {
+    "description": "needs-review"
+  },
+  "unlock": "Fungua",
+  "@unlock": {
+    "description": "needs-review"
+  },
+  "continuePin": "Endelea",
+  "@continuePin": {
+    "description": "needs-review"
+  },
+  "createPin": "Weka PIN ya tarakimu sita",
+  "@createPin": {
+    "description": "needs-review"
+  },
+  "confirmPin": "Thibitisha PIN yako",
+  "@confirmPin": {
+    "description": "needs-review"
+  },
+  "enterPin": "Weka PIN yako",
+  "@enterPin": {
+    "description": "needs-review"
+  },
+  "pinField": "PIN ya tarakimu sita",
+  "@pinField": {
+    "description": "needs-review"
+  },
+  "pinMismatch": "PIN hazilingani.",
+  "@pinMismatch": {
+    "description": "needs-review"
+  },
+  "pinInvalid": "PIN si sahihi.",
+  "@pinInvalid": {
+    "description": "needs-review"
+  },
+  "pinExhausted": "Umejaribu mara nyingi. Ingia tena.",
+  "@pinExhausted": {
+    "description": "needs-review"
+  },
+  "pinUnavailable": "Imeshindikana kufungua. Ingia tena.",
+  "@pinUnavailable": {
+    "description": "needs-review"
+  },
+  "pinBusy": "Jaribu tena baada ya muda mfupi.",
+  "@pinBusy": {
+    "description": "needs-review"
+  }
 }

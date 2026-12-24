@@ -1,5 +1,18 @@
 {
   "@@locale": "en",
   "appTitle": "Shop records",
-  "@appTitle": {"description": "Application title"}
+  "@appTitle": {
+    "description": "Application title"
+  },
+  "unlock": "Unlock",
+  "continuePin": "Continue",
+  "createPin": "Create a six-digit PIN",
+  "confirmPin": "Confirm your PIN",
+  "enterPin": "Enter your PIN",
+  "pinField": "Six-digit PIN",
+  "pinMismatch": "PINs do not match.",
+  "pinInvalid": "Incorrect PIN.",
+  "pinExhausted": "Too many attempts. Sign in again.",
+  "pinUnavailable": "Unable to unlock. Sign in again.",
+  "pinBusy": "Try again shortly."
 }
