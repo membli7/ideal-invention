@@ -13,7 +13,7 @@ case "$1" in
     setup) exit 0 ;;
     test) flutter --no-version-check test --no-pub ;;
     check)
-        dart format --output=none --set-exit-if-changed lib/main.dart test
+        dart format --output=none --set-exit-if-changed lib/main.dart lib/features test integration_test
         flutter --no-version-check analyze --no-pub
         flutter --no-version-check test --no-pub
         flutter --no-version-check build web --no-pub --no-web-resources-cdn

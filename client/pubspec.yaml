@@ -6,12 +6,15 @@ environment:
   sdk: '>=3.14.4 <4.0.0'
   flutter: '3.50.4'
 dependencies:
+  flutter_secure_storage: 11.2.0
   material_ui: 1.14.0
   flutter:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
 dev_dependencies:
+  integration_test:
+    sdk: flutter
   flutter_test:
     sdk: flutter
 flutter:

@@ -1,5 +1,6 @@
 .PHONY: setup setup-server test test-server check check-client
 setup: setup-server
+	bash tools/fetch-pub.sh
 	cd client && $(CLIENT_SANDBOX) bash ../tools/client.sh setup
 
 setup-server: setup-semgrep setup-pip-audit

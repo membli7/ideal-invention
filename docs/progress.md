@@ -468,3 +468,33 @@ See [the API contract](api.md) and [the anonymous allowlist](threat-model.md).
   clearing tokens via platform secure storage and for locking and unlocking
   the app locally. Verify the exact Android tooling and secure storage support
   before wiring the production adapter.
+
+## T2 · Android secure storage adapter
+
+Verified [hosted run 51555340050](https://github.com/membli7/ideal-invention/actions/runs/51555340050)
+on 568f359. The direct Git clone failed TLS verification. Used the GitHub archive
+for that exact commit and matched its prior tree d67afe5. Daybreak still reported
+credits exhausted. No paid scan, production credential or external SMS used.
+
+Acceptance for this step is one validated access and refresh pair in Android secure
+storage, replacement and scoped deletion, no web fallback and safe failure on
+corruption. Checked the official Flutter 3.50.4 archive and plugin Gradle sources
+for API 24 compatibility. Verified the BSD-3-Clause flutter_secure_storage 11.2.0
+release and seven extra platform dependencies against pub.dev archive digests.
+The Flutter SDK supplies integration_test. See [storage policy](decisions/auth.md).
+
+- Flutter tests initially failed on the missing android_vault.dart. The isolated
+  flutter test --coverage --no-pub run then passed seven tests with 21/21 vault
+  lines covered. Five use the plugin through a simulated platform channel.
+  flutter analyze --no-pub passed. bash tools/fetch-pub.sh verified all eight
+  extra archive hashes. The build still resolves packages offline.
+- flutter test --no-pub integration_test/android_vault_test.dart -d android
+  reported no Android device. The separate test needs a clean disposable Android
+  installation. No Android build, Keystore round trip, restart durability or
+  connection to the login flow is claimed.
+- Reviewed the staged diff. Clean staged make check passed with loopback-only
+  Flutter, including 22 server tests, 23 subtests, seven Flutter tests, web build,
+  dependency coverage of 69 Pub entries and all required scans. After adding this
+  log, recheck documentation, secrets and whitespace. No schema change.
+- Confirm hosted CI, then implement the failing PIN lock tests, including restart,
+  lockout, secure storage failure and interrupted unlock. Keep T2 open.

@@ -61,3 +61,17 @@ never prints codes and has no readback endpoint. The launcher still does not
 migrate the local database. Use the isolated database tests for a complete
 round trip. The tests inject their own adapter and use Django's client with
 CSRF enforcement. The CI role is restricted to the disposable test cluster.
+
+### Android secure storage checks
+
+Make setup and the CI bootstrap use tools/fetch-pub.sh to add public packages
+missing from Flutter's preload cache. Use a writable, dedicated copy of the SDK.
+The SHA-256 list in tools/pub-archives.sha256 covers only those extra packages.
+Update it alongside pubspec.lock after verifying each new archive on pub.dev.
+Package resolution, analysis and tests continue offline.
+
+On a clean, disposable Android test install with no existing credentials, run
+`flutter test --no-pub integration_test/android_vault_test.dart -d DEVICE_ID`
+from client after setup. Use the test device identifier from flutter devices.
+The separate integration test exercises the real plugin. The default suite
+uses a fake platform channel and requires no credentials or emulator.

@@ -108,3 +108,18 @@ secure storage before wiring client authentication.
 See [Python secrets](https://docs.python.org/3/library/secrets.html),
 [Django row locks](https://docs.djangoproject.com/en/6.1/ref/models/querysets/#select-for-update),
 and [RFC 9700 refresh rotation guidance](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.14.2).
+
+## T2 · Android credential storage
+
+Keep the validated access and refresh pair together under a single namespaced key
+using [flutter_secure_storage 11.2.0](https://pub.dev/packages/flutter_secure_storage/versions/11.2.0).
+The plugin uses Android Keystore key protection and AES-GCM storage by default.
+The SDK and plugin minimum Android SDK are both 24. Backup stays disabled.
+Use no fallback or automatic storage reset on errors. Expose generic failures only.
+Reject storage calls from web and other platforms, including Android browsers.
+
+One write avoids separate updates to the two tokens. It does not guarantee disk
+durability after a crash. On ambiguous rotation or a storage error, block access
+and require reauthentication before retrying any session operation. Do not erase
+queued business records. The app lock must gate access independently. Mock channel
+tests cannot establish on-device encryption or durability.

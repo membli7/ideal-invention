@@ -8,6 +8,7 @@ curl -fsSL --retry 3 --max-time 420 \
     -o "$dir/sdk.tar.xz"
 echo "42e2c5ae1fb14b1653570b17d5f7b30d11cc3fb412d03e695ef8150bb8abf468  $dir/sdk.tar.xz" | sha256sum -c -
 tar -xf "$dir/sdk.tar.xz" -C "$dir"
+FLUTTER_ROOT="$dir/flutter" bash tools/fetch-pub.sh
 docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges \
     --user "$(id -u):$(id -g)" -e HOME=/tmp -e CI=true -e FLUTTER_ROOT=/sdk \
     -e PUB_CACHE=/tmp/pub-cache -v "$dir/flutter:/sdk" -v "$PWD/client:/client" \
