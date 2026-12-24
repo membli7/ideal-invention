@@ -27,7 +27,8 @@ incorrect data. Only the server can commit financial effects.
 ## Public endpoint allowlist
 
 Anonymous access is limited to GET /health (constant liveness), GET /auth/csrf
-(CSRF cookie only), POST /auth/otp/request and POST /auth/otp/verify. The server
+(CSRF cookie only), POST /auth/otp/request, POST /auth/otp/verify and
+POST /auth/android/verify. Both verification routes consume the same single-use proof. The server
 does not serve the Flutter page. A separate non-cacheable GET supplies Django's
 CSRF cookie before the first POST without creating a session or disclosing identity.
 No cross-origin grant is sent. Require HTTPS, a valid CSRF token and Django's
@@ -36,7 +37,9 @@ Accept only the current session for logout. Require an active session and owners
 for device listing and revocation. Validate device ownership, expiry and revocation
 before accepting a browser session. Apply the phone and IP limits in
 [the login policy](decisions/auth.md) before issuing or verifying codes. No anonymous refresh, uploads, reports, admin or callback in v1.
-Session renewal requires a valid credential. Static client assets contain no shop data.
+Android refresh requires a refresh bearer and logout requires an access bearer.
+Each Android authentication POST also requires the CSRF cookie and header. Keep
+bearers out of URLs and logs. Apply a separate direct-peer refresh budget. Static client assets contain no shop data.
 Before Phase 7, document and test the callback exception separately.
 
 ## Control and test register

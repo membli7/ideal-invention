@@ -2,7 +2,7 @@ from django.http import HttpRequest, JsonResponse
 from django.urls import path
 from django.views.decorators.http import require_GET
 
-from accounts import web
+from accounts import android_web, web
 
 
 @require_GET
@@ -16,6 +16,9 @@ urlpatterns = [
     path("auth/otp/request", web.otp_request),
     path("auth/otp/verify", web.otp_verify),
     path("auth/logout", web.sign_out),
+    path("auth/android/verify", android_web.verify),
+    path("auth/android/refresh", android_web.refresh),
+    path("auth/android/logout", android_web.logout),
     path("auth/devices", web.own_devices),
     path("auth/devices/<uuid:device_id>/revoke", web.revoke_own_device),
 ]

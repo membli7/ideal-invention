@@ -1,8 +1,8 @@
 # Proposed internal API
 
-Only the T2 routes below and GET /health are implemented. The table describes
+The T2 browser and Android routes below and GET /health are implemented. The table describes
 the planned access model. Anonymous requests can reach health, CSRF cookie
-setup and the two OTP routes only.
+setup, the OTP request and the two OTP verification routes only.
 All other operations require credentials. Prefix shop resources with /shops/{shop_id}/.
 Reject unknown fields and out-of-scope IDs. Scope lists, previews, media and jobs too.
 
@@ -59,3 +59,23 @@ SMS adapter. See the [authentication decisions](decisions/auth.md).
 Authenticated device operations are account-scoped. Revoking a foreign or missing
 device returns 404. A browser that revokes its own device clears its session cookie
 in the same response. See the [browser session policy](decisions/auth.md).
+
+## T2 Android authentication
+
+Fetch GET /auth/csrf on the HTTPS API origin. Send its CSRF cookie and
+X-CSRFToken on all writes, with the API origin in Origin. Request an OTP via
+POST /auth/otp/request using the existing phone and request_id fields.
+
+| Method and path | Input | Success |
+|---|---|---|
+| POST /auth/android/verify | phone, request_id, attempt_id, code | 200 returns access and refresh strings |
+| POST /auth/android/refresh | Empty JSON object, with the refresh credential in Authorization: Bearer | 200 returns a replacement pair and retires the previous pair |
+| POST /auth/android/logout | Empty JSON object, with the access credential in Authorization: Bearer | 204 revokes the device proven by that credential |
+
+All successful responses use no-store. Android verification creates no session
+cookie. Never include credentials in a query or URL. A wrong or revoked bearer
+returns 401. Refresh allows 20 well-formed bearer submissions per direct peer
+over 15 minutes, then returns 429 with Retry-After in seconds. Reusing a spent
+refresh revokes the device. Serialize refresh calls and reauthenticate after a
+lost refresh response. See [Django CSRF](https://docs.djangoproject.com/en/6.1/ref/csrf/)
+and [the bearer header reference](https://www.rfc-editor.org/rfc/rfc6750.html#section-2.1).

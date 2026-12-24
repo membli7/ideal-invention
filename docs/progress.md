@@ -440,3 +440,31 @@ See [Android token policy](decisions/auth.md).
 - Confirm hosted migration and tests. Next write endpoint tests for Android
   OTP exchange, refresh throttling, bearer-only access and logout. Keep browser
   CSRF protection. Platform secure storage and local PIN remain subsequent T2 work.
+
+## T2 · Android authentication API
+
+[Hosted run 51553915436](https://github.com/membli7/ideal-invention/actions/runs/51553915436)
+passed for 15f1522, including 0004 and all 48 PostgreSQL 19 tests. Local trace
+covered all 82 executable lines in android_tokens.py at that checkpoint.
+
+Acceptance for this step is a shared OTP flow with a bearer-only Android
+exchange, refresh and logout. Native POSTs also use Django CSRF protection.
+The refresh limit is a separate per-peer budget of 20 submissions per 15 minutes.
+See [the API contract](api.md) and [the anonymous allowlist](threat-model.md).
+
+- manage.py test accounts.test_android_web initially failed five tests because
+  the native routes returned 404. The new routes share OTP proof handling and
+  strict JSON parsing with the browser. Refresh and logout require the appropriate
+  bearer type and use no-store responses. No browser session is created.
+- manage.py test accounts passed 56 PostgreSQL tests. The new cases cover native
+  CSRF, the shared single-use OTP, refresh replay, the direct-peer quota and its
+  recovery, and logout isolation across two accounts. The migration drift check
+  reported no changes. No schema change was needed for these routes.
+- pytest -q passed 22 tests and 23 subtests. Ruff, strict mypy and Bandit passed.
+  Reviewed the staged diff and route allowlist. git diff --cached --check and
+  clean staged make check passed. Android client storage, local PIN and device
+  testing remain unverified. No SMS was sent.
+- Verify hosted CI. Next add Flutter Android integration tests for storing and
+  clearing tokens via platform secure storage and for locking and unlocking
+  the app locally. Verify the exact Android tooling and secure storage support
+  before wiring the production adapter.

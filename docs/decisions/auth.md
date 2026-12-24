@@ -101,9 +101,9 @@ that device and all its grants. Other devices remain independently revocable.
 
 Keep retired digests through device expiry to detect replay. The Android client
 must serialize refresh operations and sign in again after an ambiguous refresh
-response. T16 will cover removal of expired records. The service is currently
-internal. Add rate-limited HTTP handling and platform secure storage before
-wiring client authentication.
+response. T16 will cover removal of expired records. The account API returns
+credentials in the OTP exchange and refresh responses. Store them in platform
+secure storage before wiring client authentication.
 
 See [Python secrets](https://docs.python.org/3/library/secrets.html),
 [Django row locks](https://docs.djangoproject.com/en/6.1/ref/models/querysets/#select-for-update),

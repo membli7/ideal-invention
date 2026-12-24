@@ -54,11 +54,11 @@ def issue_tokens(user: User) -> TokenPair:
 
 
 @sensitive_variables()
-def authenticate_access(token: object) -> User | None:
+def _active_grant(token: object) -> AndroidGrant | None:
     if not isinstance(token, str) or not TOKEN_SHAPE.fullmatch(token):
         return None
     checked_at = now()
-    grant = (
+    return (
         AndroidGrant.objects.select_related("device__user")
         .filter(
             access_digest=_digest("access", token),
@@ -70,7 +70,24 @@ def authenticate_access(token: object) -> User | None:
         )
         .first()
     )
+
+
+@sensitive_variables()
+def authenticate_access(token: object) -> User | None:
+    grant = _active_grant(token)
     return grant.device.user if grant is not None else None
+
+
+@sensitive_variables()
+def revoke_access(token: object) -> bool:
+    grant = _active_grant(token)
+    if grant is None:
+        return False
+    return bool(
+        Device.objects.filter(pk=grant.device.pk, revoked_at__isnull=True).update(
+            revoked_at=now()
+        )
+    )
 
 
 @sensitive_variables()

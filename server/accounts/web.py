@@ -32,7 +32,9 @@ def _unique_strings(pairs: list[tuple[str, object]]) -> dict[str, str]:
 
 
 @sensitive_variables()
-def _parse(request: HttpRequest, fields: set[str]) -> dict[str, str] | HttpResponse:
+def parse_auth_json(
+    request: HttpRequest, fields: set[str]
+) -> dict[str, str] | HttpResponse:
     if request.GET:
         return HttpResponse(status=400)
     if request.content_type != "application/json":
@@ -68,7 +70,7 @@ def otp_request(request: HttpRequest) -> HttpResponse:
         return HttpResponse(status=403)
     if settings.LOGIN_SMS_PROVIDER is None:
         return HttpResponse(status=503)
-    data = _parse(request, {"phone", "request_id"})
+    data = parse_auth_json(request, {"phone", "request_id"})
     if isinstance(data, HttpResponse):
         return data
     try:
@@ -83,15 +85,13 @@ def otp_request(request: HttpRequest) -> HttpResponse:
     return HttpResponse(status=202)
 
 
-@never_cache
-@require_POST
 @sensitive_variables()
-def otp_verify(request: HttpRequest) -> HttpResponse:
+def verify_otp_request(request: HttpRequest) -> User | HttpResponse:
     if request.user.is_authenticated:
         return HttpResponse(status=403)
     if settings.LOGIN_SMS_PROVIDER is None:
         return HttpResponse(status=503)
-    data = _parse(request, {"phone", "request_id", "attempt_id", "code"})
+    data = parse_auth_json(request, {"phone", "request_id", "attempt_id", "code"})
     if isinstance(data, HttpResponse):
         return data
     try:
@@ -106,6 +106,16 @@ def otp_verify(request: HttpRequest) -> HttpResponse:
         return HttpResponse(status=400)
     if user is None:
         return HttpResponse(status=401)
+    return user
+
+
+@never_cache
+@require_POST
+@sensitive_variables()
+def otp_verify(request: HttpRequest) -> HttpResponse:
+    user = verify_otp_request(request)
+    if isinstance(user, HttpResponse):
+        return user
     start_browser_session(request, user)
     return HttpResponse(status=204)
 
@@ -116,7 +126,7 @@ def sign_out(request: HttpRequest) -> HttpResponse:
     user = request.user
     if not isinstance(user, User):
         return HttpResponse(status=401)
-    data = _parse(request, set())
+    data = parse_auth_json(request, set())
     if isinstance(data, HttpResponse):
         return data
     end_browser_session(request, user)
@@ -140,7 +150,7 @@ def revoke_own_device(request: HttpRequest, device_id: UUID) -> HttpResponse:
     user = request.user
     if not isinstance(user, User):
         return HttpResponse(status=401)
-    data = _parse(request, set())
+    data = parse_auth_json(request, set())
     if isinstance(data, HttpResponse):
         return data
     if not revoke_browser_device(request, user, device_id):

@@ -136,3 +136,13 @@ def verify_login(
         return None
     user, _ = User.objects.get_or_create(phone_normalized=phone)
     return user if user.is_active else None
+
+
+@transaction.atomic
+def allow_android_refresh(ip: str) -> bool:
+    """Reserve one refresh attempt in a shared, separate peer budget."""
+    row = _budget(_key("android_refresh", _peer(ip)))
+    if len(row.checks) >= IP_CHECKS:
+        return False
+    _record(row, row.checks)
+    return True
