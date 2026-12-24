@@ -667,3 +667,33 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   tests for same-origin HTTPS, Django CSRF rotation, cookie-only login and
   logout, then implement the browser transport. Browser device management and
   real device verification remain outstanding. No external SMS or deployment.
+
+## T2 · Browser authentication transport
+
+- Hosted run 51651920668 passed on 96aa7e1. Require browser-managed
+  cookies, current CSRF on every POST, HTTPS on the page origin and rejection
+  of redirects, ambiguous cookies and nonempty success bodies. Reviewed
+  Django's CSRF guide, the pinned HTTP client source and BrowserClient docs.
+- flutter test --no-pub test/browser_auth_api_test.dart failed on the missing
+  client. After implementation a denied storage read exposed a script error.
+  Map cookie read failures to AuthFailure. The stalled request test also hit
+  a Flutter guard conflict. Moved its request assertions after the clock step.
+  flutter test --coverage --no-pub on both transport suites passed 18 tests,
+  covering 51/57 browser transport lines, 10/10 shared challenge lines and
+  74/74 Android transport lines. Reviewed the diff and request fields.
+- A disposable entry point exercised the web-only imports. flutter build web
+  --no-pub -t lib/transport_probe.dart passed. Node lacked browser startup
+  APIs for Flutter's UI runtime. Compiled the same entry point using dart
+  compile js with the Flutter web libraries spec. A local Node simulation
+  with a mock document and fetch passed all three bootstrap and POST pairs,
+  checking redirects, same-origin credentials and changing CSRF values.
+  No browser or network service involved in that simulation.
+- Clean staged make check passed with 64 Flutter tests, web build, analyzer,
+  22 server tests plus 23 subtests, deployment checks, static checks and
+  security scanners. No endpoint, dependency or migration added. Recheck
+  docs, Gitleaks and whitespace after logging. Daybreak credits exhausted.
+- Confirm hosted CI. Next test browser session recovery through GET
+  /auth/devices, including 401, malformed lists, self-revocation and lost
+  login replies. Wire sign-in, sign-out and device management to the web
+  shell and verify against isolated Django in a browser. Native Keystore
+  and Swahili review still unverified. Stay in T2.

@@ -3,31 +3,11 @@ import 'dart:convert';
 import 'dart:io' show Cookie;
 
 import 'package:http/http.dart' as http;
-import 'package:uuid/uuid.dart';
 
 import 'android_vault.dart';
+import 'login_challenge.dart';
 
-/// Reuse this object for a send retry. Generate a fresh one for a resend.
-final class LoginChallenge {
-  LoginChallenge(this._phone) {
-    if (_phone.length > 24 ||
-        !RegExp(r'^\+?[0-9]+(?:[ -][0-9]+)*$').hasMatch(_phone) ||
-        !RegExp(r'^(?:0|\+?254)[17][0-9]{8}$')
-            .hasMatch(_phone.replaceAll(RegExp('[ -]'), ''))) {
-      throw const FormatException();
-    }
-  }
-  final String _phone;
-  final String _id = const Uuid().v4();
-
-  Map<String, String> get _body => {'phone': _phone, 'request_id': _id};
-}
-
-/// Never forward server bodies, platform diagnostics or request data.
-final class AuthFailure implements Exception {
-  const AuthFailure([this.status]);
-  final int? status;
-}
+export 'login_challenge.dart';
 
 /// One Android transport per session. Discard ambiguous grants and create
 /// a new client on fresh login. No automatic retries or redirects.
@@ -53,17 +33,16 @@ final class AndroidAuthApi {
   }
 
   Future<void> request(LoginChallenge challenge) async {
-    await _post('/auth/otp/request', challenge._body, 202);
+    await _post('/auth/otp/request', challenge.requestBody, 202);
   }
 
   Future<AndroidTokens> verify(LoginChallenge challenge, String code) async {
-    if (!RegExp(r'^[0-9]{6}$').hasMatch(code)) throw const AuthFailure();
     return _tokens(
-      await _post('/auth/android/verify', {
-        ...challenge._body,
-        'attempt_id': const Uuid().v4(),
-        'code': code,
-      }, 200),
+      await _post(
+        '/auth/android/verify',
+        challenge.verificationBody(code),
+        200,
+      ),
     );
   }
 

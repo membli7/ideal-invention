@@ -213,3 +213,19 @@ local-only removal and a failed erase. A failed erase blocks sign-in and
 offers cleanup again. Revisit this flow before T10 introduces unsent data.
 The shell has no protected business calls yet. Wire rotation to those calls
 before relying on server access. Never infer server authorization from a PIN.
+
+## T2 · Browser authentication transport
+
+Use the page's HTTPS origin. Only the test constructor accepts a transport,
+origin and cookie reader. Leave session cookies to browser fetch. Read the
+current CSRF cookie after bootstrap on every POST, including after login
+rotates CSRF. Reject missing, malformed or duplicate values. Never copy an
+Android bearer to the browser or build a Cookie header in application code.
+
+Accept only the documented empty success replies. Disable redirects, bound
+the wait and serialize requests. Do not automatically replay a verification
+after a timeout. Check the server's device list to recover browser session
+state before offering a new login. The transport alone does not render UI.
+
+References include the [Django CSRF guide](https://docs.djangoproject.com/en/6.1/howto/csrf/)
+and [BrowserClient](https://pub.dev/documentation/http/latest/browser_client/BrowserClient-class.html).
