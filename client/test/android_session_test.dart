@@ -1,0 +1,241 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:ideal_invention/features/accounts/android_auth_api.dart';
+import 'package:ideal_invention/features/accounts/android_session.dart';
+import 'package:ideal_invention/features/accounts/android_vault.dart';
+import 'package:ideal_invention/features/accounts/pin_lock.dart';
+
+void main() {
+  final messenger =
+      TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger;
+  const channel = MethodChannel('plugins.it_nomads.com/flutter_secure_storage');
+  final store = <String, String>{};
+  final posts = <http.Request>[];
+  final challenge = LoginChallenge('07' + '0' * 8);
+  final code = '1' * 6;
+  final pin = '3' * 6;
+  late AndroidSession session;
+  late Future<http.Response> Function(http.Request) reply;
+  void Function()? readingPair;
+  bool rejectWrite = false;
+  http.Response pair(String access, String refresh) => http.Response(
+    jsonEncode({'access': access * 43, 'refresh': refresh * 43}),
+    200,
+    headers: {'content-type': 'application/json'},
+  );
+  AndroidSession fresh() => AndroidSession(
+    AndroidAuthApi(
+      Uri.parse('https://shop.example.test'),
+      MockClient((r) async {
+        if (r.method == 'GET')
+          return http.Response(
+            '',
+            204,
+            headers: {'set-cookie': 'csrftoken=${'z' * 32}; Secure; Path=/'},
+          );
+        posts.add(r);
+        return reply(r);
+      }),
+    ),
+  );
+
+  setUp(() {
+    readingPair = null;
+    store.clear();
+    posts.clear();
+    rejectWrite = false;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      final args = call.arguments as Map;
+      final key = args['key'] as String;
+      switch (call.method) {
+        case 'containsKey':
+          return store.containsKey(key);
+        case 'read':
+          if (key == 'tokens') readingPair?.call();
+          return store[key];
+        case 'write':
+          if (key == 'tokens' && rejectWrite)
+            throw PlatformException(code: 'failed');
+          store[key] = args['value'] as String;
+          return null;
+        case 'delete':
+          store.remove(key);
+          return null;
+        default:
+          fail('Unexpected operation');
+      }
+    });
+    reply = (r) async => switch (r.url.path) {
+      '/auth/otp/request' => http.Response('', 202),
+      '/auth/android/verify' => pair('a', 'b'),
+      '/auth/android/refresh' => pair('c', 'd'),
+      '/auth/android/logout' => http.Response('', 204),
+      _ => fail('unexpected route'),
+    };
+    session = fresh();
+  });
+  tearDown(() => messenger.setMockMethodCallHandler(channel, null));
+  Future<void> start() async {
+    await session.request(challenge);
+    await session.verify(challenge, code);
+    expect(store, isEmpty);
+    expect(session.isOpen, isFalse);
+  }
+
+  Future<void> login() async {
+    await start();
+    expect(await session.enroll(pin), PinResult.open);
+    expect(session.isOpen, isTrue);
+  }
+
+  test('only a verified challenge and new PIN can commit the pair', () async {
+    expect(await session.enroll(pin), PinResult.unavailable);
+    await login();
+    expect((await const AndroidVault().read())!.access, 'a' * 43);
+    expect(posts.length, 2);
+    session.lock();
+    expect(session.isOpen, isFalse);
+    await expectLater(session.refresh(), throwsA(isA<AuthFailure>()));
+    expect(posts.length, 2);
+    final restored = fresh();
+    expect(await restored.unlock(code), PinResult.invalid);
+    expect(await restored.unlock(pin), PinResult.open);
+    expect(restored.isOpen, isTrue);
+  });
+
+  test('existing session cannot be replaced by a different login', () async {
+    await login();
+    final before = Map.of(store);
+    await expectLater(
+      fresh().verify(challenge, code),
+      throwsA(isA<AuthFailure>()),
+    );
+    expect(store, before);
+    expect(posts.length, 2);
+  });
+
+  test('an interrupted proof cannot grant enrollment', () async {
+    final pending = Completer<http.Response>();
+    final started = Completer<void>();
+    reply = (r) {
+      started.complete();
+      return pending.future;
+    };
+    final verification = session.verify(challenge, code);
+    await started.future;
+    session.lock();
+    pending.complete(pair('a', 'b'));
+    await expectLater(verification, throwsA(isA<AuthFailure>()));
+    expect(await session.enroll(pin), PinResult.unavailable);
+    expect(store, isEmpty);
+  });
+
+  test('backgrounding before enrollment discards the grant', () async {
+    await start();
+    session.lock();
+    expect(await session.enroll(pin), PinResult.unavailable);
+    expect(store, isEmpty);
+  });
+
+  test('failed token storage cleans up enrollment without opening', () async {
+    await start();
+    rejectWrite = true;
+    expect(await session.enroll(pin), PinResult.unavailable);
+    expect(store, isEmpty);
+    expect(session.isOpen, isFalse);
+  });
+
+  test('overlapping refresh cannot replay or expose the old pair', () async {
+    await login();
+    final pending = Completer<http.Response>();
+    final started = Completer<void>();
+    reply = (r) {
+      started.complete();
+      return pending.future;
+    };
+    final rotation = session.refresh();
+    await started.future;
+    expect(store.containsKey('tokens'), isFalse);
+    await expectLater(session.refresh(), throwsA(isA<AuthFailure>()));
+    pending.complete(pair('c', 'd'));
+    await rotation;
+    expect((await const AndroidVault().read())!.access, 'c' * 43);
+    expect(posts.length, 3);
+  });
+
+  test('ambiguous refresh requires fresh login even after restart', () async {
+    await login();
+    reply = (r) async => throw TimeoutException('offline');
+    await expectLater(session.refresh(), throwsA(isA<AuthFailure>()));
+    expect(session.isOpen, isFalse);
+    expect(store, isEmpty);
+    expect(await fresh().unlock(pin), PinResult.unavailable);
+  });
+
+  test(
+    'logout locks right away then revokes the replacement after a race',
+    () async {
+      await login();
+      final pending = Completer<http.Response>();
+      final started = Completer<void>();
+      reply = (r) async {
+        if (r.url.path.endsWith('/logout')) return http.Response('', 204);
+        started.complete();
+        return pending.future;
+      };
+      final rotation = session.refresh();
+      await started.future;
+      final logout = session.logout();
+      expect(session.isOpen, isFalse);
+      pending.complete(pair('c', 'd'));
+      await rotation;
+      expect(await logout, isTrue);
+      expect(posts.last.headers['authorization'], 'Bearer ${'c' * 43}');
+      expect(store, isEmpty);
+    },
+  );
+
+  test(
+    'offline logout clears locally and reports unconfirmed revocation',
+    () async {
+      await login();
+      reply = (r) async => throw TimeoutException('offline');
+      expect(await session.logout(), isFalse);
+      expect(store, isEmpty);
+      expect(session.isOpen, isFalse);
+    },
+  );
+
+  test(
+    'returning user remains locked until a complete pair has been read',
+    () async {
+      await login();
+      session.lock();
+      store['tokens'] = 'corrupt';
+      bool? openDuringRead;
+      readingPair = () => openDuringRead = session.isOpen;
+      expect(await session.unlock(pin), PinResult.unavailable);
+      expect(session.isOpen, isFalse);
+      expect(openDuringRead, isFalse);
+    },
+  );
+
+  test(
+    'a leftover verifier alone cannot unlock, fresh OTP can replace it',
+    () async {
+      await login();
+      session.lock();
+      store.remove('tokens');
+      session = fresh();
+      expect(await session.unlock(pin), PinResult.unavailable);
+      expect(store.containsKey('local_pin_v1'), isTrue);
+      await login();
+      expect(session.isOpen, isTrue);
+    },
+  );
+}

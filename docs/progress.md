@@ -599,3 +599,24 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   PIN enrollment, persist both tokens only after confirmation, fail closed
   on partial storage and serialize refresh with logout. Wire the client UI
   after the controller checks pass.
+
+### T2 · Android session lifecycle · 2026-12-24
+
+- Verified main at cd6ae04. Require OTP proof and a confirmed PIN before
+  persistence, a readable token pair before unlock and one writer through
+  refresh and logout. Keep incomplete grants out of storage.
+- In a disposable loopback-only checkout, flutter test --no-pub
+  test/android_session_test.dart failed first on the missing controller.
+  A later regression case observed an open session while the pair was still
+  being read. Added a readiness check. Repeated with --coverage and all 11
+  passed, covering 76/76 controller lines. flutter analyze passed.
+- Reviewed the diff for stale proofs, reuse of consumed grants, interrupted
+  writes and local versus remote logout. HTTP and platform storage simulated,
+  real PIN service used. No new dependencies, endpoints or migrations.
+- Clean staged make check passed with 48 Flutter tests, analyzer, web build,
+  22 server tests plus 23 subtests, deployment checks, static checks and
+  security scanners. Recheck docs, whitespace and Gitleaks after logging.
+- Device durability, real SMS and hosted checks on this change remain open.
+  Daybreak still unavailable due to exhausted credits. Next wire the Android
+  phone and code forms to enrollment and sign-out in English and Swahili.
+  Keep a missing service origin offline and reject insecure configuration.

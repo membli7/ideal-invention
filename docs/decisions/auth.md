@@ -170,3 +170,24 @@ rotation on the same client. Use one transport per login. The session controller
 must serialize persistence and logout, discard uncertain state, and require
 fresh authentication after failure. Do not create a second client to retry
 an old grant. This transport has no default service origin or storage access.
+
+## T2 · Android session ownership
+
+Use one controller per login. OTP verification keeps the returned pair in
+memory only until PIN enrollment succeeds. Locking invalidates a pending grant.
+Never overwrite stored tokens when authenticating a second identity. A PIN
+record without credentials cannot unlock. Replace that orphaned verifier only
+after fresh OTP proof. Require a valid stored pair before opening on restart.
+
+Serialize refresh, enrollment and verification. Before sending a refresh,
+remove the local token pair. Save only the valid replacement. If the process
+stops after deletion or the response is lost, prefer a new login over risking
+a replay. The plugin's actual crash durability still needs device testing.
+A lost connection during refresh can therefore require online reauthentication.
+The PIN protects local access. The server remains authoritative for access,
+permissions and revocation.
+
+Logout locks immediately. Wait for pending writes before revoking the latest
+pair, then clear session keys even if remote revocation cannot be confirmed.
+Tell the user when only local logout succeeded. A storage deletion error must
+be surfaced separately. This must never remove the future T10 outbox.
