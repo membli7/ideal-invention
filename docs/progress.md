@@ -914,3 +914,29 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   Daybreak still reported exhausted credits.
 - Next inspect both hosted jobs on this revision, resolve the first failure
   and confirm native Keystore and process restart before completing T2.
+
+## 2026-12-26 · T2 hosted Android platform tools
+
+- Verified main at 82285d2. In run 51909681164 the new job installed the
+  pinned Android SDK components and prepared Flutter successfully. Boot
+  failed at tools/ci-android.sh line 24 with adb not found (127). The native
+  tests did not run. The foundation job passed including service checks.
+  The fix must locate adb in both subsequent Android job steps.
+- A disposable SDK path test with a restricted PATH first failed to resolve
+  adb from the job path. Check for the executable during install and append
+  platform-tools to GITHUB_PATH. The same probe then resolved the SDK binary
+  and adb version passed. Rechecked the install guards, missing KVM refusal,
+  bash -n, diff and credential boundaries. No change to emulator privileges.
+- Additional coverage on the same app code used flutter test --coverage
+  --no-pub, 84 tests and 866/898 reported lines. This is the host LCOV
+  inventory including generated translations, excluding web-only imports.
+  A temporary Python line tracer over top-level accounts and config modules
+  excluding tests recorded 652/658 executable lines excluding line zero.
+  manage.py makemigrations --check --dry-run reported no drift. On isolated
+  PostgreSQL 17.12 manage.py test accounts passed all 56. pytest passed
+  22 tests and 23 subtests. These are scoped line counts, not branch coverage.
+- Clean staged make check passed including web build, analyzer, 84 Flutter
+  tests, server tests, deployment, static and security checks. Recheck docs,
+  whitespace and secrets. Daybreak usage again returned credits_exhausted.
+- Next verify both hosted jobs, especially emulator boot and the three
+  Android integration invocations. Keep T2 open until verified.

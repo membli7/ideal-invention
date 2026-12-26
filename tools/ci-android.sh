@@ -10,11 +10,14 @@ case "$1" in
     install)
         # Never accept new terms or select a preview channel.
         test -s "$sdk/licenses/android-sdk-license"
+        test -x "$sdk/platform-tools/adb"
         "$tools/sdkmanager" --install --channel=0 emulator "$image" </dev/null
         grep -Eq '^Pkg.Revision *= *37\.3\.10[[:space:]]*$' "$sdk/emulator/source.properties"
         grep -Eq '^Pkg.Revision *= *2[[:space:]]*$' \
             "$sdk/system-images/android-36/default/x86_64/source.properties"
         "$tools/avdmanager" create avd -n shop_test -k "$image" <<<no
+        # The hosted SDK includes adb but does not guarantee it on PATH.
+        echo "$sdk/platform-tools" >> "${GITHUB_PATH:?}"
         ;;
     start)
         # Give just the non-root emulator KVM group access. Do not change
