@@ -1,0 +1,112 @@
+"""Require explicit access expectations for every URL, including nested routes."""
+
+from collections.abc import Iterable, Iterator
+from typing import Literal, NamedTuple
+from uuid import uuid4
+
+from django.test import Client, SimpleTestCase, override_settings
+from django.urls import URLPattern, URLResolver, get_resolver, include, path, resolve
+
+from accounts import android_web, web
+from accounts.sms import MemorySmsProvider
+from config.urls import health
+
+
+class Endpoint(NamedTuple):
+    route: str
+    view: object
+    method: Literal["GET", "POST"]
+    anonymous: int = 401
+
+    @property
+    def url(self) -> str:
+        return "/" + self.route.replace("<uuid:device_id>", str(uuid4()))
+
+
+# Public OTP routes must validate the empty request, never issue credentials.
+# Device and session ownership is account-wide. The database-backed account
+# tests exercise valid credentials, foreign devices and revoked credentials.
+MATRIX = (
+    Endpoint("health", health, "GET", 200),
+    Endpoint("auth/csrf", web.csrf_cookie, "GET", 204),
+    Endpoint("auth/otp/request", web.otp_request, "POST", 400),
+    Endpoint("auth/otp/verify", web.otp_verify, "POST", 400),
+    Endpoint("auth/android/verify", android_web.verify, "POST", 400),
+    Endpoint("auth/android/refresh", android_web.refresh, "POST"),
+    Endpoint("auth/android/logout", android_web.logout, "POST"),
+    Endpoint("auth/logout", web.sign_out, "POST"),
+    Endpoint("auth/devices", web.own_devices, "GET"),
+    Endpoint("auth/devices/<uuid:device_id>/revoke", web.revoke_own_device, "POST"),
+)
+
+
+def routes(
+    patterns: Iterable[URLPattern | URLResolver], prefix: str = ""
+) -> Iterator[tuple[str, object]]:
+    for pattern in patterns:
+        route = prefix + str(pattern.pattern)
+        if isinstance(pattern, URLResolver):
+            yield from routes(pattern.url_patterns, route)
+        else:
+            yield route, pattern.callback
+
+
+class PermissionMatrixTests(SimpleTestCase):
+    def test_nested_alias_needs_its_own_entry(self) -> None:
+        alias = path("nested/", include([path("alias", health)]))
+        self.assertCountEqual(routes([alias]), [("nested/alias", health)])
+
+    def test_every_route_has_one_matrix_entry(self) -> None:
+        self.assertCountEqual(
+            routes(get_resolver().url_patterns),
+            [(entry.route, entry.view) for entry in MATRIX],
+        )
+
+    def test_anonymous_access_and_disallowed_methods(self) -> None:
+        sms = MemorySmsProvider()
+        self.enterContext(override_settings(LOGIN_SMS_PROVIDER=sms))
+        for entry in MATRIX:
+            url = entry.url
+            with self.subTest(route=entry.route):
+                self.assertIs(resolve(url).func, entry.view)
+                browser = Client(enforce_csrf_checks=True)
+                browser.get("/auth/csrf", secure=True)
+                for method in (
+                    "GET",
+                    "HEAD",
+                    "POST",
+                    "PUT",
+                    "PATCH",
+                    "DELETE",
+                    "OPTIONS",
+                    "TRACE",
+                ):
+                    with self.subTest(method=method):
+                        response = browser.generic(
+                            method,
+                            url,
+                            data="{}" if method == "POST" else "",
+                            content_type="application/json",
+                            secure=True,
+                            HTTP_ORIGIN="https://testserver",
+                            HTTP_X_CSRFTOKEN=browser.cookies["csrftoken"].value,
+                        )
+                        if method == entry.method:
+                            self.assertEqual(response.status_code, entry.anonymous)
+                        else:
+                            self.assertEqual(response.status_code, 405)
+                            self.assertEqual(response["Allow"], entry.method)
+        self.assertFalse(sms.messages)
+
+    def test_writes_require_csrf_even_before_authentication(self) -> None:
+        for entry in MATRIX:
+            if entry.method == "POST":
+                with self.subTest(route=entry.route):
+                    response = Client(enforce_csrf_checks=True).post(
+                        entry.url,
+                        {},
+                        content_type="application/json",
+                        secure=True,
+                        HTTP_ORIGIN="https://testserver",
+                    )
+                    self.assertEqual(response.status_code, 403)

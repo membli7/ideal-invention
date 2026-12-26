@@ -1068,3 +1068,22 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   unverified. Daybreak credits exhausted.
 - Next verify hosted checks on this documentation change and begin T3
   with a failing test for missing endpoint permission matrix entries.
+
+## 2026-12-26 · T3 endpoint coverage
+
+- Require an explicit path, handler, method and anonymous expectation for
+  every route. The initial empty inventory and flat walk failed both tests.
+  After implementing nested discovery, python -m pytest -q
+  tests/test_permission_matrix.py passed 4 tests and 97 subtests. In a
+  disposable checkout an unlisted nested alias correctly failed the build
+  check, identifying its path. Reviewed all ten routes and the API notes.
+- Exercised eight methods with CSRF and repeated every write without it.
+  No OTP delivered. Documented account and public route exceptions. On
+  isolated PostgreSQL 17.12, manage.py migrate and makemigrations --check
+  --dry-run succeeded and manage.py test accounts passed 56 tests.
+- Clean staged make check passed including 26 server tests, 120 subtests,
+  85 Flutter tests, web build, analyzer, deployment, type, lint and security
+  checks. Daybreak still reports exhausted credits.
+- Next implement the shop and membership schema with enforced role and
+  scope checks. Tenant isolation, owner and attendant tests, runtime role,
+  audit events and hosted checks for the new matrix remain open.

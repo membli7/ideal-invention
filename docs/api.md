@@ -79,3 +79,20 @@ over 15 minutes, then returns 429 with Retry-After in seconds. Reusing a spent
 refresh revokes the device. Serialize refresh calls and reauthenticate after a
 lost refresh response. See [Django CSRF](https://docs.djangoproject.com/en/6.1/ref/csrf/)
 and [the bearer header reference](https://www.rfc-editor.org/rfc/rfc6750.html#section-2.1).
+
+## T3 route coverage
+
+The [permission matrix](../server/tests/test_permission_matrix.py) compares
+every registered path and handler, including nested and duplicate routes.
+Each entry declares the allowed method and anonymous response. The suite
+sends an empty JSON object for POST with a valid CSRF cookie and header.
+It checks unsupported methods separately and repeats writes without CSRF.
+
+Health and CSRF setup are public. The three public OTP operations reject
+an empty object before delivery or authentication. They have no shop role.
+Session, device and bearer operations belong to the account across all its
+shops. A shop role never grants access to a different account's devices.
+The PostgreSQL-backed browser and Android tests exercise successful requests,
+invalid input, foreign ownership and invalidated credentials. For shop
+routes add owner, attendant, unrelated shop and invalid input cases using
+the database alongside the route entry.
