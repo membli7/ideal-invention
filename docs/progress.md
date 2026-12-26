@@ -719,3 +719,39 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   Recheck documentation, whitespace and secrets. Daybreak still reports
   exhausted credits. Confirm hosted CI and reapply the pending T2 device
   change on this exact tree, then rerun the full suite.
+
+## 2026-12-26 · T2 browser device discovery and revocation
+
+- Started from e0fd0af. Matched the 871fcb1 tree and verified hosted run
+  51652718187. Acceptance covers session recovery without replay, strict
+  device parsing, self-revocation and no access on malformed or stale data.
+- flutter test --no-pub test/browser_devices_test.dart failed on the missing
+  API. Checked Django's pinned JSON encoder and Dart date normalization.
+  After implementation flutter test --coverage --no-pub on browser_devices
+  and browser_auth_api passed all 12 tests. Hit 23/23 device parser and
+  64/70 browser API lines. flutter analyze --no-pub passed.
+- In a disposable loopback-only namespace, manage.py migrate --noinput and
+  manage.py test accounts passed on PostgreSQL 17.12 with 56 tests. Verified
+  temporary tools against the signed Debian trixie package index. The stock
+  Chromium launcher was missing its binary and the full build required a
+  blocked local socket. The sandboxed headless shell ran successfully.
+- Compiled a disposable Dart browser probe with dart compile js using the
+  Flutter web libraries. Ran against Django ASGI over HTTPS with a temporary
+  certificate trusted only by a disposable profile. Seven checks passed
+  including signed-out state, memory-only OTP, reading the current device,
+  session reuse by a fresh client, self-revocation, fresh login and logout.
+  A second isolated test ran two separate Chromium profiles. One revoked
+  the other and kept its own session. The revoked profile's next device
+  lookup was signed out. Both disposable probes used real browser cookies.
+  This tested the transport, not the Flutter screens. No external SMS.
+- Reviewed the diff, bounded replies, path construction and CSRF handling.
+  Reapplied on the checked scanner fix and repeated make check.
+  No new endpoint, dependency, permission or migration. Daybreak usage
+  returned credits_exhausted. No paid scan launched. Android device checks
+  were retried with flutter test --no-pub integration_test/android_vault_test.dart
+  -d android and found no device.
+- Clean staged make check passed with 69 Flutter tests, web build, analyzer,
+  22 server tests and 23 subtests, Ruff, mypy, deployment checks, Bandit,
+  Semgrep, Gitleaks, pip-audit and OSV. Recheck docs, whitespace and secrets
+  after logging. Confirm hosted CI. Next write failing bilingual widget tests
+  for browser startup, sign-in, session recovery, device controls and logout.

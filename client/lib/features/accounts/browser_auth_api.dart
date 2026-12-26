@@ -7,8 +7,10 @@ import 'package:http/http.dart' as http;
 import 'browser_cookie_stub.dart'
     if (dart.library.js_interop) 'browser_cookie_web.dart';
 import 'login_challenge.dart';
+import 'session_device.dart';
 
 export 'login_challenge.dart';
+export 'session_device.dart';
 
 /// Browser fetch owns the session cookie. The app only supplies Django's
 /// CSRF header, using a fresh read after bootstrap on every write.
@@ -55,6 +57,20 @@ final class BrowserAuthApi {
 
   Future<void> logout() => _post('/auth/logout', {}, 204);
 
+  /// An empty result is reserved for an explicit signed-out response.
+  Future<List<SessionDevice>> devices() => _exclusive(() async {
+    try {
+      final bytes = await _send('/auth/devices', 200, readList: true);
+      return SessionDevice.decode(bytes);
+    } on AuthFailure catch (e) {
+      if (e.status == 401) return const <SessionDevice>[];
+      rethrow;
+    }
+  });
+
+  Future<void> revoke(SessionDevice device) =>
+      _post('/auth/devices/${device.id}/revoke', {}, 204);
+
   String _csrf() {
     const prefix = 'csrftoken=';
     final String jar;
@@ -75,12 +91,17 @@ final class BrowserAuthApi {
     return token;
   }
 
-  Future<void> _post(String path, Map<String, String> data, int status) async {
+  Future<void> _post(String path, Map<String, String> data, int status) =>
+      _exclusive(() async {
+        await _send('/auth/csrf', 204);
+        await _send(path, status, data: data);
+      });
+
+  Future<T> _exclusive<T>(Future<T> Function() operation) async {
     if (_closed || _busy) throw const AuthFailure();
     _busy = true;
     try {
-      await _send('/auth/csrf', 204);
-      await _send(path, status, data);
+      return await operation();
     } on AuthFailure {
       rethrow;
     } on Exception {
@@ -90,11 +111,12 @@ final class BrowserAuthApi {
     }
   }
 
-  Future<void> _send(
+  Future<List<int>> _send(
     String path,
-    int status, [
+    int status, {
     Map<String, String>? data,
-  ]) async {
+    bool readList = false,
+  }) async {
     if (_closed) throw const AuthFailure();
     final abort = Completer<void>();
     final req = http.AbortableRequest(
@@ -107,17 +129,25 @@ final class BrowserAuthApi {
       req.headers['content-type'] = 'application/json';
       req.bodyBytes = utf8.encode(jsonEncode(data));
     }
-    Future<void> receive() async {
+    Future<List<int>> receive() async {
       final result = await _client.send(req);
       if (result.statusCode != status) throw AuthFailure(result.statusCode);
+      if (readList &&
+          result.headers['content-type']?.split(';').first.trim() !=
+              'application/json')
+        throw const AuthFailure();
+      final bytes = <int>[];
+      final limit = readList ? 65536 : 0;
       await for (final chunk in result.stream) {
-        if (chunk.isNotEmpty) throw const AuthFailure();
+        if (bytes.length + chunk.length > limit) throw const AuthFailure();
+        bytes.addAll(chunk);
       }
       if (_closed) throw const AuthFailure();
+      return bytes;
     }
 
     try {
-      await receive().timeout(const Duration(seconds: 15));
+      return await receive().timeout(const Duration(seconds: 15));
     } finally {
       abort.complete();
     }

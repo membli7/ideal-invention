@@ -229,3 +229,18 @@ state before offering a new login. The transport alone does not render UI.
 
 References include the [Django CSRF guide](https://docs.djangoproject.com/en/6.1/howto/csrf/)
 and [BrowserClient](https://pub.dev/documentation/http/latest/browser_client/BrowserClient-class.html).
+
+## T2 · Browser device checks
+
+GET /auth/devices is authoritative at startup and after an uncertain login.
+Only 401 means signed out. Require one current device, unique UUIDv4 IDs and
+the server's UTC timestamps. Reject impossible dates by round trip since
+[Dart date parsing](https://api.dart.dev/dart-core/DateTime/parse.html)
+normalizes overflowing fields. Bound the device response to 64 KiB as a
+client memory precaution. Treat an oversized list or a network failure as
+unavailable. Never grant access or retry the OTP based on such a response.
+
+Only construct a revocation path from a validated device. Refresh the CSRF
+cookie before the write. Recheck the list after revocation, including
+self-revocation. The server checks ownership and remains authoritative even
+if another tab has changed the session.
