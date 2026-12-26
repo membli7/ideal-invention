@@ -1017,3 +1017,31 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   reported failure to the pinned source, fix the first confirmed cause
   without clearing storage or weakening security, then rerun all three
   Android invocations. T2 remains open.
+
+## 2026-12-26 · T2 Android plugin registration
+
+- Verified main at ba3fcde. Hosted run 51975399490 passed foundation checks.
+  Maven Central returned 429 on a Kotlin dependency. Retried only the
+  Android job at the same revision. The debug app installed, all three
+  app tests failed on first storage access and the new read-only test
+  reported missing plugin registration. No native restart evidence yet.
+- Require Flutter to register both secure storage and integration_test
+  before --no-pub builds and preserve offline, locked dependency resolution.
+  Checked the pinned SDK's packages.dart and project.dart. Flutter pub get
+  regenerates platform tooling. Plain dart pub get had left the Android
+  registrant absent in a local clean setup.
+- Added a registration check and ran bash ../tools/client.sh setup in
+  client. It failed on the missing generated Java file. Switched only
+  application package resolution to flutter --no-version-check pub get
+  --offline --enforce-lockfile. The same setup passed and generated both
+  expected registrations. In a separate staged copy with an inconsistent
+  lockfile, setup failed and the lockfile SHA-256 remained unchanged.
+- Reviewed the diff and generated registry. No generated file, library,
+  permission, lock change or production fallback added. bash -n and clean
+  staged make check passed with 85 Flutter tests, web build, analyzer,
+  22 server tests, 23 subtests, Ruff, mypy, deployment checks and configured
+  security scans. Recheck docs, whitespace and secrets. Daybreak credits
+  exhausted.
+- Next review both hosted jobs. Require all four vault tests, prepare and
+  verify on the same Android installation before T2 completion. Keep
+  failures visible and retry transient package throttling on the same SHA.
