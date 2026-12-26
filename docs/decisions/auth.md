@@ -85,8 +85,8 @@ and [Django sessions](https://docs.djangoproject.com/en/6.1/topics/http/sessions
 
 ## T2 · Android token service
 
-An Android login uses the same account-wide device record. The proposed client
-flow will issue credentials only after successful OTP verification. Access
+An Android login uses the same account-wide device record. The Android login
+flow issues credentials only after successful OTP verification. Access
 credentials expire after five minutes or at the device deadline, whichever is
 earlier. The device expires 30 days after login. Rotation does not extend it.
 These are initial server policy values.
@@ -149,8 +149,8 @@ rolling back app data. Test forced termination and unlock latency on low-end
 Android before relying on the control. The Android gate hides its child on every non-resumed lifecycle event.
 Discard input and late results on interruption. Probe only for the token key on
 startup and fail closed if the probe takes more than ten seconds. Keep the
-public title screen separate from the locked home. Fresh OTP enrollment still
-needs to mount the gate and commit credentials after PIN confirmation.
+public title screen separate from the locked home. Fresh OTP enrollment
+mounts the gate and commits credentials after PIN confirmation.
 
 ## T2 · Android authentication transport
 

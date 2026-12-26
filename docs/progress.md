@@ -1045,3 +1045,26 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
 - Next review both hosted jobs. Require all four vault tests, prepare and
   verify on the same Android installation before T2 completion. Keep
   failures visible and retry transient package throttling on the same SHA.
+
+## 2026-12-26 · T2 verified on Android and web
+
+- The checklist check initially found the sessions, logout, revocation and
+  PIN item open. Marked it complete and corrected two stale future-tense
+  statements in the authentication decision. Reviewed the diff and verified
+  all three T2 items are checked.
+- Reviewed both jobs and logs for [run 51976800776](https://github.com/membli7/ideal-invention/actions/runs/51976800776)
+  on 404229d. Foundation checks passed including isolated PostgreSQL 19,
+  Redis and Celery. The debug APK installed on an API 36 x86_64 emulator.
+  All four integration tests passed, covering native storage, fake OTP
+  sign-in, relock, token rotation and cleanup, and incorrect PIN recovery.
+  Prepare and verify each passed across process stops on the same install.
+  Startup was locked, four attempts remained after one failure, offline
+  unlock worked and the test removed its records.
+- Together with the earlier expiry, replay, rate limit and revocation tests
+  this closes T2. Clean staged make check passed including 22 server tests,
+  23 subtests, 85 Flutter tests, web build, analyzer, Ruff, mypy, deployment
+  checks, Bandit, Gitleaks, Semgrep, OSV and pip-audit. No real SMS or
+  production data used. Physical phone latency and abrupt power loss remain
+  unverified. Daybreak credits exhausted.
+- Next verify hosted checks on this documentation change and begin T3
+  with a failing test for missing endpoint permission matrix entries.
