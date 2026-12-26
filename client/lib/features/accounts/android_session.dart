@@ -6,7 +6,7 @@ import 'pin_lock.dart';
 
 /// One session owner per Android foreground isolate. A local PIN never
 /// creates a server session and a verified OTP alone never opens the app.
-final class AndroidSession implements LocalLock {
+final class AndroidSession implements LocalLock, PhoneLogin {
   AndroidSession(this._api);
 
   final AndroidAuthApi _api;

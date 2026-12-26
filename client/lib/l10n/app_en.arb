@@ -27,5 +27,16 @@
   "localOnly": "Signed out on this phone. Server sign-out could not be confirmed.",
   "eraseFailed": "Could not remove sign-in data. Keep this phone secure and try again.",
   "retryLogin": "Try again",
-  "loginUnavailable": "Sign-in is unavailable."
+  "loginUnavailable": "Sign-in is unavailable.",
+  "yourDevices": "Your devices",
+  "currentBrowser": "This browser",
+  "otherDevice": "Other device",
+  "revokeAccess": "Revoke access",
+  "confirmRevoke": "Confirm",
+  "cancelRevoke": "Cancel",
+  "logoutUnconfirmed": "Sign-out could not be confirmed.",
+  "revokeUnconfirmed": "Access removal could not be confirmed.",
+  "nairobiLogins": "Sign-in times in Nairobi",
+  "reloadDevices": "Refresh devices",
+  "revokePrompt": "Revoke access for this device?"
 }

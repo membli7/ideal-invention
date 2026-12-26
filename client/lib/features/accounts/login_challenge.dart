@@ -26,3 +26,8 @@ final class AuthFailure implements Exception {
   const AuthFailure([this.status]);
   final int? status;
 }
+
+abstract interface class PhoneLogin {
+  Future<void> request(LoginChallenge challenge);
+  Future<void> verify(LoginChallenge challenge, String code);
+}

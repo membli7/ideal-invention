@@ -99,5 +99,49 @@
   "loginUnavailable": "Huduma ya kuingia haipatikani.",
   "@loginUnavailable": {
     "description": "needs-review"
+  },
+  "yourDevices": "Vifaa vyako",
+  "@yourDevices": {
+    "description": "needs-review"
+  },
+  "currentBrowser": "Kivinjari hiki",
+  "@currentBrowser": {
+    "description": "needs-review"
+  },
+  "otherDevice": "Kifaa kingine",
+  "@otherDevice": {
+    "description": "needs-review"
+  },
+  "revokeAccess": "Ondoa ufikiaji",
+  "@revokeAccess": {
+    "description": "needs-review"
+  },
+  "confirmRevoke": "Thibitisha",
+  "@confirmRevoke": {
+    "description": "needs-review"
+  },
+  "cancelRevoke": "Ghairi",
+  "@cancelRevoke": {
+    "description": "needs-review"
+  },
+  "logoutUnconfirmed": "Haikuwezekana kuthibitisha kuwa umetoka.",
+  "@logoutUnconfirmed": {
+    "description": "needs-review"
+  },
+  "revokeUnconfirmed": "Haikuwezekana kuthibitisha kuwa ufikiaji umeondolewa.",
+  "@revokeUnconfirmed": {
+    "description": "needs-review"
+  },
+  "nairobiLogins": "Muda wa kuingia kwa saa za Nairobi",
+  "@nairobiLogins": {
+    "description": "needs-review"
+  },
+  "reloadDevices": "Onyesha vifaa upya",
+  "@reloadDevices": {
+    "description": "needs-review"
+  },
+  "revokePrompt": "Ungependa kuondoa ufikiaji wa kifaa hiki?",
+  "@revokePrompt": {
+    "description": "needs-review"
   }
 }

@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'features/accounts/android_login.dart';
 import 'features/accounts/android_vault.dart';
+import 'features/accounts/browser_auth_api.dart';
+import 'features/accounts/browser_login.dart';
 import 'features/accounts/pin_gate.dart';
 import 'features/accounts/pin_lock.dart';
 import 'l10n/generated/app_localizations.dart';
@@ -16,9 +18,11 @@ class ShopApp extends StatelessWidget {
     this.locale,
     this.androidOrigin = const String.fromEnvironment('SHOP_API_ORIGIN'),
     this.clientFactory,
+    this.browserFactory,
   });
   final String androidOrigin;
   final http.Client Function()? clientFactory;
+  final BrowserAuthApi Function()? browserFactory;
   final Locale? locale;
 
   @override
@@ -28,7 +32,9 @@ class ShopApp extends StatelessWidget {
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     onGenerateTitle: (context) => AppLocalizations.of(context)!.appTitle,
     theme: ThemeData(colorSchemeSeed: const Color(0xff00695c)),
-    home: !kIsWeb && defaultTargetPlatform == TargetPlatform.android
+    home: kIsWeb || browserFactory != null
+        ? BrowserLogin(create: browserFactory ?? BrowserAuthApi.current)
+        : defaultTargetPlatform == TargetPlatform.android
         ? androidOrigin.isEmpty
               ? const _AndroidEntry()
               : AndroidLogin(

@@ -244,3 +244,18 @@ Only construct a revocation path from a validated device. Refresh the CSRF
 cookie before the write. Recheck the list after revocation, including
 self-revocation. The server checks ownership and remains authoritative even
 if another tab has changed the session.
+
+## T2 · Browser account screens
+
+On HTTPS the web shell checks the current session before offering sign-in.
+Recheck after proof, uncertain replies, session changes and a return to the
+foreground with a previously active session. Clear digits on focus loss but
+preserve the challenge while the user reads an SMS. Hide device details when
+inactive. Keep account access closed on an unavailable check and offer retry.
+
+Show the current browser first. Distinguish other sessions by sign-in time
+to the second without revealing device UUIDs. The provisional display uses
+Nairobi UTC+03:00 for recent sign-ins only. Centralize date and time display
+in T4. Require inline confirmation before revoking another device. Read the
+server's list after a write and warn on an unconfirmed change. Do not treat
+a hidden panel or a failed network response as proof of logout.

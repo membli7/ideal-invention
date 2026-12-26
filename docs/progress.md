@@ -755,3 +755,42 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   Semgrep, Gitleaks, pip-audit and OSV. Recheck docs, whitespace and secrets
   after logging. Confirm hosted CI. Next write failing bilingual widget tests
   for browser startup, sign-in, session recovery, device controls and logout.
+
+## 2026-12-26 · T2 browser sign-in and device screens
+
+- Started from c221a0c after the scanner fix 9daac1f passed hosted run
+  51876250544. Require startup and resume checks, phone login, handling of
+  uncertain replies without replay, confirmation for other-device revocation,
+  current browser logout and visible failure states in English and Swahili.
+- flutter test --no-pub test/browser_login_test.dart failed on the missing
+  browser entry. Seven cases passed after wiring. A subsequent case caught
+  the lack of seconds for nearby sign-ins. Added seconds and reran with
+  --coverage. All nine passed at 320 by 568. Hit 64/65 lines in browser_login
+  and 62/62 in device_list. Checked all 36 locale keys match and Swahili
+  entries are marked needs-review. Verified the 2026 Nairobi offset with
+  zoneinfo. No fluent review claimed.
+- Reviewed the diff for late replies, focus changes, stale account access,
+  device selection, failure text and credential handling. No new dependency,
+  server route or schema. API and storage are faked in the widget suite.
+- In a separate checkout flutter build web --no-pub --no-web-resources-cdn
+  -t integration_test/web_probe.dart compiled a temporary UI test. On first
+  run it stopped at the phone form before a POST. Registered Flutter's test
+  keyboard explicitly, checked the entered value and waited for layout.
+  With no application changes, the sandboxed Chromium headless shell passed
+  all six UI checkpoints twice against isolated Django and PostgreSQL over
+  loopback HTTPS. Verified 401 at startup, in-memory SMS delivery, verification,
+  session recovery after remounting in Swahili, logout and 401 after remount.
+  A test-only loopback harness supplied the code to the test. No real SMS
+  or test route added to the project. Browser system and graphics diagnostics
+  were present. This does not verify visual quality or a physical keyboard.
+- flutter build bundle --debug --no-pub --target-platform android-arm64
+  produced nonempty kernels for the app and Android integration test using
+  temporary signed-index Debian SDK components. No APK or Keystore execution.
+- Clean staged make check passed with 78 Flutter tests, web build, analyzer,
+  22 server tests and 23 subtests, Ruff, mypy, deployment checks and security
+  scanners. Recheck docs, whitespace and Gitleaks. Daybreak still unavailable.
+- Confirm hosted CI. Keep T2 open for Android verification. Next retry
+  flutter test --no-pub integration_test/android_vault_test.dart on an empty
+  disposable Android installation and verify storage and relock on restart.
+  If unavailable, extend the Android integration test to connect a simulated
+  OTP exchange with real plugin persistence and cleanup. No T3 work yet.

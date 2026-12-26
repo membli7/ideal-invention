@@ -2,9 +2,8 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/generated/app_localizations.dart';
-import 'android_auth_api.dart';
-import 'android_session.dart';
 import 'android_vault.dart';
+import 'login_challenge.dart';
 
 enum _Problem { phone, send, verify, storage }
 
@@ -14,8 +13,10 @@ class PhoneForm extends StatefulWidget {
     required this.active,
     required this.localOnly,
     required this.onVerified,
+    this.onSessionCheck,
   });
-  final AndroidSession session;
+  final PhoneLogin session;
+  final VoidCallback? onSessionCheck;
   final bool active;
   final bool localOnly;
   final VoidCallback onVerified;
@@ -67,7 +68,12 @@ class _PhoneFormState extends State<PhoneForm> with WidgetsBindingObserver {
       if (_sent) {
         _input.clear();
         await widget.session.verify(_challenge!, value);
-        if (mounted && generation == _generation) widget.onVerified();
+        if (!mounted) return;
+        if (generation == _generation) {
+          widget.onVerified();
+        } else {
+          widget.onSessionCheck?.call();
+        }
       } else {
         if (value != _lastPhone) {
           _challenge = LoginChallenge(value);
@@ -80,7 +86,13 @@ class _PhoneFormState extends State<PhoneForm> with WidgetsBindingObserver {
       }
     } on FormatException {
       _problem = _Problem.phone;
-    } on AuthFailure {
+    } on AuthFailure catch (error) {
+      // A lost verification reply may have already set a browser cookie.
+      if (mounted &&
+          (error.status == 403 ||
+              (_sent && value.length == 6 && error.status == null))) {
+        widget.onSessionCheck?.call();
+      }
       _problem = _sent ? _Problem.verify : _Problem.send;
     } on VaultFailure {
       _problem = _Problem.storage;

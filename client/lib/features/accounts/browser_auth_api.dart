@@ -14,7 +14,7 @@ export 'session_device.dart';
 
 /// Browser fetch owns the session cookie. The app only supplies Django's
 /// CSRF header, using a fresh read after bootstrap on every write.
-final class BrowserAuthApi {
+final class BrowserAuthApi implements PhoneLogin {
   factory BrowserAuthApi.current() {
     if (!kIsWeb || Uri.base.scheme != 'https') throw const AuthFailure();
     return BrowserAuthApi(
