@@ -9,6 +9,7 @@ from django.db import connection, transaction
 from accounts.models import User
 
 from .models import Membership, Shop
+from .permissions import Action, allows
 
 
 @contextmanager
@@ -37,7 +38,7 @@ def my_shops(user: User) -> list[Shop]:
 
 
 @contextmanager
-def shop_scope(user: User, shop_id: UUID) -> Iterator[Membership]:
+def shop_scope(user: User, shop_id: UUID, action: Action) -> Iterator[Membership]:
     with _identity(user):
         try:
             membership = Membership.objects.get(
@@ -45,6 +46,8 @@ def shop_scope(user: User, shop_id: UUID) -> Iterator[Membership]:
             )
         except Membership.DoesNotExist:
             raise PermissionError from None
+        if not allows(membership.role, action):
+            raise PermissionError
         with connection.cursor() as cursor:
             cursor.execute(
                 "SELECT set_config('shop.shop_id', %s, true)", [str(shop_id)]

@@ -11,6 +11,7 @@ from psycopg.errors import InsufficientPrivilege
 from accounts.models import User
 
 from .models import Membership, Shop
+from .permissions import Action
 from .scope import my_shops, shop_scope
 
 OWNER = User(id=UUID(int=1))
@@ -40,25 +41,66 @@ class RuntimeTests(TestCase):
         self.assertFalse(Shop.objects.exists())
         self.assertFalse(Membership.objects.exists())
         self.assertEqual([s.pk for s in my_shops(OWNER)], [FIRST, THIRD])
-        self.assertEqual([s.pk for s in my_shops(OTHER)], [SECOND])
+        self.assertEqual([s.pk for s in my_shops(OTHER)], [SECOND, THIRD])
         self.assertEqual([s.pk for s in my_shops(STAFF)], [FIRST])
         self.assertFalse(Shop.objects.exists())
         self.assertFalse(Membership.objects.exists())
 
     def test_role_and_unscoped_orm_reads_are_confined(self) -> None:
         for user, role in ((OWNER, "owner"), (STAFF, "attendant")):
-            with self.subTest(role=role), shop_scope(user, FIRST) as membership:
+            with (
+                self.subTest(role=role),
+                shop_scope(user, FIRST, Action.VIEW_SHOP) as membership,
+            ):
                 self.assertEqual(membership.role, role)
                 self.assertEqual(Shop.objects.get().pk, FIRST)
                 self.assertEqual(Membership.objects.get().user_id, user.pk)
                 self.assertFalse(Shop.objects.filter(pk=SECOND).exists())
                 self.assertFalse(Shop.objects.filter(pk=THIRD).exists())
                 self.assertFalse(Membership.objects.filter(shop_id=SECOND).exists())
-        with self.assertRaises(PermissionError), shop_scope(STAFF, SECOND):
+        with (
+            self.assertRaises(PermissionError),
+            shop_scope(STAFF, SECOND, Action.RECORD_SALE),
+        ):
             self.fail("Inactive member entered another shop")
-        with self.assertRaises(PermissionError), shop_scope(OWNER, SECOND):
+        with (
+            self.assertRaises(PermissionError),
+            shop_scope(OWNER, SECOND, Action.MANAGE_STAFF),
+        ):
             self.fail("Foreign owner entered another shop")
         self.assertFalse(Shop.objects.exists())
+
+    def test_action_uses_role_in_selected_shop(self) -> None:
+        for action in Action:
+            with self.subTest(action=action):
+                with shop_scope(OWNER, FIRST, action):
+                    self.assertEqual(Shop.objects.get().pk, FIRST)
+                if action in (
+                    Action.VIEW_SHOP,
+                    Action.RECORD_SALE,
+                    Action.RECEIVE_STOCK,
+                ):
+                    with shop_scope(STAFF, FIRST, action):
+                        self.assertEqual(Shop.objects.get().pk, FIRST)
+                else:
+                    with (
+                        self.assertRaises(PermissionError),
+                        shop_scope(STAFF, FIRST, action),
+                    ):
+                        self.fail("Attendant entered owner scope")
+                self.assertFalse(Shop.objects.exists())
+
+    def test_owner_authority_does_not_follow_account_to_another_shop(self) -> None:
+        with shop_scope(OTHER, SECOND, Action.MANAGE_STAFF):
+            self.assertEqual(Shop.objects.get().pk, SECOND)
+        with shop_scope(OTHER, THIRD, Action.RECORD_SALE) as membership:
+            self.assertEqual(membership.role, "attendant")
+        with (
+            self.assertRaises(PermissionError),
+            shop_scope(OTHER, THIRD, Action.MANAGE_STAFF),
+        ):
+            self.fail("Owner authority crossed shop boundary")
+        self.assertFalse(Membership.objects.exists())
 
     @contextmanager
     def denied_write(self) -> Iterator[None]:
@@ -70,11 +112,14 @@ class RuntimeTests(TestCase):
         inactive = User(id=OWNER.pk, is_active=False)
         with self.assertRaises(PermissionError):
             my_shops(inactive)
-        with self.assertRaises(PermissionError), shop_scope(inactive, FIRST):
+        with (
+            self.assertRaises(PermissionError),
+            shop_scope(inactive, FIRST, Action.VIEW_SHOP),
+        ):
             self.fail("Disabled user entered shop")
 
     def test_writes_denied_even_with_known_ids(self) -> None:
-        with shop_scope(STAFF, FIRST):
+        with shop_scope(STAFF, FIRST, Action.RECEIVE_STOCK):
             with self.denied_write():
                 Membership.objects.filter(shop_id=FIRST).update(role="owner")
             with self.denied_write():
@@ -85,10 +130,13 @@ class RuntimeTests(TestCase):
                 )
 
     def test_nested_context_and_rollback_cannot_leak(self) -> None:
-        with self.assertRaises(ValueError), shop_scope(OWNER, FIRST):
-            with self.assertRaises(RuntimeError), shop_scope(OTHER, SECOND):
+        with self.assertRaises(ValueError), shop_scope(OWNER, FIRST, Action.VIEW_SHOP):
+            with (
+                self.assertRaises(RuntimeError),
+                shop_scope(OTHER, SECOND, Action.VIEW_SHOP),
+            ):
                 self.fail("Nested shop switch")
             self.assertEqual(Shop.objects.get().pk, FIRST)
             raise ValueError
         self.assertFalse(Shop.objects.exists())
-        self.assertEqual([s.pk for s in my_shops(OTHER)], [SECOND])
+        self.assertEqual([s.pk for s in my_shops(OTHER)], [SECOND, THIRD])

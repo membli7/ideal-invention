@@ -1,0 +1,36 @@
+"""Only the server selects an action and resolves the stored role."""
+
+from enum import Enum, auto
+
+from .models import Membership
+
+
+class Action(Enum):
+    VIEW_SHOP = auto()
+    RECORD_SALE = auto()
+    RECEIVE_STOCK = auto()
+    VIEW_COST = auto()
+    VIEW_PROFIT = auto()
+    EXPORT = auto()
+    MANAGE_STAFF = auto()
+    VIEW_AUDIT = auto()
+
+
+_SHARED = frozenset({Action.VIEW_SHOP, Action.RECORD_SALE, Action.RECEIVE_STOCK})
+_OWNER = _SHARED.union(
+    {
+        Action.VIEW_COST,
+        Action.VIEW_PROFIT,
+        Action.EXPORT,
+        Action.MANAGE_STAFF,
+        Action.VIEW_AUDIT,
+    }
+)
+
+
+def allows(role: str, action: object) -> bool:
+    if not isinstance(action, Action):
+        return False
+    if role == Membership.Role.OWNER:
+        return action in _OWNER
+    return role == Membership.Role.ATTENDANT and action in _SHARED

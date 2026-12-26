@@ -287,3 +287,16 @@ Run the isolated service checks after make check. The fixture script runs
 only in the disposable shop_scope_test database. The runtime checks connect
 as shop_app after migration and fixture setup. No tenant writes or HTTP
 shop routes are enabled by this step.
+
+## T3 · Authority within a selected shop
+
+Require a server-selected action when entering shop_scope. Resolve the
+stored role for that account and shop on each call. Never reuse a role from
+another shop or accept one from a request. Deny unknown roles and actions.
+Both roles can enter the shop and record sales or receive stock. Only owners
+can see cost, profit and audit history, export or manage staff. No deletion
+action exists. Adding an action requires an explicit decision for both roles.
+
+These checks are prerequisites for later services. They grant no database
+writes. Product fields, assigned deliveries, prices and receipt ownership
+still require service-level checks before those operations become available.

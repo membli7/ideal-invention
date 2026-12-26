@@ -1114,3 +1114,27 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   for role-specific actions inside shop_scope. Tenant mutation policies,
   audit events and browser and bearer shop endpoints remain open. No
   shop write permission granted to the application yet.
+
+## 2026-12-26 · T3 per-shop role checks
+
+- Confirmed [both hosted matrix jobs](https://github.com/membli7/ideal-invention/actions/runs/51978472123)
+  passed on 29a245f. Main was d980b6a before this step.
+- Require a typed action and the current membership's stored role.
+  The initial deny-all policy failed eight action cases and the database
+  tests failed because shop_scope did not accept an action. Added explicit
+  owner and attendant permissions, rejected unknowns and tested one
+  account with different roles in two shops. Reviewed all call sites and
+  the diff. No changes to grants or client inputs.
+- python -m pytest -q tests/test_shop_permissions.py passed two tests and
+  18 subtests. A local Python trace hit 26 of 26 executable source lines
+  in shops/permissions.py only. Corrected a strict mypy fixture annotation.
+  Fresh PostgreSQL 17.12 migrations and schema drift check passed. Ran
+  manage.py test accounts (56 passed) and shops.runtime_checks as shop_app
+  (eight passed). Clean staged make check passed including 28 server tests,
+  138 subtests, 85 Flutter tests, web build, analyzer, mypy, lint,
+  deployment and security checks. Daybreak credits exhausted.
+- Next confirm hosted jobs including PostgreSQL 19. Write failing tests
+  for append-only shop audit events, denial logging and cross-shop access.
+  Shop creation, staff mutations, browser and Android endpoints and their
+  object-level tests remain open. The role policy alone does not implement
+  or test future sales and receiving operations.

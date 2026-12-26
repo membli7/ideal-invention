@@ -18,4 +18,4 @@ SELECT gen_random_uuid(), lpad(u::text, 32, '0')::uuid,
        lpad(s::text, 32, '0')::uuid, role, active
 FROM (VALUES (1, 5, 'owner', true), (1, 7, 'owner', true),
              (2, 5, 'attendant', true), (2, 6, 'attendant', false),
-             (3, 6, 'owner', true)) AS fixture(u, s, role, active);
+             (3, 6, 'owner', true), (3, 7, 'attendant', true)) AS fixture(u, s, role, active);
