@@ -75,3 +75,28 @@ On a clean, disposable Android test install with no existing credentials, run
 from client after setup. Use the test device identifier from flutter devices.
 The separate integration test exercises the real plugin. The default suite
 uses a fake platform channel and requires no credentials or emulator.
+
+### Android process restart check
+
+After setup, start a fresh disposable Android emulator with no previous app
+installation. Use its exact serial from adb devices. Run this from the repository
+root, replacing the example serial as needed.
+
+```sh
+bash tools/test-android.sh emulator-5554
+```
+
+The script refuses a physical device or an existing install. It runs the vault
+and session suite, then launches the restart test twice on the same emulator.
+Flutter 3.50.4 normally stops and uninstalls each integration test app. The first
+restart run uses --no-uninstall to stop the process while retaining its synthetic
+pair and PIN record. The second requires both records, a remaining budget of four
+after one wrong PIN, a locked startup, successful offline unlock and cleanup.
+See the pinned SDK's [test flags](https://github.com/flutter/flutter/blob/3.50.4/packages/flutter_tools/lib/src/commands/test.dart)
+and [integration test lifecycle](https://github.com/flutter/flutter/blob/3.50.4/packages/flutter_tools/lib/src/test/integration_test_device.dart).
+
+Discard the disposable emulator after testing, including after an interruption.
+Do not run these commands on a shopkeeper's phone. A single invocation with
+the default stage exercises both halves in one process and cannot show restart
+durability. Even a passing two-run check does not simulate an interrupted write,
+power loss or low-end hardware performance.

@@ -10,6 +10,7 @@ import 'package:ideal_invention/features/accounts/android_session.dart';
 import 'package:ideal_invention/features/accounts/android_vault.dart';
 import 'package:ideal_invention/features/accounts/pin_lock.dart';
 
+import 'support/restart.dart';
 import 'support/session_round_trip.dart';
 
 void main() {
@@ -94,6 +95,34 @@ void main() {
     expect(await session.enroll(pin), PinResult.open);
     expect(session.isOpen, isTrue);
   }
+
+  test(
+    'restart proof requires the original records and a spent guess',
+    () async {
+      await prepareRestart();
+      final saved = Map.of(store);
+      store.clear();
+      await expectLater(verifyRestart(), throwsStateError);
+      store.addAll(saved);
+      store['local_pin_v1'] = 'corrupt';
+      await expectLater(verifyRestart(), throwsStateError);
+      store['local_pin_v1'] = jsonEncode({'remaining': 5});
+      await expectLater(verifyRestart(), throwsStateError);
+      store.addAll(saved);
+      await expectLater(prepareRestart(), throwsStateError);
+      expect(store, saved);
+      await verifyRestart();
+      expect(store, isEmpty);
+      expect(posts, isEmpty);
+    },
+  );
+
+  test('restart check leaves unrelated records intact', () async {
+    await login();
+    final saved = Map.of(store);
+    await expectLater(verifyRestart(), throwsStateError);
+    expect(store, saved);
+  });
 
   test('Android session integration contract', sessionRoundTrip);
   test('integration check refuses existing records before cleanup', () async {

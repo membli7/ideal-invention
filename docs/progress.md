@@ -852,3 +852,33 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   cleanup across separate Android test processes on a disposable emulator.
   A failed erase warning in this change applies to the running app. Storage
   behavior after OS termination still requires separate verification.
+
+## 2026-12-26 · T2 two-process restart check
+
+- Verified main at c567c0e and hosted run 51908628861.
+  Require a locked restart, the original synthetic pair,
+  four remaining attempts after one miss, offline unlock and local deletion.
+  Reviewed Flutter 3.50.4 test.dart and integration_test_device.dart. Retain
+  the test install only between preparation and verification. See the
+  [test procedure](local-development.md) for safety limits.
+- flutter test --no-pub test/android_session_test.dart --plain-name restart
+  failed on the missing helper. A corrupt-record case later surfaced raw
+  decoder input. Map that to a generic state error. All 15 session tests
+  passed after the fix, including missing and unrelated records. In a
+  disposable harness two separate flutter test processes passed prepare
+  and verify using a file-backed fake channel with only synthetic records.
+  Checked the resulting empty store. No production storage fallback added.
+- A command probe first failed on missing tools/test-android.sh. bash -n
+  and a disposable command simulation then passed. It rejected non-emulators,
+  refused an existing installation, stopped on preparation failure and ran
+  the three invocations in order on the success path. Actual adb devices
+  was empty. bash tools/test-android.sh emulator-5554 failed before install
+  as expected. Both ARM64 flutter build bundle debug kernels compiled.
+- Reviewed the diff and data guards. Clean staged make check passed with
+  84 Flutter tests, web build, analyzer, 22 server tests, 23 subtests, Ruff,
+  mypy, deployment and security checks. Recheck docs, whitespace and secrets.
+  No migrations or dependencies changed. Daybreak still lacks credits.
+- Confirm hosted CI. Next provision an isolated disposable Android emulator
+  on a standard public GitHub runner with read-only permissions and existing
+  SDK licenses. Run the vault and restart suites there. Do not count host
+  simulations as Android Keystore or OS restart evidence.
