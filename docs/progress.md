@@ -1163,3 +1163,30 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   credentials. Include expired and revoked devices, unrelated shops,
   invalid parameters and the route matrix. Staff and shop writes, other
   sensitive audit event types and full endpoint coverage remain open.
+
+## 2026-12-26 · T3 authenticated shop list
+
+- Verified both [hosted role checks](https://github.com/membli7/ideal-invention/actions/runs/51979623802)
+  on 0d6cd17. Main remained at 52af3e0 before this step.
+- Require GET /shops to return only the caller's active shops, with no
+  financial fields. Runtime tests first failed on missing account privileges
+  and 404. Added grants for existing login operations, restricted updates
+  to named account columns and verified identity edits and deletion grants
+  are denied. The new route failed the inventory check before its entry.
+  Reviewed the SQL, both authentication paths, signed per-user cursors,
+  scoped queries, test fixtures and diff. No shop write grants added.
+- In disposable PostgreSQL 17.12, manage.py migrate passed from empty and
+  from the previous tree. No schema drift. manage.py test accounts passed
+  56 tests. Both paths passed all 16 runtime tests as shop_app including
+  fake OTP and CSRF, bearer, empty list, inactive membership, expiry,
+  revocation, mixed credentials, unexpected input and cursor tampering.
+  Local executable-line trace for runtime checks only reached 48/49 scope,
+  25/26 permissions, 21/21 listing and 32/33 shop HTTP lines.
+- Fixed test header types flagged by strict mypy. sh -n tools/check_services.sh
+  and clean staged make check passed with 28 server tests, 147 subtests,
+  85 Flutter tests, web build, analyzer, lint, typing, deployment checks
+  and configured security scans. Daybreak credits exhausted.
+- Next verify hosted PostgreSQL 19 and Android for this step. Then test
+  idempotent shop creation, including owner bootstrap, denied attendant
+  attempts and atomic audit history. No shop mutations or staff management
+  enabled yet. T3 remains open.

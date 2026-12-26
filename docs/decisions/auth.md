@@ -316,3 +316,13 @@ truncate privilege is granted. This protects the trail from the runtime
 role. Database administrators remain a separate trust boundary. Successful
 staff changes, account-level device revocations and later business events
 need their own event types and tests.
+
+## T3 · Shop discovery with live credentials
+
+The restricted database role needs access to the existing global login
+records to resolve a browser session or Android bearer. The accounts
+migration grants read and creation for that flow, column-specific updates
+for login time, OTP limits, verification, rotation and revocation, and
+session management including deletion. It grants no ability to change a
+phone number or disable an identity. The isolated HTTP tests use this same
+role and the in-memory SMS adapter. Shop grants remain separate.

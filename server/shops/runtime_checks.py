@@ -184,3 +184,12 @@ class RuntimeTests(TestCase):
                         action="EXPORT",
                         reason="ROLE_DENIED",
                     )
+
+    def test_login_grants_do_not_allow_identity_edits_or_deletion(self) -> None:
+        with self.denied_write():
+            User.objects.filter(pk=OWNER.pk).update(is_active=False)
+        with self.denied_write():
+            User.objects.filter(pk=OWNER.pk).update(phone_normalized="07" + "0" * 8)
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT has_table_privilege('accounts_user', 'DELETE')")
+            self.assertEqual(cursor.fetchone(), (False,))

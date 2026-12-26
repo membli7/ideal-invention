@@ -96,3 +96,18 @@ The PostgreSQL-backed browser and Android tests exercise successful requests,
 invalid input, foreign ownership and invalidated credentials. For shop
 routes add owner, attendant, unrelated shop and invalid input cases using
 the database alongside the route entry.
+
+## T3 shop discovery
+
+GET /shops accepts a browser session or an Android access bearer. Requests
+with both a session cookie and an Authorization header return 401. Refresh
+tokens, revoked or expired devices and missing credentials also return 401.
+Both roles can list their own active memberships. Return 200 with shops
+(an array of id and name) and next (a cursor or null). No memberships
+returns an empty array. Results use UUID order with up to 50 shops per page.
+
+Send the next value unchanged as the sole cursor parameter. The server
+checks a Django signature bound to the account and rechecks membership
+on every page. A cursor conveys no authority. Invalid, repeated or foreign
+cursors, extra parameters and request bodies return 400. Responses are
+marked no-store. No cost, staff, phone or balance fields are returned.

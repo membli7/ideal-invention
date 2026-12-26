@@ -10,6 +10,7 @@ from django.urls import URLPattern, URLResolver, get_resolver, include, path, re
 from accounts import android_web, web
 from accounts.sms import MemorySmsProvider
 from config.urls import health
+from shops.web import shops
 
 
 class Endpoint(NamedTuple):
@@ -28,6 +29,7 @@ class Endpoint(NamedTuple):
 # tests exercise valid credentials, foreign devices and revoked credentials.
 MATRIX = (
     Endpoint("health", health, "GET", 200),
+    Endpoint("shops", shops, "GET"),
     Endpoint("auth/csrf", web.csrf_cookie, "GET", 204),
     Endpoint("auth/otp/request", web.otp_request, "POST", 400),
     Endpoint("auth/otp/verify", web.otp_verify, "POST", 400),

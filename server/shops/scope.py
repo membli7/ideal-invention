@@ -29,13 +29,12 @@ def _identity(user: User) -> Iterator[None]:
         yield
 
 
-def my_shops(user: User) -> list[Shop]:
+def my_shops(user: User, *, after: UUID | None = None, limit: int = 50) -> list[Shop]:
     with _identity(user):
-        return list(
-            Shop.objects.filter(
-                membership__user=user, membership__is_active=True
-            ).order_by("id")
-        )
+        query = Shop.objects.filter(membership__user=user, membership__is_active=True)
+        if after is not None:
+            query = query.filter(pk__gt=after)
+        return list(query.order_by("id")[:limit])
 
 
 @contextmanager
