@@ -10,6 +10,8 @@ import 'package:ideal_invention/features/accounts/android_session.dart';
 import 'package:ideal_invention/features/accounts/android_vault.dart';
 import 'package:ideal_invention/features/accounts/pin_lock.dart';
 
+import 'support/session_round_trip.dart';
+
 void main() {
   final messenger =
       TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger;
@@ -92,6 +94,16 @@ void main() {
     expect(await session.enroll(pin), PinResult.open);
     expect(session.isOpen, isTrue);
   }
+
+  test('Android session integration contract', sessionRoundTrip);
+  test('integration check refuses existing records before cleanup', () async {
+    for (final key in ['tokens', 'local_pin_v1']) {
+      store[key] = 'existing';
+      await expectLater(sessionRoundTrip(), throwsStateError);
+      expect(store.remove(key), 'existing');
+      expect(posts, isEmpty);
+    }
+  });
 
   test('only a verified challenge and new PIN can commit the pair', () async {
     expect(await session.enroll(pin), PinResult.unavailable);

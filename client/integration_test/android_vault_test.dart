@@ -3,12 +3,19 @@ import 'package:ideal_invention/features/accounts/android_vault.dart';
 import 'package:ideal_invention/features/accounts/pin_lock.dart';
 import 'package:integration_test/integration_test.dart';
 
+import '../test/support/session_round_trip.dart';
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  testWidgets(
+    'Android sign-in, relock, rotation and cleanup',
+    (_) => sessionRoundTrip(),
+  );
   testWidgets('Android secure storage round trip on an empty test install', (
     tester,
   ) async {
     const vault = AndroidVault();
+    expect(await vault.readPinRecord() == null, isTrue);
     expect(await vault.read(), isNull);
     addTearDown(vault.clear);
     final pair = AndroidTokens('a' * 43, 'b' * 43);
@@ -24,7 +31,7 @@ void main() {
     tester,
   ) async {
     const vault = AndroidVault();
-    expect(await vault.readPinRecord(), isNull);
+    expect(await vault.readPinRecord() == null, isTrue);
     expect(await vault.read(), isNull);
     final lock = PinLock();
     addTearDown(lock.endSession);

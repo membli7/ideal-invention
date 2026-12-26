@@ -794,3 +794,30 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   disposable Android installation and verify storage and relock on restart.
   If unavailable, extend the Android integration test to connect a simulated
   OTP exchange with real plugin persistence and cleanup. No T3 work yet.
+
+## 2026-12-26 · T2 Android session integration scenario
+
+- Verified main at c8d7af2, tree 7e55cb7 and hosted run 51877008059.
+  Require OTP proof and PIN before storage, a locked replacement controller,
+  rejection of a wrong PIN, token rotation and cleanup on logout or revocation.
+  Refuse pre-existing records before registering any test cleanup.
+- flutter test --no-pub integration_test/android_vault_test.dart -d android
+  found no Android device with adb 34.0.5. No local KVM device. Followed
+  the fallback in the prior log. The host test failed first on the missing
+  shared scenario. flutter test --coverage --no-pub test/android_session_test.dart
+  passed all 13 tests with 81/81 controller and 27/27 vault lines hit.
+  Simulated the plugin channel on the host. The Android entry point leaves
+  the plugin intact. Both use a simulated network. No SMS or external data.
+- flutter build bundle --debug --no-pub --target-platform android-arm64
+  -t integration_test/android_vault_test.dart produced a nonempty kernel.
+  No APK, Keystore or process restart verified. The controller test covers
+  recreation in one process only. Daybreak reported credits_exhausted.
+- Reviewed the diff and guards against exposing or deleting existing data.
+  Isolated PostgreSQL 17.12 migrate and manage.py test accounts passed
+  56 tests. Clean staged make check passed with 80 Flutter tests, web build,
+  analyzer, 22 server tests, 23 subtests, Ruff, mypy, deployment checks and
+  all configured scanners. Recheck docs, whitespace and secrets after logging.
+- Confirm hosted CI. A separate widget regression reproduced an uncaught
+  VaultFailure when token persistence and rollback both failed. Next keep
+  sign-in blocked, show the existing cleanup warning and verify a safe retry,
+  including interruption during the write. Keep T2 open for device checks.
