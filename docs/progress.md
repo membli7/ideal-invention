@@ -968,3 +968,28 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
 - Next inspect both hosted jobs and resolve the first reported failure.
   Verify Keystore, relock and the spent attempt across two Android runs
   before completing T2.
+
+## 2026-12-26 · T2 emulator registration and system image lookup
+
+- Main 6ddf513 surfaced an AVD path failure on run 51973631024. The
+  Android service exited with status 1. The category did not distinguish
+  missing registration from an unresolved SDK image. The foundation job passed.
+  No native tests ran.
+- Require the SDK tools and service to use matching Android directories.
+  Checked [Android environment variables](https://developer.android.com/tools/variables)
+  and the [emulator CLI](https://developer.android.com/studio/run/emulator-commandline).
+  Set explicit per-job user, emulator and AVD homes. Pass both SDK paths
+  identically and check the registration, config and emulator -list-avds
+  before boot. Distinguish the two failure categories in future reports.
+- A disposable fake SDK test with a conflicting inherited AVD directory
+  first failed with an unexpected registration directory. It passed after
+  the fix, including rejection of a missing registration at startup, a
+  simulated early failure and a simulated successful boot. bash -n and
+  git diff --cached --check passed. Reviewed the diff, path boundaries
+  and the unchanged loopback-only, non-root service restrictions.
+- Clean staged make check passed with 84 Flutter tests, web build, analyzer,
+  22 server tests, 23 subtests, deployment, static and security checks.
+  Recheck docs, whitespace and Gitleaks. No local KVM or Daybreak credits.
+- Verify both hosted jobs on this revision. Confirm the actual AVD is
+  listed and boots, then require a passing native vault suite and both
+  restart invocations. Fix the first unmet condition before closing T2.

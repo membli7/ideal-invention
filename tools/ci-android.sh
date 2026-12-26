@@ -7,6 +7,18 @@ sdk=${ANDROID_HOME:?}
 image='system-images;android-36;default;x86_64'
 tools="$sdk/cmdline-tools/latest/bin"
 
+# avdmanager and the system service can inherit different Android homes.
+export ANDROID_SDK_ROOT="$sdk"
+export ANDROID_USER_HOME="${RUNNER_TEMP:?}/shop-android"
+export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+
+check_avd() {
+    test -s "$ANDROID_AVD_HOME/shop_test.ini"
+    test -s "$ANDROID_AVD_HOME/shop_test.avd/config.ini"
+    "$sdk/emulator/emulator" -list-avds | grep -Fx shop_test
+}
+
 boot_failure() {
     # Classify the failure locally. Never publish raw device logs.
     systemctl show shop-test-emulator -p Result -p ExecMainStatus || true
@@ -15,7 +27,8 @@ boot_failure() {
     case "${journal,,}" in
         *"failed at step group"*|*"group credentials"*) echo "KVM group unavailable" ;;
         *"/dev/kvm"*|*"kvm permission"*|*"hardware acceleration"*) echo "Check KVM access" ;;
-        *"unknown avd"*|*"broken avd"*) echo "Check AVD path" ;;
+        *"unknown avd"*) echo "Check AVD registration" ;;
+        *"broken avd"*) echo "Check AVD system image" ;;
         *"error while loading shared libraries"*) echo "Missing emulator library" ;;
         *"not enough space"*) echo "Insufficient emulator disk space" ;;
         *"vulkan"*|*"swiftshader"*) echo "Check software rendering" ;;
@@ -33,7 +46,9 @@ case "$1" in
         grep -Eq '^Pkg.Revision *= *37\.3\.10[[:space:]]*$' "$sdk/emulator/source.properties"
         grep -Eq '^Pkg.Revision *= *2[[:space:]]*$' \
             "$sdk/system-images/android-36/default/x86_64/source.properties"
-        "$tools/avdmanager" create avd -n shop_test -k "$image" <<<no
+        mkdir -m 700 -p "$ANDROID_AVD_HOME"
+        "$tools/avdmanager" create avd -n shop_test -k "$image" -p "$ANDROID_AVD_HOME/shop_test.avd" <<<no
+        check_avd
         # The hosted SDK includes adb but does not guarantee it on PATH.
         echo "$sdk/platform-tools" >> "${GITHUB_PATH:?}"
         ;;
@@ -42,11 +57,14 @@ case "$1" in
         # device permissions. Limit the emulator's network to local ADB.
         test -c /dev/kvm
         test "$(id -u)" != 0
+        check_avd
         adb start-server
         sudo -n systemd-run --unit=shop-test-emulator --service-type=exec \
             --uid="$(id -u)" --gid=kvm --setenv="HOME=$HOME" \
             --working-directory="$HOME" --setenv="ANDROID_HOME=$sdk" \
-            --setenv="ANDROID_AVD_HOME=$HOME/.android/avd" \
+            --setenv="ANDROID_SDK_ROOT=$sdk" --setenv="ANDROID_USER_HOME=$ANDROID_USER_HOME" \
+            --setenv="ANDROID_EMULATOR_HOME=$ANDROID_EMULATOR_HOME" \
+            --setenv="ANDROID_AVD_HOME=$ANDROID_AVD_HOME" \
             --property=RuntimeDirectory=shop-test-emulator \
             --property=RuntimeDirectoryMode=0700 --setenv=XDG_RUNTIME_DIR=/run/shop-test-emulator \
             --property=NoNewPrivileges=yes \
