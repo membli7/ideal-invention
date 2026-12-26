@@ -1,6 +1,6 @@
 """Require a working pinned scanner and scan the supplied source tree."""
 
-import secrets
+import hashlib
 import subprocess
 import tempfile
 from pathlib import Path
@@ -18,7 +18,11 @@ if version != "8.30.1":
 with tempfile.TemporaryDirectory() as tmp:
     root = Path(tmp)
     sample = root / "example.txt"
-    sample.write_text("api_key = " + secrets.token_hex(24))
+    # A random 48-character sample can fall below the pinned entropy
+    # threshold or contain an allowlisted word. Generate a stable fake
+    # at runtime and require the real scanner to recognize it every time.
+    value = hashlib.sha256(b"ideal-invention synthetic scanner fixture").hexdigest()
+    sample.write_text("api_key = " + value[:48])
     if scan(root) != 42:
         raise SystemExit("Scanner failed to detect a synthetic key")
 if root.exists():

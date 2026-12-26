@@ -697,3 +697,25 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   login replies. Wire sign-in, sign-out and device management to the web
   shell and verify against isolated Django in a browser. Native Keystore
   and Swahili review still unverified. Stay in T2.
+
+## 2026-12-26 · T2 verification blocker
+
+- Main remained at e0fd0af, hosted run 51652718187 passed. A local T2
+  device change passed make check but the post-log make check-secrets
+  missed its planted random sample. Held the change and reproduced against
+  the unchanged scanner in a separate clean tree.
+- A disposable probe against Gitleaks 8.30.1 missed 6 of 512 token_hex(24)
+  samples. A fixed low-entropy random source also failed the original test.
+  The pinned generic-api-key rule uses a 3.5 entropy threshold and stopwords
+  including hexadecimal strings. The exact original sample was not retained.
+- Generate a deterministic synthetic 48-character value in the temporary
+  directory at runtime. Keep the required detection exit code, cleanup,
+  repository scan, history scan and scanner rules unchanged. The low-entropy
+  source regression passed. Twelve further python tools/check_secrets.py
+  runs each detected and removed the fixture and found no source leaks.
+- Reviewed the diff. Ruff format and lint on the script passed. Clean staged
+  make check passed with 64 Flutter tests, web build, analyzer, 22 server
+  tests plus 23 subtests, deployment checks and all configured scanners.
+  Recheck documentation, whitespace and secrets. Daybreak still reports
+  exhausted credits. Confirm hosted CI and reapply the pending T2 device
+  change on this exact tree, then rerun the full suite.
