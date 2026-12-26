@@ -54,8 +54,17 @@ class _AndroidLoginState extends State<AndroidLogin>
   void _start() {
     final client = widget.clientFactory?.call() ?? http.Client();
     try {
-      final session = AndroidSession(
+      late final AndroidSession session;
+      session = AndroidSession(
         AndroidAuthApi(Uri.parse(widget.origin), client),
+        onEnrollmentCleanupFailed: () {
+          if (!mounted || session != _session) return;
+          setState(() {
+            _enroll = false;
+            _eraseFailed = true;
+            _start();
+          });
+        },
       );
       _session = session;
       if (!_eraseFailed) _stored = _probe(session);

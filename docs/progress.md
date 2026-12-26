@@ -821,3 +821,34 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   VaultFailure when token persistence and rollback both failed. Next keep
   sign-in blocked, show the existing cleanup warning and verify a safe retry,
   including interruption during the write. Keep T2 open for device checks.
+
+## 2026-12-26 · T2 recover interrupted Android enrollment cleanup
+
+- Verified main at 7f40976 and hosted run 51908094522.
+  If saving the token pair reports an error after
+  writing, and deleting it also fails, never open the home screen. Offer the
+  existing bilingual erase warning and retry even across an app switch.
+- flutter test --no-pub test/android_login_test.dart --plain-name
+  "incomplete enrollment" first reproduced an uncaught VaultFailure and
+  disabled PIN field. Notify the active sign-in screen of rollback failure
+  from the session, independently of the PIN widget. Retire the failed
+  controller and use a fresh one to retry logout and removal.
+- flutter test --coverage --no-pub on android_login and android_session
+  passed all 24 tests including foreground and interrupted writes. Coverage
+  hit 91/93 login and 84/84 controller lines. flutter analyze passed.
+  Reviewed the diff for stale callbacks, logout retries and session isolation.
+- In an additional disposable harness, ran flutter test --no-pub
+  test/mobile_probe_test.dart and a Chromium browser with Django ASGI and
+  PostgreSQL over isolated HTTPS. All seven browser checkpoints and the
+  Flutter test passed. The host client unlocked, rotated credentials, then
+  failed refresh and cleared local data after browser revocation. Used the
+  memory provider and simulated storage. No external SMS or new service.
+- Clean staged make check passed with 82 Flutter tests, web build, analyzer,
+  22 server tests, 23 subtests, deployment, static and security checks.
+  Android ARM64 debug kernel bundles for the app and vault tests compiled.
+  No APK or real Keystore execution. No new schema, dependency or strings.
+  Recheck docs, whitespace and Gitleaks after logging. Daybreak unavailable.
+- Verify hosted CI. Next exercise PIN attempt persistence, startup relock and
+  cleanup across separate Android test processes on a disposable emulator.
+  A failed erase warning in this change applies to the running app. Storage
+  behavior after OS termination still requires separate verification.

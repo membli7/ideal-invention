@@ -7,7 +7,9 @@ import 'pin_lock.dart';
 /// One session owner per Android foreground isolate. A local PIN never
 /// creates a server session and a verified OTP alone never opens the app.
 final class AndroidSession implements LocalLock, PhoneLogin {
-  AndroidSession(this._api);
+  AndroidSession(this._api, {this.onEnrollmentCleanupFailed});
+
+  final void Function()? onEnrollmentCleanupFailed;
 
   final AndroidAuthApi _api;
   final _pin = PinLock();
@@ -83,7 +85,15 @@ final class AndroidSession implements LocalLock, PhoneLogin {
       try {
         await _vault.save(grant);
       } on VaultFailure {
-        await _invalidate();
+        try {
+          await _invalidate();
+        } on VaultFailure {
+          // The write may have reached storage. Only allow a cleanup retry,
+          // even if the PIN screen was unmounted while saving.
+          final notify = onEnrollmentCleanupFailed;
+          if (notify == null) rethrow;
+          notify();
+        }
         return PinResult.unavailable;
       }
       _ready = true;

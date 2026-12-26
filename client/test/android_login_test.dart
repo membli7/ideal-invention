@@ -20,6 +20,7 @@ void main() {
   int sendStatus = 202;
   int logoutStatus = 204;
   bool failDelete = false;
+  Completer<void>? failedSave;
   Completer<void>? pending;
   Future<void> start(
     WidgetTester t,
@@ -43,6 +44,11 @@ void main() {
           return store[key];
         case 'write':
           store[key] = args['value'] as String;
+          // The plugin may fail after a write reached storage.
+          if (failedSave != null && key == 'tokens') {
+            await failedSave!.future;
+            throw PlatformException(code: 'failed');
+          }
           return null;
         case 'delete':
           if (failDelete) throw PlatformException(code: 'failed');
@@ -115,6 +121,7 @@ void main() {
     sendStatus = 202;
     logoutStatus = 204;
     failDelete = false;
+    failedSave = null;
     store.clear();
     requests.clear();
   });
@@ -220,6 +227,53 @@ void main() {
     expect(store, contains('tokens'));
   }
 
+  for (final interrupt in [false, true]) {
+    testWidgets(
+      'incomplete enrollment cleanup can be retried, pause=$interrupt',
+      (t) async {
+        await start(t, 'en');
+        await submit(t, phone);
+        await submit(t, code);
+        await submit(t, pin);
+        failedSave = Completer<void>();
+        failDelete = true;
+        await t.enterText(field, pin);
+        await t.pump();
+        await t.tap(button);
+        await t.pump();
+        for (var i = 0; i < 100 && store.length < 2; i++) {
+          await t.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 50)),
+          );
+          await t.pump(const Duration(milliseconds: 50));
+        }
+        await t.pump();
+        expect(store.length, 2);
+        if (interrupt) {
+          t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+          await t.pump();
+        }
+        failedSave!.complete();
+        await t.pumpAndSettle();
+        if (interrupt) {
+          t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+          await t.pumpAndSettle();
+        }
+        expect(find.byType(ShopHome), findsNothing);
+        expect(field, findsNothing);
+        expect(find.textContaining('Could not remove'), findsOneWidget);
+        await resume(t);
+        expect(field, findsNothing);
+        failedSave = null;
+        failDelete = false;
+        await t.tap(find.text('Try again'));
+        await t.pumpAndSettle();
+        expect(store, isEmpty);
+        expect(requests.last.url.path, '/auth/android/logout');
+        expect(find.text('Send code'), findsOneWidget);
+      },
+    );
+  }
   for (final outcome in ['confirmed', 'local', 'failed']) {
     testWidgets('enroll, relock, unlock and sign out with $outcome result', (
       t,
