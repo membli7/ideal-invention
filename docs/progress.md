@@ -940,3 +940,31 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   whitespace and secrets. Daybreak usage again returned credits_exhausted.
 - Next verify both hosted jobs, especially emulator boot and the three
   Android integration invocations. Keep T2 open until verified.
+
+## 2026-12-26 · T2 Android emulator service startup
+
+- Recovered main at 0721fb4 from the exact GitHub archive after scratch
+  cleanup and a Git TLS error. Matched tree d825862. Hosted run 51910388419
+  passed the foundation checks, both SDK preparations and adb startup.
+  The emulator service was launched, then systemctl returned 4 after two
+  seconds. The native tests did not run. Its original exit cause is unknown.
+- Require execution confirmation, explicit AVD and private runtime paths
+  for the non-root service, and a limited diagnostic on early service exit.
+  Checked Android's [environment variables](https://developer.android.com/tools/variables)
+  and [systemd-run](https://www.freedesktop.org/software/systemd/man/latest/systemd-run.html)
+  on collection of failed units. Rebuilt the uncommitted diagnostic change.
+- A disposable shell test simulating status 4 failed on missing diagnosis.
+  Retest passed for a synthetic KVM error, no disclosure of an unrelated
+  line, successful boot, network isolation and no privilege escalation.
+  bash -n and git diff --cached --check passed. Reviewed the diff. No
+  permission change or raw emulator journal in output.
+- Initial make check ran before the offline cache finished loading and
+  could not resolve hashlib. Verified all 12 pub archive hashes with
+  sha256sum -c. Reran clean staged make check with loopback-only Flutter.
+  84 Flutter tests, web build, analyzer, 22 server tests, 23 subtests,
+  Ruff, mypy, deployment checks and configured security scanners passed.
+  Recheck documentation, whitespace and secrets. Daybreak reported
+  exhausted credits. No native execution in this workspace.
+- Next inspect both hosted jobs and resolve the first reported failure.
+  Verify Keystore, relock and the spent attempt across two Android runs
+  before completing T2.

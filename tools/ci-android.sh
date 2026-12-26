@@ -6,6 +6,24 @@ set -euo pipefail
 sdk=${ANDROID_HOME:?}
 image='system-images;android-36;default;x86_64'
 tools="$sdk/cmdline-tools/latest/bin"
+
+boot_failure() {
+    # Classify the failure locally. Never publish raw device logs.
+    systemctl show shop-test-emulator -p Result -p ExecMainStatus || true
+    local journal
+    journal=$(sudo -n journalctl --no-pager -o cat -u shop-test-emulator -n 100) || exit 1
+    case "${journal,,}" in
+        *"failed at step group"*|*"group credentials"*) echo "KVM group unavailable" ;;
+        *"/dev/kvm"*|*"kvm permission"*|*"hardware acceleration"*) echo "Check KVM access" ;;
+        *"unknown avd"*|*"broken avd"*) echo "Check AVD path" ;;
+        *"error while loading shared libraries"*) echo "Missing emulator library" ;;
+        *"not enough space"*) echo "Insufficient emulator disk space" ;;
+        *"vulkan"*|*"swiftshader"*) echo "Check software rendering" ;;
+        *) echo "Unclassified Android boot failure" ;;
+    esac
+    exit 1
+}
+
 case "$1" in
     install)
         # Never accept new terms or select a preview channel.
@@ -25,15 +43,19 @@ case "$1" in
         test -c /dev/kvm
         test "$(id -u)" != 0
         adb start-server
-        sudo -n systemd-run --unit=shop-test-emulator --collect \
+        sudo -n systemd-run --unit=shop-test-emulator --service-type=exec \
             --uid="$(id -u)" --gid=kvm --setenv="HOME=$HOME" \
-            --setenv="ANDROID_HOME=$sdk" --property=NoNewPrivileges=yes \
+            --working-directory="$HOME" --setenv="ANDROID_HOME=$sdk" \
+            --setenv="ANDROID_AVD_HOME=$HOME/.android/avd" \
+            --property=RuntimeDirectory=shop-test-emulator \
+            --property=RuntimeDirectoryMode=0700 --setenv=XDG_RUNTIME_DIR=/run/shop-test-emulator \
+            --property=NoNewPrivileges=yes \
             --property=IPAddressDeny=any --property=IPAddressAllow=localhost \
             --property=RuntimeMaxSec=1800 \
             "$sdk/emulator/emulator" -avd shop_test -port 5554 -no-window \
-            -no-snapshot -no-audio -no-boot-anim -gpu swiftshader -accel on
+            -no-snapshot -no-audio -no-boot-anim -gpu swiftshader -accel on || boot_failure
         for _ in {1..90}; do
-            systemctl is-active --quiet shop-test-emulator
+            systemctl is-active --quiet shop-test-emulator || boot_failure
             if [[ $(adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r') == 1 ]]; then
                 echo "Android boot completed"
                 exit 0
@@ -41,7 +63,7 @@ case "$1" in
             sleep 2
         done
         echo "Android emulator boot timed out" >&2
-        exit 1
+        boot_failure
         ;;
     *) exit 2 ;;
 esac
