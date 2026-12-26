@@ -7,6 +7,7 @@ from uuid import UUID
 from django.db import connection, transaction
 
 from accounts.models import User
+from audit.models import AuditEvent
 
 from .models import Membership, Shop
 from .permissions import Action, allows
@@ -46,10 +47,21 @@ def shop_scope(user: User, shop_id: UUID, action: Action) -> Iterator[Membership
             )
         except Membership.DoesNotExist:
             raise PermissionError from None
-        if not allows(membership.role, action):
+        if not isinstance(action, Action):
             raise PermissionError
         with connection.cursor() as cursor:
             cursor.execute(
                 "SELECT set_config('shop.shop_id', %s, true)", [str(shop_id)]
             )
-        yield membership
+        if allows(membership.role, action):
+            yield membership
+            return
+        # No caller code has run. Commit the denial before raising, so the
+        # history survives without committing a failed business operation.
+        AuditEvent.objects.create(
+            shop_id=shop_id,
+            membership=membership,
+            action=action.name,
+            reason="ROLE_DENIED",
+        )
+    raise PermissionError

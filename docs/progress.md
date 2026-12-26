@@ -1138,3 +1138,28 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   Shop creation, staff mutations, browser and Android endpoints and their
   object-level tests remain open. The role policy alone does not implement
   or test future sales and receiving operations.
+
+## 2026-12-26 · T3 append-only role denial history
+
+- Verified [both hosted jobs](https://github.com/membli7/ideal-invention/actions/runs/51979164727)
+  on d980b6a, including all six isolation checks on PostgreSQL 19.
+  Reviewed the current remote at 0d6cd17 and the staged diff.
+- Require one durable event for a denied owner action by a current
+  attendant. Tests failed on the missing audit app, then missing privileges,
+  then AuditEvent.DoesNotExist. Added forced policies and committed the
+  denial before raising PermissionError. The caller never enters the
+  protected block. Restricted history to owners of the selected shop.
+- On isolated PostgreSQL 17.12, manage.py migrate succeeded from empty
+  and after migrating a checkout of the actual previous tree. No drift
+  from manage.py makemigrations --check --dry-run. manage.py test accounts
+  passed 56 tests. shops.runtime_checks passed ten tests as shop_app on
+  both paths. Verified denied updates, deletes, forged attribution and
+  cross-shop access. No request data or credentials in events.
+- Clean staged make check passed including 28 server tests, 138 subtests,
+  85 Flutter tests, web build, lint, strict typing, deployment checks and
+  configured security scans. Daybreak remains unavailable due to credits.
+- Next verify the hosted PostgreSQL 19 and emulator jobs, then write
+  failing tests for authenticated GET /shops with browser and Android
+  credentials. Include expired and revoked devices, unrelated shops,
+  invalid parameters and the route matrix. Staff and shop writes, other
+  sensitive audit event types and full endpoint coverage remain open.

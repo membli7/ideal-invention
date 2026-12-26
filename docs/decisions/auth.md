@@ -300,3 +300,19 @@ action exists. Adding an action requires an explicit decision for both roles.
 These checks are prerequisites for later services. They grant no database
 writes. Product fields, assigned deliveries, prices and receipt ownership
 still require service-level checks before those operations become available.
+
+## T3 · Denied actions in a shop
+
+Record one event for each active attendant's denied owner-only action.
+Use the selected shop, authenticated membership, server time, action and
+reason code. The denial occurs before the service receives control.
+Commit that event before raising the permission error. If the audit insert
+fails, access still fails. An unrelated account has no membership in the
+target shop and cannot put records in that shop's history.
+
+The application can insert only its own scoped role denials. Only the
+selected shop's active owners can read history. No update, delete or
+truncate privilege is granted. This protects the trail from the runtime
+role. Database administrators remain a separate trust boundary. Successful
+staff changes, account-level device revocations and later business events
+need their own event types and tests.

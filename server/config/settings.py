@@ -30,6 +30,7 @@ AUTH_USER_MODEL = "accounts.User"
 INSTALLED_APPS = [
     "accounts",
     "shops",
+    "audit",
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sessions",

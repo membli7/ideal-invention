@@ -9,6 +9,7 @@ from django.db import ProgrammingError, connection, transaction
 from psycopg.errors import InsufficientPrivilege
 
 from accounts.models import User
+from audit.models import AuditEvent
 
 from .models import Membership, Shop
 from .permissions import Action
@@ -30,11 +31,12 @@ class RuntimeTests(TestCase):
                        relowner = r.oid, relrowsecurity, relforcerowsecurity
                 FROM pg_roles r CROSS JOIN pg_class c
                 WHERE rolname = current_user AND c.oid IN
-                    ('shops_shop'::regclass, 'shops_membership'::regclass)
+                    ('shops_shop'::regclass, 'shops_membership'::regclass,
+                     'audit_auditevent'::regclass)
             """)
             self.assertEqual(
                 cursor.fetchall(),
-                [("shop_app", False, False, False, False, True, True)] * 2,
+                [("shop_app", False, False, False, False, True, True)] * 3,
             )
 
     def test_identity_discovery_and_connection_reuse(self) -> None:
@@ -140,3 +142,45 @@ class RuntimeTests(TestCase):
             raise ValueError
         self.assertFalse(Shop.objects.exists())
         self.assertEqual([s.pk for s in my_shops(OTHER)], [SECOND, THIRD])
+
+    def test_role_denial_survives_exit_but_history_is_owner_only(self) -> None:
+        with shop_scope(OWNER, FIRST, Action.VIEW_AUDIT):
+            before = set(AuditEvent.objects.values_list("pk", flat=True))
+        with shop_scope(STAFF, FIRST, Action.VIEW_SHOP) as employee:
+            self.assertFalse(AuditEvent.objects.exists())
+        with (
+            self.assertRaises(PermissionError),
+            shop_scope(STAFF, FIRST, Action.EXPORT),
+        ):
+            self.fail("Attendant entered export")
+        self.assertFalse(AuditEvent.objects.exists())
+        with shop_scope(OWNER, FIRST, Action.VIEW_AUDIT):
+            event = AuditEvent.objects.exclude(pk__in=before).get()
+            self.assertEqual(event.membership_id, employee.pk)
+            self.assertEqual(event.shop_id, FIRST)
+            self.assertEqual(event.action, "EXPORT")
+            self.assertEqual(event.reason, "ROLE_DENIED")
+            self.assertIsNotNone(event.occurred_at)
+            with self.denied_write():
+                AuditEvent.objects.filter(pk=event.pk).update(action="VIEW_COST")
+            with self.denied_write():
+                AuditEvent.objects.filter(pk=event.pk).delete()
+            self.assertTrue(AuditEvent.objects.filter(pk=event.pk).exists())
+        for user, shop in ((OTHER, SECOND), (OWNER, THIRD)):
+            with shop_scope(user, shop, Action.VIEW_AUDIT):
+                self.assertFalse(AuditEvent.objects.filter(pk=event.pk).exists())
+        with shop_scope(STAFF, FIRST, Action.VIEW_SHOP):
+            self.assertFalse(AuditEvent.objects.filter(pk=event.pk).exists())
+
+    def test_audit_rejects_cross_shop_and_false_attribution(self) -> None:
+        with shop_scope(OWNER, FIRST, Action.VIEW_SHOP) as boss:
+            pass
+        with shop_scope(STAFF, FIRST, Action.VIEW_SHOP) as member:
+            for shop, actor in ((SECOND, member), (FIRST, boss)):
+                with self.subTest(shop=shop), self.denied_write():
+                    AuditEvent.objects.create(
+                        shop_id=shop,
+                        membership=actor,
+                        action="EXPORT",
+                        reason="ROLE_DENIED",
+                    )
