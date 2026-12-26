@@ -993,3 +993,27 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
 - Verify both hosted jobs on this revision. Confirm the actual AVD is
   listed and boots, then require a passing native vault suite and both
   restart invocations. Fix the first unmet condition before closing T2.
+
+## 2026-12-26 · T2 native vault failure isolation
+
+- Verified main at 0e72527. In hosted run 51974236486 the foundation
+  checks passed. AVD registration, boot, debug APK build and installation
+  succeeded. The first three tests then failed at AndroidVault._guard
+  on the initial containsKey or PIN read. No restart invocation ran.
+- Keep application errors generic. Require a separate read-only diagnostic
+  on a reserved test key after the unchanged app tests, with no raw errors
+  or credential values in CI. Checked the pinned plugin's MethodRunner
+  handling. Its PlatformException may contain an entire Java stack.
+- flutter test --no-pub test/android_vault_test.dart first failed on the
+  missing helper. After implementation all six passed including the
+  non-disclosure and read-only assertions. Permit only fixed exception
+  labels and bounded positions in known plugin source files. Reviewed the
+  diff and test scope. No changes to production code, storage policy,
+  reset behavior, dependencies or Android privileges.
+- Clean staged make check passed with 85 Flutter tests, web build, analyzer,
+  22 server tests, 23 subtests, static and deployment checks and security
+  scanners. Recheck docs, whitespace and Gitleaks. Daybreak unavailable.
+- Next inspect the hosted secure storage plugin read result. Trace the
+  reported failure to the pinned source, fix the first confirmed cause
+  without clearing storage or weakening security, then rerun all three
+  Android invocations. T2 remains open.

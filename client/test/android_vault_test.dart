@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ideal_invention/features/accounts/android_vault.dart';
 
+import 'support/vault_probe.dart';
+
 void main() {
   final messenger =
       TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger;
@@ -122,6 +124,43 @@ void main() {
       expect(data, isEmpty);
     },
   );
+
+  test('storage diagnostics never expose untrusted platform data', () async {
+    for (final error in [
+      PlatformException(
+        code: 'private',
+        message: 'private',
+        details: 'private',
+      ),
+      MissingPluginException('private'),
+      const FormatException('private'),
+    ]) {
+      expect(vaultDiagnostic(error), isNot(contains('private')));
+    }
+    expect(vaultDiagnostic(MissingPluginException()), contains('registration'));
+    expect(
+      vaultDiagnostic(
+        PlatformException(
+          code: 'private',
+          details: 'java.lang.SecurityException: private at FlutterSecureStorage.java:22',
+        ),
+      ),
+      'SecurityException FlutterSecureStorage.java:22',
+    );
+    broken = true;
+    await expectLater(
+      probeVault(),
+      throwsA(
+        isA<StateError>().having(
+          (e) => e.message,
+          'safe category',
+          'platform failure',
+        ),
+      ),
+    );
+    expect(calls, ['read']);
+    expect(data, isEmpty);
+  });
 
   test('other platforms cannot access Android storage', () async {
     debugDefaultTargetPlatformOverride = TargetPlatform.linux;

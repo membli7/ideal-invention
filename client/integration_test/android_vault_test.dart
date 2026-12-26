@@ -4,6 +4,7 @@ import 'package:ideal_invention/features/accounts/pin_lock.dart';
 import 'package:integration_test/integration_test.dart';
 
 import '../test/support/session_round_trip.dart';
+import '../test/support/vault_probe.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -43,4 +44,5 @@ void main() {
     expect(await restored.unlock('2' * 6), PinResult.invalid);
     expect(await restored.unlock(pin), PinResult.open);
   });
+  testWidgets("secure storage plugin read", (_) => probeVault());
 }
