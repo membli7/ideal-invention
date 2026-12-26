@@ -882,3 +882,35 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   on a standard public GitHub runner with read-only permissions and existing
   SDK licenses. Run the vault and restart suites there. Do not count host
   simulations as Android Keystore or OS restart evidence.
+
+## 2026-12-26 · T2 hosted Android verification job
+
+- Verified main at 6d5ea67 and successful hosted run 51909131520. Require a
+  read-only job on a standard public Linux runner, no persisted checkout
+  credentials, no new license acceptance and no emulator internet access.
+  Run only on this repository's public main pushes. No APK publication.
+- Checked [runner support](https://docs.github.com/en/actions/reference/runners/github-hosted-runners),
+  [standard public runner usage](https://docs.github.com/en/billing/concepts/product-billing/github-actions),
+  [sdkmanager](https://developer.android.com/tools/sdkmanager) and the official
+  Google repository2-3.xml and sys-img/android/sys-img2-3.xml catalogs.
+  Select stable emulator 37.3.10 and API 36 default x86_64 image revision 2.
+  Use the existing SDK license. Stop on version drift. Only the emulator
+  service receives the KVM group and its networking is limited to loopback.
+  The separate Android builder needs public SDK and Gradle downloads.
+  The original isolated Flutter container and make check remain mandatory.
+- A disposable workflow test failed on the missing android job. The job
+  contract, checksum-verified actionlint 1.7.12 and bash -n passed after
+  implementation. Simulated SDK commands tested missing license, version
+  mismatch, wrong ref and successful preparation. Local start refused
+  absent KVM. No hosted emulator evidence until this commit runs.
+- Tested the extracted SDK setup with cached archives in a separate network
+  namespace. Tar initially failed on ownership mapping. With the caller's
+  non-root UID, bash tools/fetch-flutter.sh verified the SDK and 12 additional
+  packages and bash tools/client.sh setup completed offline.
+- Reviewed the diff. Clean staged make check passed with 84 Flutter tests,
+  web build, analyzer, 22 server tests and 23 subtests, deployment checks
+  and security scanners. Recheck docs, whitespace and secrets. No new app
+  dependencies, schema, production credentials or external test accounts.
+  Daybreak still reported exhausted credits.
+- Next inspect both hosted jobs on this revision, resolve the first failure
+  and confirm native Keystore and process restart before completing T2.
