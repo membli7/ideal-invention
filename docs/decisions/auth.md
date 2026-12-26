@@ -259,3 +259,31 @@ Nairobi UTC+03:00 for recent sign-ins only. Centralize date and time display
 in T4. Require inline confirmation before revoking another device. Read the
 server's list after a write and warn on an unconfirmed change. Do not treat
 a hidden panel or a failed network response as proof of logout.
+
+## T3 · Read-only membership discovery
+
+The authenticated server supplies the active account. Never take its UUID
+or role from a client. A shop name is nonblank and at most 120 characters
+as an initial input limit. Each account has at most one membership per
+shop. Inactive memberships remain stored but grant no visibility.
+
+Use my_shops for the account's list. It materializes results inside its own
+transaction. For a selected shop, shop_scope verifies the active membership
+then narrows access to that shop, including when an owner has several.
+The caller must consume scoped results before leaving the context. Reject
+nested contexts. Jobs must authenticate and establish fresh scope too.
+
+The migration role owns both tables. The pre-existing shop_app role gets
+SELECT only. [Forced row security](https://www.postgresql.org/docs/current/ddl-rowsecurity.html)
+limits membership reads to the account's active rows. A shop must have a
+visible matching membership. Missing identity sees nothing. An empty shop
+setting is used only for identity discovery. Both identifiers use bound
+parameters and [transaction-local settings](https://www.postgresql.org/docs/current/functions-admin.html).
+This limits accidental ORM access. A database client able to run arbitrary
+SQL can change these settings, so identity validation and the ban on
+client-controlled SQL remain essential.
+
+Run the isolated service checks after make check. The fixture script runs
+only in the disposable shop_scope_test database. The runtime checks connect
+as shop_app after migration and fixture setup. No tenant writes or HTTP
+shop routes are enabled by this step.

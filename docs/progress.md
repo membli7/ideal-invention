@@ -1087,3 +1087,30 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
 - Next implement the shop and membership schema with enforced role and
   scope checks. Tenant isolation, owner and attendant tests, runtime role,
   audit events and hosted checks for the new matrix remain open.
+
+## 2026-12-26 · T3 read-only shop isolation
+
+- Verified both [hosted T2 closure jobs](https://github.com/membli7/ideal-invention/actions/runs/51978000439)
+  on 154b2d6. Confirmed main at 29a245f before preparing the schema.
+- Require active membership, restrict discovery to one's own shops and
+  confine a selected shop even when the account owns several. The runtime
+  tests first failed on missing models. After schema creation they failed
+  on missing SELECT and row security. Added forced policies, SELECT only,
+  explicit ORM filters and transaction-local identity and shop scope.
+  Reviewed SQL, grants, role separation, rollback paths and the diff.
+- In disposable PostgreSQL 17.12, manage.py migrate applied the new schema
+  after the accounts migrations. The empty Django test database also
+  migrated. manage.py makemigrations --check --dry-run reported no drift
+  and manage.py test accounts passed 56 tests. The shops.runtime_checks
+  unittest suite passed six tests as shop_app, including no context,
+  inactive access, multi-shop filtering, nested scope, connection reuse
+  and exact insufficient-privilege errors on writes. Separate synthetic
+  SQL checks rejected a blank name, duplicate membership and unknown role.
+- sh -n tools/check_services.sh and clean staged make check passed with
+  26 server tests, 120 subtests, 85 Flutter tests, web build, static
+  analysis, framework deployment checks and configured security scans.
+  Daybreak credits exhausted. No production services or data used.
+- Next verify hosted PostgreSQL 19 and Android jobs. Add failing T3 tests
+  for role-specific actions inside shop_scope. Tenant mutation policies,
+  audit events and browser and bearer shop endpoints remain open. No
+  shop write permission granted to the application yet.

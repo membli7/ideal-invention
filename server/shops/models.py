@@ -1,0 +1,53 @@
+from __future__ import annotations
+
+import uuid
+
+from django.db import models
+
+from accounts.models import User
+
+
+class Shop(models.Model):
+    id: models.UUIDField[uuid.UUID, uuid.UUID] = models.UUIDField(
+        primary_key=True, default=uuid.uuid4, editable=False
+    )
+    name: models.CharField[str, str] = models.CharField(max_length=120)
+
+    class Meta:
+        constraints = (
+            models.CheckConstraint(
+                condition=models.Q(name__regex=r"\S"), name="shops_nonempty_name"
+            ),
+        )
+
+
+class Membership(models.Model):
+    user_id: uuid.UUID
+    shop_id: uuid.UUID
+
+    class Role(models.TextChoices):
+        OWNER = "owner"
+        ATTENDANT = "attendant"
+
+    id: models.UUIDField[uuid.UUID, uuid.UUID] = models.UUIDField(
+        primary_key=True, default=uuid.uuid4, editable=False
+    )
+    shop: models.ForeignKey[Shop, Shop] = models.ForeignKey(
+        Shop, on_delete=models.PROTECT
+    )
+    user: models.ForeignKey[User, User] = models.ForeignKey(
+        User, on_delete=models.PROTECT
+    )
+    role: models.CharField[str, str] = models.CharField(max_length=9, choices=Role)
+    is_active: models.BooleanField[bool, bool] = models.BooleanField(default=True)
+
+    class Meta:
+        constraints = (
+            models.UniqueConstraint(
+                fields=("shop", "user"), name="shops_one_membership"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(role__in=("owner", "attendant")),
+                name="shops_known_role",
+            ),
+        )

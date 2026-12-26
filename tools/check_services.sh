@@ -30,7 +30,7 @@ echo "Non-root services, database role and Redis authentication verified"
 unset POSTGRES_ADMIN_PASSWORD
 DJANGO_SECRET_KEY=$(random_value)
 export DJANGO_SECRET_KEY DJANGO_ALLOWED_HOSTS=localhost
-# Use a disposable database creator only for Django's test runner.
+# Separate disposable migration credentials from the runtime login.
 CI_DB_PASSWORD=$(random_value)
 export CI_DB_PASSWORD
 docker compose exec -T -e CI_DB_PASSWORD postgres \
@@ -41,8 +41,17 @@ docker compose exec -T -e CI_DB_PASSWORD postgres \
     export POSTGRES_HOST=127.0.0.1 POSTGRES_DB=postgres
     .venv/bin/python manage.py makemigrations --check --dry-run
     .venv/bin/python manage.py test accounts --verbosity 2
+    POSTGRES_DB=shop_scope_test .venv/bin/python manage.py migrate --noinput
 )
 unset CI_DB_PASSWORD
+docker compose exec -T postgres psql -U postgres -X -v ON_ERROR_STOP=1 \
+    -d shop_scope_test --single-transaction < infra/ci-shop-fixtures.sql
+(
+    cd server
+    export POSTGRES_HOST=127.0.0.1 POSTGRES_DB=shop_scope_test POSTGRES_USER=shop_app
+    export DJANGO_SETTINGS_MODULE=config.settings
+    .venv/bin/python -c 'import django, unittest; django.setup(); unittest.main(module="shops.runtime_checks", verbosity=2)'
+)
 cd server
 log=$(mktemp)
 bash ../tools/run-local.sh >"$log" 2>&1 &

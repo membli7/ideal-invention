@@ -1,0 +1,94 @@
+"""Run against the disposable shop_scope_test database as shop_app."""
+
+from collections.abc import Iterator
+from contextlib import contextmanager
+from unittest import TestCase
+from uuid import UUID
+
+from django.db import ProgrammingError, connection, transaction
+from psycopg.errors import InsufficientPrivilege
+
+from accounts.models import User
+
+from .models import Membership, Shop
+from .scope import my_shops, shop_scope
+
+OWNER = User(id=UUID(int=1))
+STAFF = User(id=UUID(int=2))
+OTHER = User(id=UUID(int=3))
+FIRST = UUID(int=5)
+SECOND = UUID(int=6)
+THIRD = UUID(int=7)
+
+
+class RuntimeTests(TestCase):
+    def test_runtime_cannot_bypass_row_security(self) -> None:
+        with connection.cursor() as cursor:
+            cursor.execute("""
+                SELECT current_user, rolsuper, rolbypassrls, rolcreaterole,
+                       relowner = r.oid, relrowsecurity, relforcerowsecurity
+                FROM pg_roles r CROSS JOIN pg_class c
+                WHERE rolname = current_user AND c.oid IN
+                    ('shops_shop'::regclass, 'shops_membership'::regclass)
+            """)
+            self.assertEqual(
+                cursor.fetchall(),
+                [("shop_app", False, False, False, False, True, True)] * 2,
+            )
+
+    def test_identity_discovery_and_connection_reuse(self) -> None:
+        self.assertFalse(Shop.objects.exists())
+        self.assertFalse(Membership.objects.exists())
+        self.assertEqual([s.pk for s in my_shops(OWNER)], [FIRST, THIRD])
+        self.assertEqual([s.pk for s in my_shops(OTHER)], [SECOND])
+        self.assertEqual([s.pk for s in my_shops(STAFF)], [FIRST])
+        self.assertFalse(Shop.objects.exists())
+        self.assertFalse(Membership.objects.exists())
+
+    def test_role_and_unscoped_orm_reads_are_confined(self) -> None:
+        for user, role in ((OWNER, "owner"), (STAFF, "attendant")):
+            with self.subTest(role=role), shop_scope(user, FIRST) as membership:
+                self.assertEqual(membership.role, role)
+                self.assertEqual(Shop.objects.get().pk, FIRST)
+                self.assertEqual(Membership.objects.get().user_id, user.pk)
+                self.assertFalse(Shop.objects.filter(pk=SECOND).exists())
+                self.assertFalse(Shop.objects.filter(pk=THIRD).exists())
+                self.assertFalse(Membership.objects.filter(shop_id=SECOND).exists())
+        with self.assertRaises(PermissionError), shop_scope(STAFF, SECOND):
+            self.fail("Inactive member entered another shop")
+        with self.assertRaises(PermissionError), shop_scope(OWNER, SECOND):
+            self.fail("Foreign owner entered another shop")
+        self.assertFalse(Shop.objects.exists())
+
+    @contextmanager
+    def denied_write(self) -> Iterator[None]:
+        with self.assertRaises(ProgrammingError) as caught, transaction.atomic():
+            yield
+        self.assertIsInstance(caught.exception.__cause__, InsufficientPrivilege)
+
+    def test_disabled_account_cannot_select_a_shop(self) -> None:
+        inactive = User(id=OWNER.pk, is_active=False)
+        with self.assertRaises(PermissionError):
+            my_shops(inactive)
+        with self.assertRaises(PermissionError), shop_scope(inactive, FIRST):
+            self.fail("Disabled user entered shop")
+
+    def test_writes_denied_even_with_known_ids(self) -> None:
+        with shop_scope(STAFF, FIRST):
+            with self.denied_write():
+                Membership.objects.filter(shop_id=FIRST).update(role="owner")
+            with self.denied_write():
+                Shop.objects.filter(pk=SECOND).update(name="Changed")
+            with self.denied_write():
+                Membership.objects.bulk_create(
+                    [Membership(user=STAFF, shop_id=SECOND, role="owner")]
+                )
+
+    def test_nested_context_and_rollback_cannot_leak(self) -> None:
+        with self.assertRaises(ValueError), shop_scope(OWNER, FIRST):
+            with self.assertRaises(RuntimeError), shop_scope(OTHER, SECOND):
+                self.fail("Nested shop switch")
+            self.assertEqual(Shop.objects.get().pk, FIRST)
+            raise ValueError
+        self.assertFalse(Shop.objects.exists())
+        self.assertEqual([s.pk for s in my_shops(OTHER)], [SECOND])

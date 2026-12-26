@@ -29,6 +29,7 @@ LANGUAGE_CODE = "en"
 AUTH_USER_MODEL = "accounts.User"
 INSTALLED_APPS = [
     "accounts",
+    "shops",
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sessions",

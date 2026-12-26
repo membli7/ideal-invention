@@ -1,0 +1,52 @@
+"""Only server-authenticated principals may enter these read contexts."""
+
+from collections.abc import Iterator
+from contextlib import contextmanager
+from uuid import UUID
+
+from django.db import connection, transaction
+
+from accounts.models import User
+
+from .models import Membership, Shop
+
+
+@contextmanager
+def _identity(user: User) -> Iterator[None]:
+    if not isinstance(user, User) or not user.is_active or user.pk is None:
+        raise PermissionError
+    if connection.in_atomic_block or not connection.get_autocommit():
+        raise RuntimeError("Shop access requires its own transaction")
+    with transaction.atomic(durable=True):
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT set_config('shop.user_id', %s, true), "
+                "set_config('shop.shop_id', '', true)",
+                [str(user.pk)],
+            )
+        yield
+
+
+def my_shops(user: User) -> list[Shop]:
+    with _identity(user):
+        return list(
+            Shop.objects.filter(
+                membership__user=user, membership__is_active=True
+            ).order_by("id")
+        )
+
+
+@contextmanager
+def shop_scope(user: User, shop_id: UUID) -> Iterator[Membership]:
+    with _identity(user):
+        try:
+            membership = Membership.objects.get(
+                user=user, shop_id=shop_id, is_active=True
+            )
+        except Membership.DoesNotExist:
+            raise PermissionError from None
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT set_config('shop.shop_id', %s, true)", [str(shop_id)]
+            )
+        yield membership
