@@ -1282,3 +1282,26 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   grants, removal, authorization on the next access and atomic audit
   attribution. Keep self-grants and owner changes forbidden. Account
   revocation history and the T3 completion review are still pending.
+
+## 2026-12-27 · T3 attendant access changes
+
+- Confirmed 961b841 and successful hosted checks for [shop creation](https://github.com/membli7/ideal-invention/actions/runs/52042528322)
+  and [audit history](https://github.com/membli7/ideal-invention/actions/runs/52042910799).
+  Require an active owner, no self-changes or ownership transfers and
+  atomic history for each grant and removal. First failed on the missing
+  service then on missing access to the request table.
+- Added account locks in UUID order and actor-scoped immutable requests.
+  Reviewed SQL, privilege boundaries, role checks and the diff. No direct
+  membership write granted. Confirmed a false actor and wrong shop were
+  denied. Replaying a grant after removal left access revoked.
+- Disposable PostgreSQL 17.12 manage.py migrate passed from empty and
+  from the previous tree. No drift. manage.py test accounts passed 56.
+  All 35 runtime tests passed on both paths, including rollback, reactivation
+  and simultaneous submissions producing one membership and grant event.
+- sh -n tools/check_services.sh and clean staged make check passed with
+  28 server tests, 166 subtests, 85 Flutter tests, web build, analyzer,
+  lint, type, deployment and configured security checks. Daybreak credits
+  exhausted.
+- Next verify hosted results, then add failing POST memberships tests and
+  include the subject membership ID on successful staff history entries.
+  No HTTP staff changes yet. Device revocation history remains pending.

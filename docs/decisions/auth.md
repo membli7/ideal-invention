@@ -362,3 +362,24 @@ role with a fixed search path, a policy limited to the current owner's
 row and no public execution. It grants no membership writes. Recheck the
 account's selected-shop role on every page, including for users who own
 one shop and attend another.
+
+## T3 · Changing attendant access
+
+Require an active owner and a known account UUID. This avoids a searchable
+phone directory. Never accept a caller-selected role, owner transfer or
+self-change. A grant requires an active account. Revocation keeps the
+membership and its audit links. Every later access checks active membership.
+Keep an inactive account revocable. Invitations and phone lookup are outside
+this operation.
+
+Serialize changes by locking actor and target accounts in UUID order.
+Bind the request ID to the acting membership, target and desired state.
+Replaying an old grant after removal returns its original result without
+restoring access. A new request for the current state conflicts.
+
+The runtime can submit an immutable request within owner staff scope.
+A restricted trigger validates the matching shop, account and membership
+when changing an attendant, never an owner. It writes the actor and subject
+membership IDs to history in the same transaction. The runtime cannot edit
+membership rows directly. The separate migration role, fixed search path
+and trigger privilege rules used for shop creation also apply here.

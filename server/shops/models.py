@@ -75,3 +75,34 @@ class ShopCreation(models.Model):
                 condition=models.Q(name__regex=r"\S"), name="shops_creation_name"
             ),
         )
+
+
+class StaffChange(models.Model):
+    """Immutable input and resulting membership ID for one owner request."""
+
+    id: models.UUIDField[uuid.UUID, uuid.UUID] = models.UUIDField(
+        primary_key=True, default=uuid.uuid4, editable=False
+    )
+    shop: models.ForeignKey[Shop, Shop] = models.ForeignKey(
+        Shop, on_delete=models.PROTECT
+    )
+    actor: models.ForeignKey[Membership, Membership] = models.ForeignKey(
+        Membership, on_delete=models.PROTECT, related_name="+"
+    )
+    request_id: models.UUIDField[uuid.UUID, uuid.UUID] = models.UUIDField()
+    user_id: uuid.UUID
+    user: models.ForeignKey[User, User] = models.ForeignKey(
+        User, on_delete=models.PROTECT
+    )
+    target_id: uuid.UUID
+    target: models.ForeignKey[Membership, Membership] = models.ForeignKey(
+        Membership, on_delete=models.PROTECT, related_name="+"
+    )
+    active: models.BooleanField[bool, bool] = models.BooleanField()
+
+    class Meta:
+        constraints = (
+            models.UniqueConstraint(
+                fields=("actor", "request_id"), name="shops_staff_once"
+            ),
+        )

@@ -23,6 +23,9 @@ class AuditEvent(models.Model):
     membership: models.ForeignKey[Membership, Membership] = models.ForeignKey(
         Membership, on_delete=models.PROTECT
     )
+    subject_id: models.UUIDField[uuid.UUID | None, uuid.UUID | None] = models.UUIDField(
+        null=True
+    )
     action: models.CharField[str, str] = models.CharField(max_length=32)
     reason: models.CharField[str, str] = models.CharField(max_length=32)
     occurred_at: models.DateTimeField[datetime, datetime] = models.DateTimeField(
@@ -33,9 +36,18 @@ class AuditEvent(models.Model):
         constraints = (
             models.CheckConstraint(
                 condition=models.Q(
-                    action__in=tuple(a.name for a in Action), reason="ROLE_DENIED"
+                    action__in=tuple(a.name for a in Action),
+                    reason="ROLE_DENIED",
+                    subject_id__isnull=True,
                 )
-                | models.Q(action="CREATE_SHOP", reason="CREATED"),
+                | models.Q(
+                    action="CREATE_SHOP", reason="CREATED", subject_id__isnull=True
+                )
+                | models.Q(
+                    action="MANAGE_STAFF",
+                    reason__in=("GRANTED", "REVOKED"),
+                    subject_id__isnull=False,
+                ),
                 name="audit_valid_action_reason",
             ),
         )
