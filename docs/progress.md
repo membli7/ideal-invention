@@ -1190,3 +1190,27 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   idempotent shop creation, including owner bootstrap, denied attendant
   attempts and atomic audit history. No shop mutations or staff management
   enabled yet. T3 remains open.
+
+## 2026-12-27 · T3 atomic shop creation service
+
+- Reconciled main and its downloaded tree at 00cd40c. Verified both
+  [hosted jobs](https://github.com/membli7/ideal-invention/actions/runs/51980821900)
+  passed. No local changes to recover. Daybreak reports exhausted credits.
+- Require one shop, one owner and one audit event even after concurrent
+  retries. First the new tests failed on a missing service, then the runtime
+  role lacked request-table permissions. Verified the migration role's
+  forced policies, trigger execution rights and account-scoped grants.
+  Reviewed the diff and documented first-shop eligibility and request replay.
+- On signed-index PostgreSQL 17.12 in an isolated loopback namespace,
+  manage.py migrate succeeded from empty and over the actual prior schema.
+  manage.py makemigrations --check --dry-run found no drift. manage.py test
+  accounts passed 56 tests. Both paths passed 22 runtime tests as shop_app,
+  including concurrent retries, conflict, rollback, foreign ID collision,
+  direct grant checks and attendant denial.
+- sh -n tools/check_services.sh and clean staged make check passed including
+  28 server tests, 147 subtests, 85 Flutter tests, web build, analyzer,
+  strict typing, deployment checks and configured security scanners.
+- Next verify hosted PostgreSQL 19 and Android. Add failing POST /shops
+  HTTP and permission matrix tests for both authentication methods. This
+  step adds no HTTP write path. Staff management and other audit types
+  remain outstanding.

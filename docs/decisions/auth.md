@@ -326,3 +326,26 @@ for login time, OTP limits, verification, rotation and revocation, and
 session management including deletion. It grants no ability to change a
 phone number or disable an identity. The isolated HTTP tests use this same
 role and the in-memory SMS adapter. Shop grants remain separate.
+
+## T3 · Creating a shop
+
+For the first shop, an authenticated active account with no active
+memberships can become an owner. An active owner may create additional
+shops. An account with only active attendant roles cannot create one.
+Past inactive roles never grant access to existing shops. No request can
+supply the new owner, role or shop identifier.
+
+Lock the account in an independent transaction before checking eligibility
+and the UUIDv4 request key. Keep the original name per account and key.
+Identical retries by a current owner return the original shop UUID. Reject
+a changed name. Two accounts using the same key cannot share a result.
+
+The application inserts a creation request through the ORM. Forced row
+policies restrict discovery and insertion to that account. The after-insert
+trigger must insert a fresh shop before its owner and audit event. A
+collision aborts the transaction. The application cannot directly insert
+shops or memberships. The trigger runs as the migration role with qualified
+tables, a fixed search path and public execution revoked. Use the separate
+non-superuser migration role. See PostgreSQL guidance on
+[function privileges](https://www.postgresql.org/docs/current/sql-createfunction.html)
+and [row policies](https://www.postgresql.org/docs/current/sql-createpolicy.html).

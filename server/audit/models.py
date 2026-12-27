@@ -34,7 +34,8 @@ class AuditEvent(models.Model):
             models.CheckConstraint(
                 condition=models.Q(
                     action__in=tuple(a.name for a in Action), reason="ROLE_DENIED"
-                ),
+                )
+                | models.Q(action="CREATE_SHOP", reason="CREATED"),
                 name="audit_valid_action_reason",
             ),
         )

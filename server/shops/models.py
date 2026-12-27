@@ -51,3 +51,27 @@ class Membership(models.Model):
                 name="shops_known_role",
             ),
         )
+
+
+class ShopCreation(models.Model):
+    """Immutable original input for per-account request replay."""
+
+    shop_id: uuid.UUID
+    shop: models.OneToOneField[Shop, Shop] = models.OneToOneField(
+        Shop, primary_key=True, on_delete=models.PROTECT
+    )
+    user: models.ForeignKey[User, User] = models.ForeignKey(
+        User, on_delete=models.PROTECT
+    )
+    request_id: models.UUIDField[uuid.UUID, uuid.UUID] = models.UUIDField()
+    name: models.CharField[str, str] = models.CharField(max_length=120)
+
+    class Meta:
+        constraints = (
+            models.UniqueConstraint(
+                fields=("user", "request_id"), name="shops_creation_once"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(name__regex=r"\S"), name="shops_creation_name"
+            ),
+        )
