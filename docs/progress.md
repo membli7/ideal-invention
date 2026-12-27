@@ -1478,3 +1478,29 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
 - Next verify outstanding hosted jobs on main, then audit T2 through T4
   in docs/audits/02.md. Keep Gate 1 open until the review, retests and
   all required checks pass. No stock work before that.
+
+## 2026-12-27 · Gate 1 defensive review
+
+- The GitHub archive for f916bcf matched 3491253 and passed make check
+  again. Both [directory transport jobs](https://github.com/membli7/ideal-invention/actions/runs/52075435361)
+  passed on 40b4179. Reviewed authentication, isolation and the client
+  against the threat register. See [audit 02](audits/02.md).
+- A temporary evidence test first reported the missing review. A second
+  check found the API table named the wrong Android refresh route.
+  Corrected the table. Retests matched the registered handler and verified
+  audit structure, threat references and links. Reviewed the diff.
+- Isolated PostgreSQL 17.12 manage.py migrate, makemigrations --check --dry-run
+  and test accounts passed with 59 tests, plus 39 tests as shop_app.
+  Read-only catalog checks passed for all four elevated functions and six
+  shop and audit tables. Settings and main manifest checks passed. The
+  focused flutter test --no-pub rerun passed 68 tests.
+- Clean staged make check passed with 107 Flutter tests, 28 server tests,
+  167 subtests, web build, analyzer, lint, typing, deployment and configured
+  scanners. No open Critical or High within scope. Two Low follow-ups for
+  T10 and T18. Daybreak still reports credits_exhausted. No physical
+  device, external provider, human or release testing claimed.
+- The navigation foundation job passed. Next verify Android in
+  [navigation CI](https://github.com/membli7/ideal-invention/actions/runs/52075905469)
+  and both jobs on the audit commit. Only after those pass, start T5
+  with failing tests for product fields, invalid prices, role restrictions
+  and duplicate barcodes within one shop versus separate shops.

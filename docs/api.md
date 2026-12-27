@@ -8,7 +8,7 @@ Reject unknown fields and out-of-scope IDs. Scope lists, previews, media and job
 
 | Resource and method | Owner | Attendant |
 |---|---|---|
-| GET /shops and own devices, POST /auth/refresh, logout or own device revocation | Own only | Own only |
+| GET /shops and own devices, POST /auth/android/refresh, logout or own device revocation | Own only | Own only |
 | POST /shops, GET/POST memberships, GET audit | Manage owned shops | Denied |
 | GET products, GET stock | Includes cost | Active products, price and quantities only |
 | POST products, archive, import preview/confirm, suppliers, purchases, counts, adjustments | Allowed | Denied |
