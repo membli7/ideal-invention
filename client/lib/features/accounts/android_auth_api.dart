@@ -4,6 +4,7 @@ import 'dart:io' show Cookie;
 
 import 'package:http/http.dart' as http;
 
+import '../shell/shop_page.dart';
 import 'android_vault.dart';
 import 'login_challenge.dart';
 
@@ -30,6 +31,18 @@ final class AndroidAuthApi {
   void close() {
     _ended = true;
     _client.close();
+  }
+
+  Future<ShopPage> shops(AndroidTokens current, String? cursor) async {
+    if (_ended) throw const AuthFailure();
+    final page = await ShopPage.read(
+      _client,
+      _origin,
+      cursor,
+      access: current.access,
+    );
+    if (_ended) throw const AuthFailure();
+    return page;
   }
 
   Future<void> request(LoginChallenge challenge) async {

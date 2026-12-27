@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
+import '../shell/shop_page.dart';
 import 'browser_cookie_stub.dart'
     if (dart.library.js_interop) 'browser_cookie_web.dart';
 import 'login_challenge.dart';
@@ -47,6 +48,12 @@ final class BrowserAuthApi implements PhoneLogin {
     _closed = true;
     _client.close();
   }
+
+  Future<ShopPage> shops(String? cursor) => _exclusive(() async {
+    final page = await ShopPage.read(_client, _origin, cursor);
+    if (_closed) throw const AuthFailure();
+    return page;
+  });
 
   Future<void> request(LoginChallenge challenge) =>
       _post('/auth/otp/request', challenge.requestBody, 202);
@@ -102,6 +109,8 @@ final class BrowserAuthApi implements PhoneLogin {
     _busy = true;
     try {
       return await operation();
+    } on ShopOffline {
+      rethrow;
     } on AuthFailure {
       rethrow;
     } on Exception {

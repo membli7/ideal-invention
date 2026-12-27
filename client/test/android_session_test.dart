@@ -35,6 +35,7 @@ void main() {
     AndroidAuthApi(
       Uri.parse('https://shop.example.test'),
       MockClient((r) async {
+        if (r.method == 'GET' && r.url.path == '/shops') return reply(r);
         if (r.method == 'GET')
           return http.Response(
             '',
@@ -95,6 +96,41 @@ void main() {
     expect(await session.enroll(pin), PinResult.open);
     expect(session.isOpen, isTrue);
   }
+
+  test(
+    'shop reads require an open PIN and discard replies after locking',
+    () async {
+      final failure = throwsA(isA<AuthFailure>());
+      await expectLater(session.shops(null), failure);
+      await login();
+      final started = Completer<void>();
+      final response = Completer<http.Response>();
+      reply = (r) {
+        expect(r.headers['authorization'], 'Bearer ${'a' * 43}');
+        started.complete();
+        return response.future;
+      };
+      final reading = session.shops(null);
+      await started.future;
+      session.lock();
+      response.complete(
+        http.Response(
+          jsonEncode({'shops': [], 'next': null}),
+          200,
+          headers: {'content-type': 'application/json'},
+        ),
+      );
+      await expectLater(reading, failure);
+      await expectLater(session.shops(null), failure);
+    },
+  );
+
+  test('interruption during access lookup sends no shop request', () async {
+    await login();
+    readingPair = session.lock;
+    reply = (_) async => fail('unexpected request');
+    await expectLater(session.shops(null), throwsA(isA<AuthFailure>()));
+  });
 
   test(
     'restart proof requires the original records and a spent guess',

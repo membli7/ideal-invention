@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import '../shell/shop_page.dart';
 import 'android_auth_api.dart';
 import 'android_vault.dart';
 import 'pin_lock.dart';
@@ -119,6 +120,18 @@ final class AndroidSession implements LocalLock, PhoneLogin {
       return isOpen ? PinResult.open : PinResult.cancelled;
     });
   }
+
+  Future<ShopPage> shops(String? cursor) => _exclusive(() async {
+    if (!isOpen) throw const AuthFailure();
+    final generation = _generation;
+    final current = await _vault.read();
+    if (current == null || !isOpen || generation != _generation) {
+      throw const AuthFailure();
+    }
+    final page = await _api.shops(current, cursor);
+    if (!isOpen || generation != _generation) throw const AuthFailure();
+    return page;
+  });
 
   Future<void> refresh() => _exclusive(() async {
     if (!isOpen) throw const AuthFailure();

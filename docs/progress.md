@@ -1427,3 +1427,24 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
 - Next verify the [language jobs](https://github.com/membli7/ideal-invention/actions/runs/52074667557)
   and this revision. Continue T4 with the authenticated shop list, shell
   navigation and separate loading, offline, error and empty states.
+
+## 2026-12-27 · T4 signed-in shop directory transport
+
+- Verified main 78eefff. The language foundation job passed. Require
+  GET /shops only on the configured HTTPS origin, no redirects, the
+  browser session or Android access token, bounded pages, no cached
+  list and no shop names from a locked Android session.
+- flutter test --no-pub test/shop_page_test.dart failed first on the
+  missing reader. The Android session tests failed on the missing method.
+  Reviewed URL construction, bearer use, response limits, parsing,
+  timeout and lock handling. No platform exception text shown. Rechecked
+  late responses after lock and interruption while reading secure storage.
+- All 48 focused transport, session and device tests passed using test
+  clients. The clean staged make check passed with 101 Flutter tests,
+  web build, analyzer, 28 server tests, 167 subtests, static checks,
+  deployment checks and configured scanners. No migration, additional
+  service or permission change. Daybreak credits exhausted.
+- Next verify the pending hosted jobs, connect navigation to the
+  authenticated list and test all four states in both languages. No
+  live service or physical device tested. This reader has no offline
+  storage. T10 remains responsible for offline recording.
