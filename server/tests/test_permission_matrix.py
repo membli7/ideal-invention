@@ -9,6 +9,7 @@ from django.urls import URLPattern, URLResolver, get_resolver, include, path, re
 
 from accounts import android_web, web
 from accounts.sms import MemorySmsProvider
+from catalog.change_web import archive_product, edit_product
 from catalog.web import products
 from config.urls import health
 from shops.web import audit_history, memberships, shops
@@ -22,9 +23,9 @@ class Endpoint(NamedTuple):
 
     @property
     def url(self) -> str:
-        return "/" + self.route.replace("<uuid:device_id>", str(uuid4())).replace(
-            "<uuid:shop_id>", str(uuid4())
-        )
+        return "/" + self.route.replace("<uuid:product_id>", str(uuid4())).replace(
+            "<uuid:device_id>", str(uuid4())
+        ).replace("<uuid:shop_id>", str(uuid4()))
 
 
 # Public OTP routes must validate the empty request, never issue credentials.
@@ -36,6 +37,14 @@ MATRIX = (
     Endpoint("shops/<uuid:shop_id>/memberships", memberships, "GET, POST"),
     Endpoint("shops/<uuid:shop_id>/audit", audit_history, "GET"),
     Endpoint("shops/<uuid:shop_id>/products", products, "GET, POST"),
+    Endpoint(
+        "shops/<uuid:shop_id>/products/<uuid:product_id>/edit", edit_product, "POST"
+    ),
+    Endpoint(
+        "shops/<uuid:shop_id>/products/<uuid:product_id>/archive",
+        archive_product,
+        "POST",
+    ),
     Endpoint("auth/csrf", web.csrf_cookie, "GET", 204),
     Endpoint("auth/otp/request", web.otp_request, "POST", 400),
     Endpoint("auth/otp/verify", web.otp_verify, "POST", 400),

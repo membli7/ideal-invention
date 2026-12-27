@@ -222,3 +222,23 @@ is null at the end. Each item includes id, name_en, name_sw, unit,
 barcode (empty if absent) and sell_price_cents. Only owners receive
 reorder_thousandths and the integer version. Price and reorder level use the same exact digit strings as
 creation. No creation digest, cost or quantity on hand is returned.
+
+## T5 editing and archiving
+
+Use the same login, CSRF, origin and body rules as product creation.
+Only the selected shop's active owner may submit either POST request.
+
+- /shops/{shop_id}/products/{product_id}/edit replaces the label, unit,
+  barcode, price and reorder fields. Supply every creation field with a
+  fresh request_id, plus version as a string of canonical ASCII digits.
+- /shops/{shop_id}/products/{product_id}/archive takes only request_id
+  and version. It preserves the product and hides it from active searches.
+
+Pass the current owner search result version, starting at 1. Return 200
+with id and the new integer version, including on identical retries.
+Replays return their original result even after a subsequent change.
+Refresh the product list to see current state. A stale version, different
+payload for an existing request, new write to an archived product or
+duplicate barcode returns 409. A missing or foreign product returns 404.
+Other errors match product creation. A successful edit or archive adds
+one event with the product UUID in subject_id.

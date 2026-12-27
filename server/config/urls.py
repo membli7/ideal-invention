@@ -3,6 +3,7 @@ from django.urls import path
 from django.views.decorators.http import require_GET
 
 from accounts import android_web, web
+from catalog.change_web import archive_product, edit_product
 from catalog.web import products
 from shops.web import audit_history, memberships, shops
 
@@ -18,6 +19,8 @@ urlpatterns = [
     path("shops/<uuid:shop_id>/memberships", memberships),
     path("shops/<uuid:shop_id>/audit", audit_history),
     path("shops/<uuid:shop_id>/products", products),
+    path("shops/<uuid:shop_id>/products/<uuid:product_id>/edit", edit_product),
+    path("shops/<uuid:shop_id>/products/<uuid:product_id>/archive", archive_product),
     path("auth/csrf", web.csrf_cookie),
     path("auth/otp/request", web.otp_request),
     path("auth/otp/verify", web.otp_verify),

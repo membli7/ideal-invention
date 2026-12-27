@@ -1650,3 +1650,34 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   whitespace and secrets. No edit routes or product screens in this step.
   Next connect the edit and archive routes, cover both in the matrix,
   and verify pending hosted results. Daybreak credits remain exhausted.
+
+## 2026-12-27 · T5 product edit and archive API
+
+- Verified main 2e28475. Compared the tested staging tree def3070 with
+  the new index. Only the preceding progress entry differed. Rechecked
+  documentation and secrets with the full log.
+- Require explicit owner-only POST routes with the current version,
+  no extra fields and the same credentials and CSRF checks as creation.
+  The new tests reported six failures on missing routes. The matrix
+  then rejected both unlisted routes. Updated the UUID test helper and
+  registered both paths. The matrix passed four tests and 156 subtests.
+  Reviewed the routes, [request contract](api.md), diff and projections.
+- In a disposable copy, PostgreSQL 17.12 manage.py migrate from empty
+  and from the preceding schema and makemigrations --check --dry-run
+  passed. No schema change here. test accounts passed 59. All 66 restricted
+  tests passed, including browser replay of an Android edit, stale version,
+  archived retry, revoked access, missing CSRF, mixed credentials and
+  other-shop attempts. Tracing across pytest and runtime hit 42/42 new
+  view lines after fixing the temporary trace output path.
+- An additional isolated Uvicorn test with a temporary certificate,
+  synthetic users and the restricted database login passed 12 loopback
+  HTTPS checks across creation, replay, search, edit, archive and denial.
+  No production provider, SMS, installed product UI or device exercised.
+- Bandit flagged the empty default in a test helper (B107). Changed
+  the absent credential to None. Clean staged make check then passed
+  including 31 server tests, 249 subtests, 107 Flutter tests, web build,
+  analyzer, typing, lint, deployment checks and configured scanners.
+  Recheck docs, whitespace and secrets. No scanner exclusions.
+- Next verify both change workflows. Stay in T5 for the Flutter product
+  client, including exact fields, bounded responses and correct credential
+  handling. Photos, scanning, CSV preview and safe export remain open.
