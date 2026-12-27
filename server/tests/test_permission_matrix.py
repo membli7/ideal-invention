@@ -32,7 +32,7 @@ class Endpoint(NamedTuple):
 MATRIX = (
     Endpoint("health", health, "GET", 200),
     Endpoint("shops", shops, "GET, POST"),
-    Endpoint("shops/<uuid:shop_id>/memberships", memberships, "GET"),
+    Endpoint("shops/<uuid:shop_id>/memberships", memberships, "GET, POST"),
     Endpoint("shops/<uuid:shop_id>/audit", audit_history, "GET"),
     Endpoint("auth/csrf", web.csrf_cookie, "GET", 204),
     Endpoint("auth/otp/request", web.otp_request, "POST", 400),

@@ -139,8 +139,8 @@ the same credentials and cursor parameter rules as GET /shops. Missing
 credentials return 401. An unrelated or inactive membership returns 404.
 An active attendant receives 403 and the denial is recorded.
 
-The events array contains only id, membership_id, action, reason and
-occurred_at in UTC. Return the newest 50 first, ordered by timestamp and
+The events array contains id, membership_id, action, reason and
+occurred_at in UTC. Successful staff changes also include subject_id, the affected membership UUID. Return the newest 50 first, ordered by timestamp and
 then event UUID. The next cursor is null at the end. A cursor from another
 shop or account is invalid. Recheck access before decoding each cursor.
 Never include contact details, submitted payloads or credentials.
@@ -153,3 +153,20 @@ user_id, role and active. No contact details or login credentials are
 included. Results use UUID order with 50 entries per page. Pass next
 back as cursor until null. A cursor is valid only for the same owner and
 shop. The credential and denial responses match audit history.
+
+## T3 attendant access
+
+POST /shops/{shop_id}/memberships uses the same login, CSRF, origin
+and JSON size requirements as POST /shops. Supply only request_id,
+user_id and operation. Both IDs are canonical lowercase UUIDv4 strings.
+The user_id identifies a known account. Use grant to add or reactivate
+an attendant and revoke to deactivate one. No role selection or owner
+change is supported.
+
+Return 200 with the membership id, including for an identical retry.
+Replaying a successful operation returns its original ID even if the
+state has since changed. Read the current state from the membership
+list. Reusing a key with different data or sending a new request for
+the current state returns 409. Invalid fields return 400. Missing
+credentials return 401. Attendant and self-changes return 403. An
+invisible shop or unavailable target returns 404.

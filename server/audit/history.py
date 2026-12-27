@@ -35,6 +35,11 @@ def history(user: User, shop_id: UUID, cursor: str | None) -> dict[str, object]:
                 {
                     "id": str(row.pk),
                     "membership_id": str(row.membership_id),
+                    **(
+                        {"subject_id": str(row.subject_id)}
+                        if row.subject_id is not None
+                        else {}
+                    ),
                     "action": row.action,
                     "reason": row.reason,
                     "occurred_at": row.occurred_at.isoformat().replace("+00:00", "Z"),

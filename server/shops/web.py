@@ -12,6 +12,7 @@ from accounts.models import User
 from accounts.web import parse_auth_json
 from audit.history import history
 
+from .changes import change_staff
 from .creation import RequestConflict, create_shop
 from .listing import list_shops
 from .scope import ShopNotVisible
@@ -52,11 +53,13 @@ def audit_history(request: HttpRequest, shop_id: UUID) -> HttpResponse:
 
 
 @never_cache
-@require_GET
+@require_http_methods(["GET", "POST"])
 def memberships(request: HttpRequest, shop_id: UUID) -> HttpResponse:
     user = _principal(request)
     if user is None:
         return HttpResponse(status=401, headers={"WWW-Authenticate": "Bearer"})
+    if request.method == "POST":
+        return _staff_change(request, user, shop_id)
     return _list(request, lambda cursor: list_staff(user, shop_id, cursor))
 
 
@@ -93,3 +96,31 @@ def _create(request: HttpRequest, user: User) -> HttpResponse:
     except ValueError:
         return HttpResponse(status=400)
     return JsonResponse({"id": str(shop_id), "version": 1}, status=201)
+
+
+def _staff_change(request: HttpRequest, user: User, shop_id: UUID) -> HttpResponse:
+    data = parse_auth_json(request, {"user_id", "operation", "request_id"})
+    if isinstance(data, HttpResponse):
+        return data
+    if data["operation"] not in ("grant", "revoke"):
+        return HttpResponse(status=400)
+    try:
+        account_id = UUID(data["user_id"])
+        if account_id.version != 4 or str(account_id) != data["user_id"]:
+            return HttpResponse(status=400)
+        membership_id = change_staff(
+            user,
+            shop_id,
+            UUID(data["request_id"]),
+            account_id,
+            data["operation"] == "grant",
+        )
+    except ShopNotVisible:
+        return HttpResponse(status=404)
+    except PermissionError:
+        return HttpResponse(status=403)
+    except RequestConflict:
+        return HttpResponse(status=409)
+    except ValueError:
+        return HttpResponse(status=400)
+    return JsonResponse({"id": str(membership_id)})

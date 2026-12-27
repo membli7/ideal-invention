@@ -1305,3 +1305,24 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
 - Next verify hosted results, then add failing POST memberships tests and
   include the subject membership ID on successful staff history entries.
   No HTTP staff changes yet. Device revocation history remains pending.
+
+## 2026-12-27 · T3 POST memberships
+
+- Verified remote caab07b. Require current owner authority, CSRF, canonical
+  account IDs, explicit grant or revoke and immutable audit attribution.
+  Updated matrix tests failed seven method cases. New runtime tests failed
+  nine cases on 405 before the endpoint was connected.
+- Added the two approved operations and subject membership UUID only on
+  successful staff events. Reviewed field filtering, history projection,
+  response handling and the diff. The same bearer received 404 before
+  assignment, 403 as an attendant and 404 after revocation. Replaying an
+  old grant left access revoked. No owner changes or phone searches.
+- Disposable PostgreSQL 17.12 migrations and drift check passed.
+  manage.py test accounts passed 56 tests. All 37 runtime checks passed
+  on fresh and upgraded databases. The route matrix passed four tests
+  and 126 subtests. sh -n tools/check_services.sh and clean staged make
+  check passed with 28 server tests, 167 subtests, 85 Flutter tests, web
+  build, analyzer, typing, deployment and security checks. No schema change.
+- Next verify hosted jobs and test account-wide device revocation history
+  for logout, revocation and Android refresh replay. Keep this separate
+  from shop-visible events. T3 review and Daybreak evidence remain open.
