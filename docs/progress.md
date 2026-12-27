@@ -1504,3 +1504,33 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   and both jobs on the audit commit. Only after those pass, start T5
   with failing tests for product fields, invalid prices, role restrictions
   and duplicate barcodes within one shop versus separate shops.
+
+## 2026-12-27 · Gate 1 verified and T5 product schema
+
+- Remote main was ecda0d7, tree 98277fe. The earlier uncommitted draft
+  was absent. Rebuilt the tests and schema from the checked archive.
+  The [navigation](https://github.com/membli7/ideal-invention/actions/runs/52075905469)
+  and [audit](https://github.com/membli7/ideal-invention/actions/runs/52076474077)
+  workflows each passed both jobs. Audit CI confirmed 59 account tests,
+  39 restricted tests, web build, Redis, Celery and HTTPS, four Android
+  tests and both restart steps. [Gate 1](audits/02.md) passed with two
+  Low follow-ups for T10 and T18 and no open Critical or High in scope.
+- Require owner-only product creation, scoped reads, exact price and
+  reorder bounds, and barcode uniqueness per shop including archives.
+  See [catalog assumptions](decisions/catalog.md). pytest first failed
+  on missing MANAGE_PRODUCTS. Runtime tests failed on missing catalog,
+  then missing grants, row security and denied-action audit access.
+  Added forced policies and checked all seven protected tables. Reviewed
+  the diff, SQL and role checks. No update or delete grant.
+- On isolated PostgreSQL 17.12, manage.py migrate passed from empty and
+  from ecda0d7. makemigrations --check --dry-run found no drift. Both
+  paths passed 45 restricted tests. manage.py test accounts passed 59.
+  pytest -q tests/test_shop_permissions.py passed two and 19 subtests.
+- sh -n tools/check_services.sh and clean staged make check passed with
+  28 server tests, 168 subtests, 107 Flutter tests, web build, analyzer,
+  strict typing, Ruff, deployment checks, Bandit, Semgrep, Gitleaks, OSV
+  and pip-audit. Recheck docs, whitespace and secrets after logging.
+  Daybreak returned credits_exhausted. No real devices or providers used.
+- Next confirm hosted checks and test idempotent product creation under
+  retries and conflicts with validated input. T5 stays open for service,
+  API, editing, archival, search, photos, scanning, import and client UI.

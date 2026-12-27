@@ -14,6 +14,7 @@ class Action(Enum):
     EXPORT = auto()
     MANAGE_STAFF = auto()
     VIEW_AUDIT = auto()
+    MANAGE_PRODUCTS = auto()
 
 
 _SHARED = frozenset({Action.VIEW_SHOP, Action.RECORD_SALE, Action.RECEIVE_STOCK})
@@ -24,6 +25,7 @@ _OWNER = _SHARED.union(
         Action.EXPORT,
         Action.MANAGE_STAFF,
         Action.VIEW_AUDIT,
+        Action.MANAGE_PRODUCTS,
     }
 )
 
