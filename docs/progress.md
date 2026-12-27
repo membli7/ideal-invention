@@ -1681,3 +1681,26 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
 - Next verify both change workflows. Stay in T5 for the Flutter product
   client, including exact fields, bounded responses and correct credential
   handling. Photos, scanning, CSV preview and safe export remain open.
+
+## 2026-12-27 · T5 exact Flutter product page decoding
+
+- Confirmed main 3357479 and downloaded tree f35e773. Require exact
+  cents and thousandths, bounded pages and distinct owner and attendant
+  projections. flutter test --no-pub test/product_page_test.dart failed
+  on the missing parser. Retest with --coverage passed four tests with
+  53/53 lines hit. Reviewed malformed inputs, mixed permissions, extra
+  fields, duplicate IDs, cursor limits and the diff.
+- In a disposable test with 50 synthetic products, Django generated
+  179728-byte owner and 176878-byte attendant pages using long Unicode
+  labels. dart probe.dart and dart compile js with Node both decoded
+  the real response bodies and preserved 9007199254740991 cents and
+  owner reorder thousandths. The 256 KiB cap includes both full pages.
+  No browser UI, camera or physical phone test.
+- Clean staged make check passed with 111 Flutter tests, web build,
+  analyzer, 31 server tests and 249 subtests, lint, type, deployment
+  and security checks. Isolated PostgreSQL 17.12 migrate, drift check,
+  59 account tests and 66 restricted tests passed. No schema changes.
+  Recheck docs, whitespace and Gitleaks. Daybreak credits exhausted.
+- Next verify outstanding hosted jobs and connect the product reader
+  to authenticated browser and Android sessions. Test bounded replies,
+  redirection, locked access and responses arriving after logout.
