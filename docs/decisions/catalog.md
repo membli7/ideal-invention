@@ -39,3 +39,20 @@ or an occupied barcode. Never include another record in the error.
 An insert trigger runs with the caller's privileges and records one
 creation event with the owner's membership and the new product ID.
 The transaction rolls both back together. No backfill of past events.
+
+## Editing and archiving
+
+Each product starts at version 1. Owners supply the current version and
+a fresh request UUID when replacing product fields or archiving. The two
+operations share a retry history per owner membership. Return the original
+result version for an identical retry, even after a later change. Reject
+different input for an existing key, a stale version or a new change to
+an archived product. There is no restore or delete operation.
+
+The runtime role can submit immutable requests only as the active owner
+of the selected shop. The trigger compares the version again inside the
+update and restricts the target to that shop. Archival preserves every
+product field including barcode. The trigger writes one audit event with
+the product ID. Roll back the request, product and event together on error.
+Before T6, review unit changes against existing stock and preserve the
+units and prices on historical movements and sales.

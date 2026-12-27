@@ -5,20 +5,13 @@ from decimal import Decimal
 
 from django.db import models
 
-from shops.models import Shop
+from shops.models import Membership, Shop
 
 MAX_CENTS = 9_007_199_254_740_991
 MAX_QUANTITY = Decimal("9007199254740.991")
 
 
-class Product(models.Model):
-    shop_id: uuid.UUID
-    id: models.UUIDField[uuid.UUID, uuid.UUID] = models.UUIDField(
-        primary_key=True, editable=False
-    )
-    shop: models.ForeignKey[Shop, Shop] = models.ForeignKey(
-        Shop, on_delete=models.PROTECT
-    )
+class ProductFields(models.Model):
     name_en: models.CharField[str, str] = models.CharField(max_length=120)
     name_sw: models.CharField[str, str] = models.CharField(max_length=120)
     unit: models.CharField[str, str] = models.CharField(max_length=32)
@@ -28,6 +21,22 @@ class Product(models.Model):
     sell_price_cents: models.BigIntegerField[int, int] = models.BigIntegerField()
     reorder_level: models.DecimalField[Decimal, Decimal] = models.DecimalField(
         max_digits=16, decimal_places=3
+    )
+
+    class Meta:
+        abstract = True
+
+
+class Product(ProductFields):
+    shop_id: uuid.UUID
+    id: models.UUIDField[uuid.UUID, uuid.UUID] = models.UUIDField(
+        primary_key=True, editable=False
+    )
+    shop: models.ForeignKey[Shop, Shop] = models.ForeignKey(
+        Shop, on_delete=models.PROTECT
+    )
+    version: models.PositiveBigIntegerField[int, int] = models.PositiveBigIntegerField(
+        default=1
     )
     creation_digest: models.CharField[str | None, str | None] = models.CharField(
         max_length=64, null=True, editable=False
@@ -57,5 +66,37 @@ class Product(models.Model):
             models.CheckConstraint(
                 condition=models.Q(reorder_level__range=(Decimal(0), MAX_QUANTITY)),
                 name="catalog_reorder_bounds",
+            ),
+        )
+
+
+class ProductChange(ProductFields):
+    """One immutable request per actor, with the values at the time of the change."""
+
+    id: models.UUIDField[uuid.UUID, uuid.UUID] = models.UUIDField(
+        primary_key=True, default=uuid.uuid4, editable=False
+    )
+    shop_id: uuid.UUID
+    shop: models.ForeignKey[Shop, Shop] = models.ForeignKey(
+        Shop, on_delete=models.PROTECT
+    )
+    actor: models.ForeignKey[Membership, Membership] = models.ForeignKey(
+        Membership, on_delete=models.PROTECT
+    )
+    request_id: models.UUIDField[uuid.UUID, uuid.UUID] = models.UUIDField()
+    product_id: models.UUIDField[uuid.UUID, uuid.UUID] = models.UUIDField()
+    base_version: models.PositiveBigIntegerField[int, int] = (
+        models.PositiveBigIntegerField()
+    )
+    archive: models.BooleanField[bool, bool] = models.BooleanField()
+
+    class Meta:
+        constraints = (
+            models.UniqueConstraint(
+                fields=("actor", "request_id"), name="catalog_change_once"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(base_version__range=(1, 9007199254740990)),
+                name="catalog_change_version",
             ),
         )

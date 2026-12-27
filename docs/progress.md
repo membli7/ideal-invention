@@ -1617,3 +1617,36 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   stale writes, replay and audit rollback. A disposable test already
   failed on the missing change service and table. Direct product updates
   and deletion remain forbidden.
+
+## 2026-12-27 · T5 versioned product changes
+
+- Matched d8ee65d to the downloaded tree bc9e328. Both [creation API jobs](https://github.com/membli7/ideal-invention/actions/runs/52143809391)
+  passed. The [search foundation job](https://github.com/membli7/ideal-invention/actions/runs/52144177162)
+  passed including 57 PostgreSQL 19 tests as shop_app. The Android job also passed.
+  On [bfc8bea](https://github.com/membli7/ideal-invention/actions/runs/52143377678)
+  the emulator connection dropped while loading a restart test. Retried
+  only the failed Android job on the same SHA. It passed unchanged.
+- Require an owner, current version, immutable request and one event for
+  each edit or archive. Tests first failed on missing service and table,
+  then missing grants and forced row security. A direct insert could set
+  version 5. Enforce initial version 1. A search test failed until the
+  owner could see the version. Attendant output is unchanged.
+- Reviewed the diff, [change policy](decisions/catalog.md), trigger scope
+  and PostgreSQL [function](https://www.postgresql.org/docs/current/sql-createfunction.html)
+  and [row policy](https://www.postgresql.org/docs/current/sql-createpolicy.html)
+  documentation. Checked the fixed function path, denied direct execution,
+  product UPDATE and history UPDATE, DELETE, TRUNCATE and TRIGGER privileges.
+  Eight tables passed the forced row security inventory.
+- PostgreSQL 17.12 manage.py migrate passed from empty and after d8ee65d.
+  No drift. test accounts passed 59. Both paths passed all 64 restricted
+  tests including competing writes, foreign targets, forged actors, barcode
+  rollback and replay after archive. A separate upgrade kept a synthetic
+  product and its creation event. Replaying creation after an edit kept
+  the new values. In 12 disposable two-owner races on the same version,
+  each had exactly one successful edit and one event. Temporary trace hit 80/82 change service lines.
+- sh -n tools/check_services.sh and clean staged make check passed with
+  31 server tests, 229 subtests, 107 Flutter tests, web build, analysis,
+  strict types, lint, deployment and security checks. Recheck docs,
+  whitespace and secrets. No edit routes or product screens in this step.
+  Next connect the edit and archive routes, cover both in the matrix,
+  and verify pending hosted results. Daybreak credits remain exhausted.

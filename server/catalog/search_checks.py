@@ -66,7 +66,13 @@ class ProductSearchTests(SimpleTestCase):
         self.assertEqual(
             reply.json(),
             {
-                "products": [{**expected, "reorder_thousandths": "9007199254740991"}],
+                "products": [
+                    {
+                        **expected,
+                        "reorder_thousandths": "9007199254740991",
+                        "version": 1,
+                    }
+                ],
                 "next": None,
             },
         )

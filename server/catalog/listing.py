@@ -17,8 +17,8 @@ from .models import Product
 PAGE_SIZE = 50
 
 
-def _summary(row: Product, *, owner: bool) -> dict[str, str]:
-    data = {
+def _summary(row: Product, *, owner: bool) -> dict[str, object]:
+    data: dict[str, object] = {
         "id": str(row.pk),
         "name_en": row.name_en,
         "name_sw": row.name_sw,
@@ -27,6 +27,7 @@ def _summary(row: Product, *, owner: bool) -> dict[str, str]:
         "sell_price_cents": str(row.sell_price_cents),
     }
     if owner:
+        data["version"] = row.version
         numerator, denominator = row.reorder_level.as_integer_ratio()
         data["reorder_thousandths"] = str(numerator * 1000 // denominator)
     return data

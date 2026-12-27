@@ -43,7 +43,7 @@ def _label(value: object, limit: int) -> str:
     return value
 
 
-def _digits(value: object) -> int:
+def parse_digits(value: object) -> int:
     if not isinstance(value, str) or not re.fullmatch(r"0|[1-9][0-9]{0,15}", value):
         raise ValueError
     return int(value)
@@ -61,8 +61,8 @@ def parse_product(data: Mapping[str, object]) -> ProductInput:
     barcode = data["barcode"]
     if not isinstance(barcode, str) or not re.fullmatch(r"[!-~]{0,128}", barcode):
         raise ValueError
-    price = _digits(data["sell_price_cents"])
-    thousandths = _digits(data["reorder_thousandths"])
+    price = parse_digits(data["sell_price_cents"])
+    thousandths = parse_digits(data["reorder_thousandths"])
     level = Decimal(f"{thousandths}e-3")
     if not 1 <= price <= MAX_CENTS or level > MAX_QUANTITY:
         raise ValueError

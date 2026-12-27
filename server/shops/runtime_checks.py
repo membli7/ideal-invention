@@ -36,6 +36,7 @@ class RuntimeTests(TestCase):
             {
                 "shops_shop",
                 "catalog_product",
+                "catalog_productchange",
                 "shops_membership",
                 "shops_shopcreation",
                 "shops_staffchange",

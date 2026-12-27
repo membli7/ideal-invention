@@ -220,5 +220,5 @@ at most once, with no body or other parameters.
 Each page contains products in UUID order, up to 50, and next, which
 is null at the end. Each item includes id, name_en, name_sw, unit,
 barcode (empty if absent) and sell_price_cents. Only owners receive
-reorder_thousandths. Both numbers use the same exact digit strings as
+reorder_thousandths and the integer version. Price and reorder level use the same exact digit strings as
 creation. No creation digest, cost or quantity on hand is returned.
