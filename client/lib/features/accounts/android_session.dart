@@ -2,6 +2,7 @@ import 'dart:async';
 
 import '../catalog/product_page.dart';
 import '../catalog/product_query.dart';
+import '../catalog/product_write.dart';
 import '../shell/shop_page.dart';
 import 'android_auth_api.dart';
 import 'android_vault.dart';
@@ -124,23 +125,29 @@ final class AndroidSession implements LocalLock, PhoneLogin {
   }
 
   Future<ShopPage> shops(String? cursor) =>
-      _read((tokens) => _api.shops(tokens, cursor));
+      _withSession((tokens, _) => _api.shops(tokens, cursor));
 
   Future<ProductPage> products(ProductQuery query) =>
-      _read((tokens) => _api.products(tokens, query));
+      _withSession((tokens, _) => _api.products(tokens, query));
 
-  Future<T> _read<T>(Future<T> Function(AndroidTokens) load) =>
-      _exclusive(() async {
-        if (!isOpen) throw const AuthFailure();
-        final generation = _generation;
-        final current = await _vault.read();
-        if (current == null || !isOpen || generation != _generation) {
-          throw const AuthFailure();
-        }
-        final page = await load(current);
-        if (!isOpen || generation != _generation) throw const AuthFailure();
-        return page;
-      });
+  Future<void> writeProduct(ProductWrite write) => _withSession(
+    (tokens, active) => _api.writeProduct(tokens, write, active: active),
+  );
+
+  Future<T> _withSession<T>(
+    Future<T> Function(AndroidTokens, bool Function()) load,
+  ) => _exclusive(() async {
+    if (!isOpen) throw const AuthFailure();
+    final generation = _generation;
+    bool active() => isOpen && generation == _generation;
+    final current = await _vault.read();
+    if (current == null || !active()) {
+      throw const AuthFailure();
+    }
+    final result = await load(current, active);
+    if (!active()) throw const AuthFailure();
+    return result;
+  });
 
   Future<void> refresh() => _exclusive(() async {
     if (!isOpen) throw const AuthFailure();

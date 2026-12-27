@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 
 import '../catalog/product_page.dart';
 import '../catalog/product_query.dart';
+import '../catalog/product_write.dart';
 import '../shell/shop_page.dart';
 import 'browser_cookie_stub.dart'
     if (dart.library.js_interop) 'browser_cookie_web.dart';
@@ -51,6 +52,17 @@ final class BrowserAuthApi implements PhoneLogin {
     _client.close();
   }
 
+  Future<void> writeProduct(ProductWrite write) => _exclusive(() async {
+    await _send('/auth/csrf', 204);
+    final bytes = await _send(
+      write.path,
+      write.status,
+      data: write.data,
+      jsonLimit: 1024,
+    );
+    write.confirm(bytes);
+  });
+
   Future<ProductPage> products(ProductQuery query) => _exclusive(() async {
     final page = await query.read(_client, _origin);
     if (_closed) throw const AuthFailure();
@@ -75,7 +87,7 @@ final class BrowserAuthApi implements PhoneLogin {
   /// An empty result is reserved for an explicit signed-out response.
   Future<List<SessionDevice>> devices() => _exclusive(() async {
     try {
-      final bytes = await _send('/auth/devices', 200, readList: true);
+      final bytes = await _send('/auth/devices', 200, jsonLimit: 65536);
       return SessionDevice.decode(bytes);
     } on AuthFailure catch (e) {
       if (e.status == 401) return const <SessionDevice>[];
@@ -132,7 +144,7 @@ final class BrowserAuthApi implements PhoneLogin {
     String path,
     int status, {
     Map<String, String>? data,
-    bool readList = false,
+    int jsonLimit = 0,
   }) async {
     if (_closed) throw const AuthFailure();
     final abort = Completer<void>();
@@ -149,14 +161,13 @@ final class BrowserAuthApi implements PhoneLogin {
     Future<List<int>> receive() async {
       final result = await _client.send(req);
       if (result.statusCode != status) throw AuthFailure(result.statusCode);
-      if (readList &&
+      if (jsonLimit > 0 &&
           result.headers['content-type']?.split(';').first.trim() !=
               'application/json')
         throw const AuthFailure();
       final bytes = <int>[];
-      final limit = readList ? 65536 : 0;
       await for (final chunk in result.stream) {
-        if (bytes.length + chunk.length > limit) throw const AuthFailure();
+        if (bytes.length + chunk.length > jsonLimit) throw const AuthFailure();
         bytes.addAll(chunk);
       }
       if (_closed) throw const AuthFailure();

@@ -11,6 +11,8 @@ import 'package:ideal_invention/features/accounts/android_vault.dart';
 import 'package:ideal_invention/features/accounts/pin_lock.dart';
 import 'package:ideal_invention/features/catalog/product_query.dart';
 
+import 'package:ideal_invention/features/catalog/product_write.dart';
+
 import 'support/restart.dart';
 import 'support/session_round_trip.dart';
 
@@ -25,7 +27,7 @@ void main() {
   final pin = '3' * 6;
   late AndroidSession session;
   late Future<http.Response> Function(http.Request) reply;
-  void Function()? readingPair;
+  void Function()? readingPair, bootstrap;
   bool rejectWrite = false;
   http.Response pair(String access, String refresh) => http.Response(
     jsonEncode({'access': access * 43, 'refresh': refresh * 43}),
@@ -41,6 +43,7 @@ void main() {
             r.url.path ==
                 '/shops/12345678-1234-4234-8234-123456789abc/products')
           return reply(r);
+        if (r.method == 'GET') bootstrap?.call();
         if (r.method == 'GET')
           return http.Response(
             '',
@@ -55,6 +58,7 @@ void main() {
 
   setUp(() {
     readingPair = null;
+    bootstrap = null;
     store.clear();
     posts.clear();
     rejectWrite = false;
@@ -101,6 +105,33 @@ void main() {
     expect(await session.enroll(pin), PinResult.open);
     expect(session.isOpen, isTrue);
   }
+
+  test(
+    'PIN lock at CSRF bootstrap cancels product write before POST',
+    () async {
+      final write = ProductWrite.save(
+        '12345678-1234-4234-8234-123456789abc',
+        nameEn: 'Milk',
+        nameSw: 'Maziwa',
+        unit: 'L',
+        barcode: '',
+        price: '1',
+        reorder: '0',
+      );
+      await expectLater(
+        session.writeProduct(write),
+        throwsA(isA<AuthFailure>()),
+      );
+      await login();
+      final before = posts.length;
+      bootstrap = session.lock;
+      await expectLater(
+        session.writeProduct(write),
+        throwsA(isA<AuthFailure>()),
+      );
+      expect(posts, hasLength(before));
+    },
+  );
 
   test(
     'shop reads require an open PIN and discard replies after locking',

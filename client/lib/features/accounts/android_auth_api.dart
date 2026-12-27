@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 
 import '../catalog/product_page.dart';
 import '../catalog/product_query.dart';
+import '../catalog/product_write.dart';
 import '../shell/shop_page.dart';
 import 'android_vault.dart';
 import 'login_challenge.dart';
@@ -33,6 +34,31 @@ final class AndroidAuthApi {
   void close() {
     _ended = true;
     _client.close();
+  }
+
+  Future<void> writeProduct(
+    AndroidTokens current,
+    ProductWrite write, {
+    required bool Function() active,
+  }) async {
+    if (_ended || !active()) throw const AuthFailure();
+    final reply = await _post(
+      write.path,
+      write.data,
+      write.status,
+      bearer: current.access,
+      active: () => !_ended && active(),
+    );
+    if (_ended ||
+        !active() ||
+        reply.headers['content-type']?.split(';').first.trim() !=
+            'application/json')
+      throw const AuthFailure();
+    try {
+      write.confirm(reply.bodyBytes);
+    } on FormatException {
+      throw const AuthFailure();
+    }
   }
 
   Future<ProductPage> products(
@@ -113,6 +139,7 @@ final class AndroidAuthApi {
     Map<String, String> data,
     int expected, {
     String? bearer,
+    bool Function()? active,
   }) async {
     try {
       final bootstrap = await _send('GET', '/auth/csrf', 204);
@@ -126,6 +153,7 @@ final class AndroidAuthApi {
           !RegExp(r'^[a-zA-Z0-9]{32}$').hasMatch(cookie.value)) {
         throw const AuthFailure();
       }
+      if (active != null && !active()) throw const AuthFailure();
       return await _send(
         'POST',
         path,

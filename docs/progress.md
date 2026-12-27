@@ -1762,3 +1762,23 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   Daybreak credits exhausted.
 - Next verify client product writes with exact decimal inputs, immutable
   request IDs, CSRF, PIN interruption and strict reply matching.
+
+## 2026-12-28 · T5 authenticated product writes
+
+- Verified main 79c63e3. Both jobs passed on 52179698762. Check passed
+  on 52180083282 with Android pending. Run 52180373342 pending.
+- Require exact cents and thousandths, a stable UUID per request and
+  confirmation of the matching product and version. flutter test --no-pub
+  on product_write_test.dart and android_session_test.dart failed before
+  implementation. Retested with --coverage together with android_auth_api_test.dart
+  and browser_auth_api_test.dart. All 46 passed, including 49/49 lines in
+  product_write.dart. flutter analyze passed.
+- Reviewed diff for CSRF, cookie and bearer separation, untrusted responses,
+  conflicts, lock during CSRF bootstrap and reuse of the immutable request.
+  No automatic write retries. The existing UUID package supplies IDs.
+  Clean staged make check passed 138 Flutter tests and the web build,
+  31 server tests with 249 subtests, typing, lint, deployment and scans.
+  Recheck docs, whitespace and secrets. No schema change or live writes.
+- Next connect add, edit and archive forms to authenticated sessions.
+  Confirm before archive, preserve uncertain submissions for explicit retry
+  and reload after conflicts. Durable offline delivery belongs to T10.
