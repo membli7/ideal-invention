@@ -10,6 +10,7 @@ from django.urls import URLPattern, URLResolver, get_resolver, include, path, re
 from accounts import android_web, web
 from accounts.sms import MemorySmsProvider
 from catalog.change_web import archive_product, edit_product
+from catalog.preview_web import preview_products
 from catalog.web import products
 from config.urls import health
 from shops.web import audit_history, memberships, shops
@@ -36,6 +37,7 @@ MATRIX = (
     Endpoint("shops", shops, "GET, POST"),
     Endpoint("shops/<uuid:shop_id>/memberships", memberships, "GET, POST"),
     Endpoint("shops/<uuid:shop_id>/audit", audit_history, "GET"),
+    Endpoint("shops/<uuid:shop_id>/products/import/preview", preview_products, "POST"),
     Endpoint("shops/<uuid:shop_id>/products", products, "GET, POST"),
     Endpoint(
         "shops/<uuid:shop_id>/products/<uuid:product_id>/edit", edit_product, "POST"

@@ -146,3 +146,16 @@ def allow_android_refresh(ip: str) -> bool:
         return False
     _record(row, row.checks)
     return True
+
+
+CATALOG_UPLOADS = 20
+
+
+@transaction.atomic
+def allow_catalog_upload(user_id: UUID) -> bool:
+    """Use one separate rolling account budget across shops and devices."""
+    row = _budget(_key("catalog_upload", str(user_id)))
+    if len(row.checks) >= CATALOG_UPLOADS:
+        return False
+    _record(row, row.checks)
+    return True

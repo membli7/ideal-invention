@@ -249,3 +249,25 @@ payload for an existing request, new write to an archived product or
 duplicate barcode returns 409. A missing or foreign product returns 404.
 Other errors match product creation. A successful edit or archive adds
 one event with the product UUID in subject_id.
+
+## T5 CSV preview
+
+POST /shops/{shop_id}/products/import/preview accepts the owner's
+session or Android bearer with the same CSRF and origin checks as
+product creation. Send raw text/csv with optional charset=UTF-8, no
+query or multipart wrapper. Follow the [catalog decision](decisions/catalog.md)
+for the header, format, 128 KiB cap and 200-row limit. Count authenticated
+attempts against one rolling 20-per-15-minute budget per account, shared
+across shops and devices and separate from login attempts.
+
+Return 200 with rows in file order. Each has a one-based line and either
+fields (the six canonical product strings without request_id) or one
+error code. Codes are columns, invalid_product, sell_price_kes,
+reorder_level, duplicate_barcode within this file and barcode_taken for
+an existing active or archived product in the selected shop. The preview
+is advisory. It creates no catalog records and reserves no barcodes.
+
+Return 400 for invalid file structure or query parameters, 413 for size
+or row limits, 415 for unsupported media and 429 for throttling. Missing
+or ambiguous credentials return 401 after CSRF checks. Attendants receive
+403 and other shops 404 for a valid request.

@@ -1825,3 +1825,23 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   No spreadsheet application test. Daybreak credits exhausted.
 - Next add owner-only, rate-limited CSV preview with a matrix entry,
   shop-scoped barcode checks including archives and zero catalog writes.
+
+## 2026-12-28 · T5 owner CSV preview endpoint
+
+- Verified main 77d913e. Both jobs passed on 52180671904. Check passed
+  for 52181034910 with Android pending. Run 52181315036 pending.
+- Require authenticated owner scope, CSRF, throttling and no catalog
+  writes. Isolated runtime tests first had an annotation error, then
+  failed on missing route and quota. python -m pytest -q
+  tests/test_permission_matrix.py failed on the missing view. Corrected
+  import order, optional media parameters and isolated the test clock
+  past the login budget consumed by earlier tests. Retest passed 4 tests
+  and 166 subtests. Reviewed the diff for valid file type, byte and row
+  limits, denial, account-wide throttling and archived barcode checks.
+- PostgreSQL 17.12 migration and drift checks passed with 59 account and
+  70 restricted tests. Clean staged make check passed 36 server tests
+  and 283 subtests, 147 Flutter tests, web build, lint, typing, deployment
+  and scanners. Recheck docs, whitespace and secrets. No external uploads.
+- Next add atomic owner confirmation with per-row UUIDs. Test conflicts
+  on a later product, rollback including events and replay without duplicates.
+  Client file selection and preview, product photos and scanning still open.
