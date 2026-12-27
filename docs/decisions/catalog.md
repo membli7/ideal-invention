@@ -20,3 +20,22 @@ T5 working assumptions for Kenya and both Flutter targets.
 - Client-generated UUIDs identify products. Repeated creation must never
   overwrite a product or expose a conflicting record from another shop.
   Adding a product does not create a stock balance or establish its cost.
+
+## Creating a product
+
+Use a lowercase UUIDv4 request ID as the product ID. Require all seven
+fields as strings. Alongside the ID, both names, unit and barcode, send
+sell_price_cents and reorder_thousandths in canonical ASCII digits.
+An empty barcode represents no code. Reject controls, padded labels,
+extra fields, exponents, fractions and leading zeros in numeric fields.
+
+Authorize every attempt against the current membership. Compare the
+SHA-256 digest of the versioned, sorted creation payload, shop and actor
+to recognize a retry. The digest stays separate from editable values.
+An old row with no recorded digest cannot be claimed by resubmission.
+Return a generic conflict for changed content, a foreign ID collision
+or an occupied barcode. Never include another record in the error.
+
+An insert trigger runs with the caller's privileges and records one
+creation event with the owner's membership and the new product ID.
+The transaction rolls both back together. No backfill of past events.

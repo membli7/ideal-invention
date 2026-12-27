@@ -1534,3 +1534,32 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
 - Next confirm hosted checks and test idempotent product creation under
   retries and conflicts with validated input. T5 stays open for service,
   API, editing, archival, search, photos, scanning, import and client UI.
+
+## 2026-12-27 · T5 product creation service
+
+- Verified main 39617d6 against the downloaded tree c7acda1. Require
+  exact integer input, one product and one event on concurrent retries,
+  and rejection of conflicting requests without revealing another shop.
+  See [product creation](decisions/catalog.md).
+- pytest -q tests/test_product_input.py and runtime checks first failed
+  on missing modules. The first inserts then lacked audit history. An
+  insert trigger with caller privileges now records the actor and product
+  ID in the same transaction. A low decimal precision test reproduced
+  rounding to 123500 instead of 123456.789. Construct the decimal directly
+  from the digits and exponent. All three input tests and 51 subtests passed.
+- Isolated PostgreSQL 17.12 manage.py migrate passed from empty and over
+  39617d6. No drift from makemigrations --check --dry-run. manage.py test
+  accounts passed 59. Both migration paths passed all 50 restricted
+  tests, including rollback and refusal of direct history insertion.
+  A separate upgrade preserved a synthetic product without inventing
+  history or accepting an unbound retry. Local pytest and runtime line
+  tracing hit 44/45 creation, 54/54 input and 28/28 permission lines.
+- Reviewed migrations, grants, digest binding and the diff. sh -n
+  tools/check_services.sh and clean staged make check passed including
+  31 server tests, 219 subtests, 107 Flutter tests, analyzer, web build,
+  lint, typing, deployment checks and all configured scanners. Recheck
+  docs, whitespace and secrets. Daybreak credits still unavailable.
+- [Schema CI](https://github.com/membli7/ideal-invention/actions/runs/52142769619) passed its foundation job including 45 PostgreSQL 19
+  checks. Android still pending. No product endpoint or client yet. A disposable test of POST products
+  failed on 404. Next verify hosted checks, add the route with matrix
+  coverage and retest browser and Android retries, origin and role denial.

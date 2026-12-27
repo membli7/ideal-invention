@@ -29,6 +29,9 @@ class Product(models.Model):
     reorder_level: models.DecimalField[Decimal, Decimal] = models.DecimalField(
         max_digits=16, decimal_places=3
     )
+    creation_digest: models.CharField[str | None, str | None] = models.CharField(
+        max_length=64, null=True, editable=False
+    )
     is_archived: models.BooleanField[bool, bool] = models.BooleanField(default=False)
 
     class Meta:
