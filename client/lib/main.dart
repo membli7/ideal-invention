@@ -87,7 +87,8 @@ class _ShopAppState extends State<ShopApp> {
               : AndroidLogin(
                   origin: widget.androidOrigin,
                   clientFactory: widget.clientFactory,
-                  home: (load) => ShopHome(load: load),
+                  home: (load, products) =>
+                      ShopHome(load: load, products: products),
                 )
         : const ShopTitle(),
   );
@@ -121,7 +122,8 @@ class _AndroidEntryState extends State<_AndroidEntry> {
 }
 
 class ShopHome extends StatefulWidget {
-  const ShopHome({super.key, this.load});
+  const ShopHome({super.key, this.load, this.products});
+  final ProductLoader? products;
   final ShopLoader? load;
 
   @override
@@ -133,10 +135,12 @@ class _ShopHomeState extends State<ShopHome> {
   @override
   Widget build(BuildContext context) {
     final load = widget.load;
-    if (load == null) return const ShopTitle();
+    final products = widget.products;
+    if (load == null || products == null) return const ShopTitle();
     if (_showShops) {
       return ShopDirectory(
         load: load,
+        products: products,
         onBack: () => setState(() => _showShops = false),
       );
     }

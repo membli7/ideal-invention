@@ -9,6 +9,8 @@ import 'package:ideal_invention/features/accounts/browser_auth_api.dart';
 import 'package:ideal_invention/main.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'support/products.dart';
+
 void main() {
   const current = {
     'id': '12345678-1234-4123-9123-123456789abc',
@@ -58,7 +60,8 @@ void main() {
     Uri.parse('https://shop.example.test'),
     MockClient((r) async {
       final path = r.url.path;
-      if (path == '/shops') return shops(r);
+      if (path == '/shops' || path == '/shops/${current["id"]}/products')
+        return shops(r);
       if (path == '/auth/csrf') return http.Response('', 204);
       if (path == '/auth/devices') {
         reads++;
@@ -121,6 +124,138 @@ void main() {
     await t.tap(find.byType(FilledButton));
     await t.pumpAndSettle();
   }
+
+  for (final sw in [false, true]) {
+    testWidgets('open shop, search by name and exact barcode, go back sw=$sw', (
+      t,
+    ) async {
+      signedIn = true;
+      final seen = <Map<String, String>>[];
+      shops = (r) async {
+        if (r.url.path == '/shops') return page('Demo');
+        seen.add(r.url.queryParameters);
+        return productList(empty: seen.length == 3);
+      };
+      await start(t, sw);
+      await tap(t, sw ? 'Maduka' : 'Shops');
+      await tap(t, 'Demo');
+      expect(find.text(sw ? 'Maziwa' : 'Milk'), findsOneWidget);
+      expect(find.text('KES 45.90'), findsOneWidget);
+      expect(find.textContaining('00123'), findsOneWidget);
+      await t.enterText(find.byType(TextField), '  Maziwa  ');
+      await t.testTextInput.receiveAction(TextInputAction.search);
+      await t.pumpAndSettle();
+      await tap(t, sw ? 'Msimbo pau' : 'Barcode');
+      await t.enterText(find.byType(TextField), '00123');
+      await t.tap(find.byIcon(Icons.search));
+      await t.pumpAndSettle();
+      expect(seen, [
+        {},
+        {'q': 'Maziwa'},
+        {'barcode': '00123'},
+      ]);
+      expect(
+        find.text(sw ? 'Hakuna bidhaa zilizopatikana.' : 'No products found.'),
+        findsOneWidget,
+      );
+      await t.tap(find.byIcon(Icons.arrow_back));
+      await t.pumpAndSettle();
+      expect(find.text('Demo'), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
+      expect(posted, isEmpty);
+      expect(t.takeException(), isNull);
+    });
+  }
+  testWidgets('reuse applied query on next page and retry, hide on resume', (
+    t,
+  ) async {
+    signedIn = true;
+    final pendingPage = Completer<http.Response>();
+    shops = (r) async => r.url.path == '/shops' ? page('Demo') : productList();
+    await start(t);
+    await tap(t, 'Shops');
+    await tap(t, 'Demo');
+    shops = (r) async => productList(next: 'cur');
+    await t.enterText(find.byType(TextField), 'Milk');
+    await t.tap(find.byIcon(Icons.search));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField), 'dirty');
+    final seen = <Map<String, String>>[];
+    shops = (r) {
+      seen.add(r.url.queryParameters);
+      return pendingPage.future;
+    };
+    await t.tap(find.text('Next page'));
+    await t.pump();
+    expect(find.text('Loading products…'), findsOneWidget);
+    expect(find.text('Milk'), findsNothing);
+    pendingPage.completeError(http.ClientException('private'));
+    await t.pumpAndSettle();
+    expect(find.text('No connection.'), findsOneWidget);
+    shops = (r) async {
+      seen.add(r.url.queryParameters);
+      return productList();
+    };
+    await tap(t, 'Try again');
+    expect(seen, List.filled(2, {'q': 'Milk', 'cursor': 'cur'}));
+    expect(find.text('KES 45.90'), findsOneWidget);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await t.pump();
+    expect(find.text('KES 45.90'), findsNothing);
+    signedIn = false;
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await t.pumpAndSettle();
+    expect(find.text('Send code'), findsOneWidget);
+  });
+
+  for (final status in [401, 403, 404]) {
+    testWidgets('denied products drop old shop names after $status', (t) async {
+      signedIn = true;
+      shops = (r) async =>
+          r.url.path == '/shops' ? page('Demo') : productList();
+      await start(t);
+      await tap(t, 'Shops');
+      await tap(t, 'Demo');
+      expect(find.text('Milk'), findsOneWidget);
+      shops = (r) async => http.Response('private', status);
+      signedIn = status != 401;
+      await tap(t, 'Refresh products');
+      expect(find.text('Milk'), findsNothing);
+      expect(find.text('Demo'), findsNothing);
+      expect(find.textContaining('private'), findsNothing);
+      expect(find.byType(TextField), findsNothing);
+      await t.tap(find.byIcon(Icons.arrow_back));
+      await t.pumpAndSettle();
+      expect(find.text('Demo'), findsNothing);
+      expect(
+        find.text(status == 401 ? 'Send code' : 'This browser'),
+        findsOneWidget,
+      );
+    });
+  }
+
+  testWidgets('double tap during search cannot replace the real response', (
+    t,
+  ) async {
+    signedIn = true;
+    shops = (r) async =>
+        r.url.path == '/shops' ? page('Demo') : productList(empty: true);
+    await start(t);
+    await tap(t, 'Shops');
+    await tap(t, 'Demo');
+    expect(find.text('No products yet.'), findsOneWidget);
+    final result = Completer<http.Response>();
+    shops = (_) => result.future;
+    await t.tap(find.byIcon(Icons.search));
+    await t.tap(find.byIcon(Icons.search));
+    await t.pump();
+    expect(find.text('Loading products…'), findsOneWidget);
+    result.complete(productList());
+    await t.pumpAndSettle();
+    expect(find.text('Milk'), findsOneWidget);
+    await tap(t, 'Kiswahili');
+    expect(find.text('Maziwa'), findsOneWidget);
+  });
 
   testWidgets('changing language keeps a pending code and sends nothing', (
     t,

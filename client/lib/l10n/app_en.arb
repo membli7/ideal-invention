@@ -61,5 +61,14 @@
   "endShops": "No more shops.",
   "nextShops": "Next page",
   "firstShops": "First page",
-  "reloadShops": "Refresh shops"
+  "reloadShops": "Refresh shops",
+  "products": "Products",
+  "findProduct": "Product name",
+  "barcode": "Barcode",
+  "searchProducts": "Search",
+  "loadingProducts": "Loading products…",
+  "emptyProducts": "No products yet.",
+  "noProducts": "No products found.",
+  "productError": "Could not load products.",
+  "refreshProducts": "Refresh products"
 }

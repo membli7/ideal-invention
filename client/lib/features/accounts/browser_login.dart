@@ -117,7 +117,11 @@ class _BrowserLoginState extends State<BrowserLogin>
       );
     }
     if (_showShops) {
-      return ShopDirectory(load: _api!.shops, onBack: _check);
+      return ShopDirectory(
+        load: _api!.shops,
+        products: _api!.products,
+        onBack: _check,
+      );
     }
     return DeviceList(
       onShops: () => setState(() => _showShops = true),

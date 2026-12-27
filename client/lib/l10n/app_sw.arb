@@ -196,5 +196,41 @@
   "reloadShops": "Onyesha maduka upya",
   "@reloadShops": {
     "description": "needs-review"
+  },
+  "products": "Bidhaa",
+  "@products": {
+    "description": "needs-review"
+  },
+  "findProduct": "Jina la bidhaa",
+  "@findProduct": {
+    "description": "needs-review"
+  },
+  "barcode": "Msimbo pau",
+  "@barcode": {
+    "description": "needs-review"
+  },
+  "searchProducts": "Tafuta",
+  "@searchProducts": {
+    "description": "needs-review"
+  },
+  "loadingProducts": "Inapakia bidhaa…",
+  "@loadingProducts": {
+    "description": "needs-review"
+  },
+  "emptyProducts": "Hakuna bidhaa bado.",
+  "@emptyProducts": {
+    "description": "needs-review"
+  },
+  "noProducts": "Hakuna bidhaa zilizopatikana.",
+  "@noProducts": {
+    "description": "needs-review"
+  },
+  "productError": "Imeshindikana kupakia bidhaa.",
+  "@productError": {
+    "description": "needs-review"
+  },
+  "refreshProducts": "Pakia bidhaa tena",
+  "@refreshProducts": {
+    "description": "needs-review"
   }
 }

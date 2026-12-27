@@ -8,6 +8,8 @@ import 'package:http/testing.dart';
 import 'package:ideal_invention/main.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'support/products.dart';
+
 void main() {
   const channel = MethodChannel('plugins.it_nomads.com/flutter_secure_storage');
   final store = <String, String>{};
@@ -71,6 +73,11 @@ void main() {
         androidOrigin: origin,
         clientFactory: () => MockClient((r) async {
           expect(r.url.origin, 'https://shop.example.test');
+          if (r.url.path ==
+              '/shops/12345678-1234-4234-8234-123456789abc/products') {
+            expect(r.headers['authorization'], 'Bearer ${'a' * 43}');
+            return productList();
+          }
           if (r.url.path == '/shops') {
             expect(r.headers['authorization'], 'Bearer ${'a' * 43}');
             shopReads++;
@@ -278,7 +285,11 @@ void main() {
     await t.pumpAndSettle();
     expect(shopReads, 1);
     expect(find.text('Duka'), findsOneWidget);
+    await t.tap(find.text('Duka'));
+    await t.pumpAndSettle();
+    expect(find.text('Maziwa'), findsOneWidget);
     await resume(t);
+    expect(find.text('Maziwa'), findsNothing);
     expect(find.text('Duka'), findsNothing);
     expect(field, findsOneWidget);
   });

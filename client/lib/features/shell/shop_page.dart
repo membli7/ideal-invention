@@ -9,8 +9,8 @@ import 'read_page.dart';
 export 'read_page.dart' show ShopOffline;
 
 final class ShopPage {
-  ShopPage._(this.names, this.next);
-  final List<String> names;
+  ShopPage._(this.names, this.ids, this.next);
+  final List<String> names, ids;
   final String? next;
 
   static final _uuid = RegExp(
@@ -45,7 +45,7 @@ final class ShopPage {
           throw const AuthFailure();
         }
       }
-      return ShopPage._(List.unmodifiable(names), next);
+      return ShopPage._(List.unmodifiable(names), List.unmodifiable(ids), next);
     }
     throw const AuthFailure();
   }

@@ -2,15 +2,24 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../accounts/login_challenge.dart';
+import '../catalog/product_browser.dart';
 import 'shop_page.dart';
+
+export '../catalog/product_browser.dart' show ProductLoader;
 
 typedef ShopLoader = Future<ShopPage> Function(String? cursor);
 
 /// Keep this inside the authenticated branch. Removing it also drops the page.
 class ShopDirectory extends StatefulWidget {
-  const ShopDirectory({super.key, required this.load, required this.onBack});
+  const ShopDirectory({
+    super.key,
+    required this.load,
+    required this.products,
+    required this.onBack,
+  });
 
   final ShopLoader load;
+  final ProductLoader products;
   final VoidCallback onBack;
 
   @override
@@ -19,6 +28,7 @@ class ShopDirectory extends StatefulWidget {
 
 class _ShopDirectoryState extends State<ShopDirectory> {
   String? _cursor;
+  int? _selected;
   ShopPage? _page;
   Exception? _error;
   bool _reading = false;
@@ -51,6 +61,21 @@ class _ShopDirectoryState extends State<ShopDirectory> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
     final page = _page;
+    final index = _selected;
+    if (index != null && page != null) {
+      return ProductBrowser(
+        shopId: page.ids[index],
+        name: page.names[index],
+        load: widget.products,
+        onBack: () => setState(() => _selected = null),
+        onDenied: (failure) => setState(() {
+          _selected = null;
+          _page = null;
+          _cursor = null;
+          _error = failure;
+        }),
+      );
+    }
     final error = _error;
     final waiting = page == null && error == null;
     return Scaffold(
@@ -90,11 +115,13 @@ class _ShopDirectoryState extends State<ShopDirectory> {
                 ] else ...[
                   if (page.names.isEmpty)
                     Text(_cursor == null ? l.noShops : l.endShops),
-                  for (final name in page.names)
+                  for (final (index, name) in page.names.indexed)
                     Card(
                       child: ListTile(
                         leading: const Icon(Icons.storefront),
                         title: Text(name),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => setState(() => _selected = index),
                       ),
                     ),
                   const SizedBox(height: 16),

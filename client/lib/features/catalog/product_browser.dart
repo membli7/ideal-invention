@@ -1,0 +1,231 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../l10n/generated/app_localizations.dart';
+import '../accounts/login_challenge.dart';
+import '../shell/format.dart';
+import '../shell/shop_page.dart';
+import 'product_page.dart';
+import 'product_query.dart';
+
+typedef ProductLoader = Future<ProductPage> Function(ProductQuery query);
+
+class ProductBrowser extends StatefulWidget {
+  const ProductBrowser({
+    super.key,
+    required this.shopId,
+    required this.name,
+    required this.load,
+    required this.onBack,
+    required this.onDenied,
+  });
+  final String shopId, name;
+  final ProductLoader load;
+  final VoidCallback onBack;
+  final ValueChanged<AuthFailure> onDenied;
+
+  @override
+  State<ProductBrowser> createState() => _ProductBrowserState();
+}
+
+class _ProductBrowserState extends State<ProductBrowser> {
+  final _input = TextEditingController();
+  bool _barcode = false;
+  bool _busy = false;
+  ProductPage? _page;
+  Exception? _error;
+  late ProductQuery _applied;
+
+  @override
+  void initState() {
+    super.initState();
+    _open(ProductQuery(widget.shopId));
+  }
+
+  @override
+  void dispose() {
+    _input.dispose();
+    super.dispose();
+  }
+
+  Future<void> _open(ProductQuery query) async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _applied = query;
+      _page = null;
+      _error = null;
+    });
+    try {
+      final page = await widget.load(query);
+      if (mounted) setState(() => _page = page);
+    } on Exception catch (error) {
+      if (!mounted) return;
+      if (error is AuthFailure &&
+          const {401, 403, 404}.contains(error.status)) {
+        widget.onDenied(error);
+      } else {
+        setState(() => _error = error);
+      }
+    } finally {
+      _busy = false;
+    }
+  }
+
+  void _search() {
+    FocusScope.of(context).unfocus();
+    final value = _input.text.trim();
+    _open(
+      ProductQuery(
+        widget.shopId,
+        term: !_barcode && value.isNotEmpty ? value : null,
+        barcode: _barcode && value.isNotEmpty ? value : null,
+      ),
+    );
+  }
+
+  void _move(String? cursor) => _open(
+    ProductQuery(
+      widget.shopId,
+      term: _applied.term,
+      barcode: _applied.barcode,
+      cursor: cursor,
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
+    final format = ShopFormat.of(context);
+    final page = _page;
+    final error = _error;
+    final busy = _busy;
+    final filter = _applied.term ?? _applied.barcode;
+    return Scaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+          icon: const Icon(Icons.arrow_back),
+          onPressed: widget.onBack,
+        ),
+        title: Text(widget.name, overflow: TextOverflow.ellipsis),
+      ),
+      body: SafeArea(
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: ListView(
+              key: ValueKey(_applied),
+              padding: const EdgeInsets.all(16),
+              children: [
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  children: [
+                    Text(
+                      l.products,
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                    FilterChip(
+                      label: Text(l.barcode),
+                      selected: _barcode,
+                      onSelected: busy
+                          ? null
+                          : (value) => setState(() {
+                              _barcode = value;
+                              _input.clear();
+                            }),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _input,
+                  enabled: !busy,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  textInputAction: TextInputAction.search,
+                  onSubmitted: (_) => _search(),
+                  decoration: InputDecoration(
+                    border: const OutlineInputBorder(),
+                    labelText: _barcode ? l.barcode : l.findProduct,
+                    suffixIcon: IconButton(
+                      tooltip: l.searchProducts,
+                      onPressed: busy ? null : _search,
+                      icon: const Icon(Icons.search),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                if (busy) ...[
+                  const LinearProgressIndicator(),
+                  Text(l.loadingProducts),
+                ] else if (page == null) ...[
+                  Text(error is ShopOffline ? l.shopOffline : l.productError),
+                  FilledButton(
+                    onPressed: () => _open(_applied),
+                    child: Text(l.retryLogin),
+                  ),
+                ] else ...[
+                  if (filter != null)
+                    Text(filter, style: Theme.of(context).textTheme.labelLarge),
+                  if (page.products.isEmpty)
+                    Text(
+                      filter == null && _applied.cursor == null
+                          ? l.emptyProducts
+                          : l.noProducts,
+                    ),
+                  for (final item in page.products)
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              l.localeName == 'sw' ? item.nameSw : item.nameEn,
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
+                            Wrap(
+                              spacing: 8,
+                              children: [
+                                Text(
+                                  format.kes(item.sellPriceCents),
+                                  style: TextStyle(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .primary,
+                                  ),
+                                ),
+                                Text(item.unit),
+                              ],
+                            ),
+                            if (item.barcode.isNotEmpty) Text(item.barcode),
+                          ],
+                        ),
+                      ),
+                    ),
+                  if (page.next != null)
+                    FilledButton(
+                      onPressed: () => _move(page.next),
+                      child: Text(l.nextShops),
+                    ),
+                  TextButton.icon(
+                    onPressed: () => _move(null),
+                    icon: const Icon(Icons.refresh),
+                    label: Text(
+                      _applied.cursor == null
+                          ? l.refreshProducts
+                          : l.firstShops,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

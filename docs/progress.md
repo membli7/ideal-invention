@@ -1722,3 +1722,22 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   and configured scanners. Recheck docs, whitespace and secrets after log.
 - No live services or device run. Next connect the shop directory to the
   bilingual product list and test navigation, search, paging and lock.
+
+## 2026-12-28 · T5 bilingual catalog browsing
+
+- Verified main 4da4e6d. Hosted run 52179698762 in progress.
+  Open the selected shop, show localized names and exact KES prices,
+  search by name or typed barcode and page with the submitted filters.
+- flutter test --no-pub test/browser_login_test.dart test/android_login_test.dart
+  first failed four navigation cases. Extra regressions exposed stale shop
+  names on denial and a second tap replacing the pending state. After fixes
+  the same tests with --coverage passed all 35. flutter analyze passed.
+  Reviewed the diff, 320 × 568 tests, language switching, retry, lock,
+  browser resume and dismissal after 401, 403 and 404.
+- Clean staged make check passed with 126 Flutter tests and web build,
+  31 server tests and 249 subtests, deployment checks, lint, typing and
+  configured security scans. Recheck docs, whitespace and secrets.
+  No schema change. Swahili needs fluent review. No physical device,
+  browser interaction or camera test. Daybreak still unavailable.
+- Next expose owner-only archived searches even when the active list
+  is empty. Verify server-side permission and hide controls on ambiguity.
