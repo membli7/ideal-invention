@@ -35,7 +35,7 @@ MATRIX = (
     Endpoint("shops", shops, "GET, POST"),
     Endpoint("shops/<uuid:shop_id>/memberships", memberships, "GET, POST"),
     Endpoint("shops/<uuid:shop_id>/audit", audit_history, "GET"),
-    Endpoint("shops/<uuid:shop_id>/products", products, "POST"),
+    Endpoint("shops/<uuid:shop_id>/products", products, "GET, POST"),
     Endpoint("auth/csrf", web.csrf_cookie, "GET", 204),
     Endpoint("auth/otp/request", web.otp_request, "POST", 400),
     Endpoint("auth/otp/verify", web.otp_verify, "POST", 400),

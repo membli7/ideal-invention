@@ -67,6 +67,13 @@ class ProductPostTests(SimpleTestCase):
         self.assertEqual(reply.status_code, 201)
         self.assertIn("no-store", reply["Cache-Control"])
         self.assertEqual(reply.json(), {"id": self.data["request_id"], "version": 1})
+        found = self.client.get(
+            self.path, {"barcode": self.data["barcode"]}, secure=True
+        )
+        self.assertEqual(found.status_code, 200)
+        self.assertEqual(
+            [p["id"] for p in found.json()["products"]], [self.data["request_id"]]
+        )
         self.assertEqual(self.post(self.data, self.token).status_code, 401)
         self.client = Client(enforce_csrf_checks=True)
         self.client.get("/auth/csrf", secure=True)

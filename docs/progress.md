@@ -1590,3 +1590,30 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
 - Next verify pending hosted jobs. Test GET products by both names and
   exact barcode with signed pagination, limited attendant fields and
   owner-only archived search. No product screens yet.
+
+## 2026-12-27 · T5 product search
+
+- Verified main ca73baf against tree ecedfe4. The [creation service](https://github.com/membli7/ideal-invention/actions/runs/52143377678)
+  passed the foundation job including 50 PostgreSQL 19 tests under
+  shop_app. Require both names, exact barcode lookup, owner-only
+  archive access, role-specific fields and scoped pages.
+- The GET matrix first failed seven method cases. The browser read
+  failed on 405. The dedicated search tests exposed the missing listing
+  service and 405 responses. Corrected a test helper that treated the
+  unknown shop parameter as a path argument. Added GET alongside POST
+  and documented the [filters](api.md). Reviewed query scoping,
+  cursor binding, selected fields and the diff.
+- PostgreSQL 17.12 manage.py migrate, makemigrations --check --dry-run
+  and test accounts passed with 59 tests. All 57 restricted tests passed
+  on fresh and prior schemas. The route matrix passed four tests and 136
+  subtests. Temporary tracing across pytest and runtime hit 69/69 listing
+  lines and 53/53 product HTTP lines. No new migration or dependency.
+- sh -n tools/check_services.sh and clean staged make check passed with
+  31 server tests, 229 subtests, 107 Flutter tests, analyzer, web build,
+  type, lint, deployment and configured security checks. Recheck docs,
+  whitespace and Gitleaks. Daybreak still unavailable. No device search
+  or camera scanning claimed.
+- Next verify hosted results and test versioned owner edits and archival,
+  stale writes, replay and audit rollback. A disposable test already
+  failed on the missing change service and table. Direct product updates
+  and deletion remain forbidden.

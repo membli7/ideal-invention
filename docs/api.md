@@ -200,3 +200,25 @@ product as subject_id. Return 409 for conflicting IDs or barcodes, 400
 for malformed fields, 413 for oversized input and 415 for wrong media.
 With a valid CSRF check, absent or ambiguous credentials return 401.
 An active attendant receives 403 and an unrelated shop returns 404.
+
+## T5 product search
+
+GET /shops/{shop_id}/products uses the same session or bearer rules as
+GET /shops. Default to active products. Supply each optional parameter
+at most once, with no body or other parameters.
+
+- q matches part of either product name, ignoring case. Use 1–120
+  printable characters without surrounding whitespace. Percent and
+  underscore match literally.
+- barcode matches one whole code including case and leading zeros.
+  Omit q when supplying a barcode.
+- archived accepts 0 for active products or 1 for archived products only.
+  The archived view requires an owner. An attendant receives 403.
+- cursor takes the previous next value. Keep the same membership,
+  role, shop and filters when paging. Invalid parameters return 400.
+
+Each page contains products in UUID order, up to 50, and next, which
+is null at the end. Each item includes id, name_en, name_sw, unit,
+barcode (empty if absent) and sell_price_cents. Only owners receive
+reorder_thousandths. Both numbers use the same exact digit strings as
+creation. No creation digest, cost or quantity on hand is returned.
