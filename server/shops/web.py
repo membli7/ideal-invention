@@ -4,14 +4,16 @@ from django.conf import settings
 from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_variables
-from django.views.decorators.http import require_http_methods
+from django.views.decorators.http import require_GET, require_http_methods
 
 from accounts.android_tokens import authenticate_access
 from accounts.models import User
 from accounts.web import parse_auth_json
+from audit.history import history
 
 from .creation import RequestConflict, create_shop
 from .listing import list_shops
+from .scope import ShopNotVisible
 
 
 @sensitive_variables()
@@ -35,6 +37,21 @@ def shops(request: HttpRequest) -> HttpResponse:
         return HttpResponse(status=401, headers={"WWW-Authenticate": "Bearer"})
     if request.method == "POST":
         return _create(request, user)
+    return _list(request, user)
+
+
+@never_cache
+@require_GET
+def audit_history(request: HttpRequest, shop_id: UUID) -> HttpResponse:
+    user = _principal(request)
+    if user is None:
+        return HttpResponse(status=401, headers={"WWW-Authenticate": "Bearer"})
+    return _list(request, user, shop_id)
+
+
+def _list(
+    request: HttpRequest, user: User, shop_id: UUID | None = None
+) -> HttpResponse:
     if (
         request.read(1)
         or request.GET.keys() - {"cursor"}
@@ -42,7 +59,14 @@ def shops(request: HttpRequest) -> HttpResponse:
     ):
         return HttpResponse(status=400)
     try:
-        return JsonResponse(list_shops(user, request.GET.get("cursor")))
+        cursor = request.GET.get("cursor")
+        if shop_id is None:
+            return JsonResponse(list_shops(user, cursor))
+        return JsonResponse(history(user, shop_id, cursor))
+    except ShopNotVisible:
+        return HttpResponse(status=404)
+    except PermissionError:
+        return HttpResponse(status=403)
     except ValueError:
         return HttpResponse(status=400)
 

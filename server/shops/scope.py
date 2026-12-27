@@ -1,4 +1,4 @@
-"""Only server-authenticated principals may enter these read contexts."""
+"""Only server-authenticated principals may enter these shop contexts."""
 
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -11,6 +11,10 @@ from audit.models import AuditEvent
 
 from .models import Membership, Shop
 from .permissions import Action, allows
+
+
+class ShopNotVisible(PermissionError):
+    pass
 
 
 @contextmanager
@@ -45,7 +49,7 @@ def shop_scope(user: User, shop_id: UUID, action: Action) -> Iterator[Membership
                 user=user, shop_id=shop_id, is_active=True
             )
         except Membership.DoesNotExist:
-            raise PermissionError from None
+            raise ShopNotVisible from None
         if not isinstance(action, Action):
             raise PermissionError
         with connection.cursor() as cursor:

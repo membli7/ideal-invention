@@ -1237,3 +1237,26 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
 - Next verify hosted jobs and test owner-only GET /shops/{shop_id}/audit,
   including denied and unrelated users and scoped pagination. Staff
   membership operations and additional sensitive audit types remain open.
+
+## 2026-12-27 · T3 owner audit history
+
+- Started at 2dfbf0c. The hosted database and foundation checks passed
+  for 5de9f75. Require owner-only history, no contact or request content
+  and pagination bound to the caller and selected shop.
+- Both HTTP tests failed on 404 before implementation. The route inventory
+  then rejected the new path until its entry was added. The matrix passed
+  4 tests and 116 subtests. Reviewed authorization order, field selection,
+  cursor validation, descending timestamp and UUID order, diff and routes.
+- Disposable PostgreSQL 17.12 migrate and schema drift checks passed.
+  manage.py test accounts passed 56 tests. All 27 runtime tests passed on
+  fresh and upgraded databases, including empty responses on denial,
+  revoked credentials, invisible shops, event attribution, distinct pages
+  and rejection of altered or cross-shop cursors.
+- sh -n tools/check_services.sh and clean staged make check passed with
+  28 server tests, 157 subtests, 85 Flutter tests, analyzer, web build,
+  strict typing, lint, deployment checks and configured security scans.
+  No schema change. Daybreak exhausted. Hosted results on this revision
+  remain unverified until after push.
+- Next verify the hosted checks and test owner-only membership listing.
+  Require selected-shop scope without widening ordinary self-only queries.
+  Staff mutations and account-level revocation history remain open.

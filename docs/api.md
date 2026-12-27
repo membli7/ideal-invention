@@ -131,3 +131,16 @@ different shop, even if its name matches. Missing or ambiguous credentials
 return 401, invalid input 400, oversized bodies 413 and wrong media 415.
 The same role rules apply to retries. The [creation policy](decisions/auth.md)
 describes the database boundary.
+
+## T3 shop audit history
+
+GET /shops/{shop_id}/audit requires an active owner in that shop. Use
+the same credentials and cursor parameter rules as GET /shops. Missing
+credentials return 401. An unrelated or inactive membership returns 404.
+An active attendant receives 403 and the denial is recorded.
+
+The events array contains only id, membership_id, action, reason and
+occurred_at in UTC. Return the newest 50 first, ordered by timestamp and
+then event UUID. The next cursor is null at the end. A cursor from another
+shop or account is invalid. Recheck access before decoding each cursor.
+Never include contact details, submitted payloads or credentials.

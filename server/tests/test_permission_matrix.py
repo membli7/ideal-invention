@@ -10,7 +10,7 @@ from django.urls import URLPattern, URLResolver, get_resolver, include, path, re
 from accounts import android_web, web
 from accounts.sms import MemorySmsProvider
 from config.urls import health
-from shops.web import shops
+from shops.web import audit_history, shops
 
 
 class Endpoint(NamedTuple):
@@ -21,7 +21,9 @@ class Endpoint(NamedTuple):
 
     @property
     def url(self) -> str:
-        return "/" + self.route.replace("<uuid:device_id>", str(uuid4()))
+        return "/" + self.route.replace("<uuid:device_id>", str(uuid4())).replace(
+            "<uuid:shop_id>", str(uuid4())
+        )
 
 
 # Public OTP routes must validate the empty request, never issue credentials.
@@ -30,6 +32,7 @@ class Endpoint(NamedTuple):
 MATRIX = (
     Endpoint("health", health, "GET", 200),
     Endpoint("shops", shops, "GET, POST"),
+    Endpoint("shops/<uuid:shop_id>/audit", audit_history, "GET"),
     Endpoint("auth/csrf", web.csrf_cookie, "GET", 204),
     Endpoint("auth/otp/request", web.otp_request, "POST", 400),
     Endpoint("auth/otp/verify", web.otp_verify, "POST", 400),
