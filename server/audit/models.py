@@ -51,3 +51,22 @@ class AuditEvent(models.Model):
                 name="audit_valid_action_reason",
             ),
         )
+
+
+class DeviceRevocation(models.Model):
+    """One account-level security event, never part of any shop's history."""
+
+    device_id: models.UUIDField[uuid.UUID, uuid.UUID] = models.UUIDField(
+        primary_key=True
+    )
+    account_id: models.UUIDField[uuid.UUID, uuid.UUID] = models.UUIDField()
+    occurred_at: models.DateTimeField[datetime, datetime] = models.DateTimeField()
+    reason: models.CharField[str, str] = models.CharField(max_length=32)
+
+    class Meta:
+        constraints = (
+            models.CheckConstraint(
+                condition=models.Q(reason="DEVICE_REVOKED"),
+                name="audit_revocation_code",
+            ),
+        )

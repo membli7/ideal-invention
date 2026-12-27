@@ -9,7 +9,7 @@ from django.db import ProgrammingError, connection, transaction
 from psycopg.errors import InsufficientPrivilege
 
 from accounts.models import User
-from audit.models import AuditEvent
+from audit.models import AuditEvent, DeviceRevocation
 
 from .models import Membership, Shop
 from .permissions import Action
@@ -193,3 +193,14 @@ class RuntimeTests(TestCase):
         with connection.cursor() as cursor:
             cursor.execute("SELECT has_table_privilege('accounts_user', 'DELETE')")
             self.assertEqual(cursor.fetchone(), (False,))
+
+    def test_shop_owner_cannot_access_global_revocations(self) -> None:
+        with shop_scope(OWNER, FIRST, Action.VIEW_AUDIT):
+            with self.denied_write():
+                DeviceRevocation.objects.exists()
+            with connection.cursor() as cursor:
+                cursor.execute("""
+                    SELECT has_table_privilege('audit_devicerevocation', 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE'),
+                           has_function_privilege('public.record_device_revocation()', 'EXECUTE')
+                """)
+                self.assertEqual(cursor.fetchone(), (False, False))

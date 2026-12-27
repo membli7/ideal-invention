@@ -383,3 +383,17 @@ when changing an attendant, never an owner. It writes the actor and subject
 membership IDs to history in the same transaction. The runtime cannot edit
 membership rows directly. The separate migration role, fixed search path
 and trigger privilege rules used for shop creation also apply here.
+
+## T3 · Account-wide revocation audit
+
+A device is global to a login, so no shop owns its revocation. A database
+trigger records one DeviceRevocation on the first transition to revoked.
+The row contains only the device UUID, account UUID, revocation timestamp
+and a fixed reason code. Retrying a revoke never creates another event.
+Reactivation or rewriting the timestamp is forbidden. The event rolls
+back if revocation rolls back. No historical actor or cause is inferred
+for devices revoked before this migration.
+
+The runtime role cannot query the log, call its trigger directly or
+edit the history. Shop owners cannot see it in the shop audit endpoint.
+Keep these identifiers in the T16 retention and deletion review.

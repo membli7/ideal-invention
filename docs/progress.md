@@ -1326,3 +1326,26 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
 - Next verify hosted jobs and test account-wide device revocation history
   for logout, revocation and Android refresh replay. Keep this separate
   from shop-visible events. T3 review and Daybreak evidence remain open.
+
+## 2026-12-27 · T3 device revocation evidence
+
+- Confirmed b6bb7a5 and [hosted membership read checks](https://github.com/membli7/ideal-invention/actions/runs/52043313009).
+  Require one private account event for each first revocation, including
+  refresh replay and logout. Missing model, then two count failures and
+  a missing event reproduced before the trigger. Retested retries, rollback,
+  rejected reactivation, foreign device denial and no shop-visible access.
+  Reviewed the diff and grants. No historical events invented.
+- Isolated PostgreSQL 17.12 manage.py migrate passed from empty and after
+  the previous checkout. No schema drift. manage.py test accounts passed
+  59 tests. All 38 runtime tests passed on both migration paths. A separate
+  Python line trace first used the wrong allowed host. Reran with testserver
+  before Django setup. All 38 integration tests plus permission and matrix
+  tests passed. Trace hit 464/472 executable lines in shops and audit
+  outside tests and migrations, including 26/26 in permissions.py.
+- Clean staged make check passed with 28 server tests, 167 subtests,
+  85 Flutter tests, web build, analyzer, lint, strict typing, deployment
+  and configured security scans. Daybreak credits exhausted. No real
+  account, phone or provider involved.
+- Next verify hosted PostgreSQL 19 and Android. Review T3 acceptance
+  against the permission matrix, runtime grants and threat register.
+  Do not advance to T4 with a failed or missing required check.
