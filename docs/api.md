@@ -111,3 +111,23 @@ checks a Django signature bound to the account and rechecks membership
 on every page. A cursor conveys no authority. Invalid, repeated or foreign
 cursors, extra parameters and request bodies return 400. Responses are
 marked no-store. No cost, staff, phone or balance fields are returned.
+
+## T3 shop creation
+
+POST /shops accepts the same exclusive browser session or Android access
+bearer as GET /shops and requires the CSRF cookie, current header and
+trusted origin on both platforms. Send just name and request_id in a JSON
+object of at most 1024 bytes, with no query parameters. The name must have
+1–120 printable characters with no surrounding whitespace. Use a canonical
+lowercase UUIDv4 request ID and retain it for retries.
+
+A first-time account with no active memberships or an active owner can
+create a shop. Accounts with only active attendant roles get 403. The
+server assigns the owner and creates the initial audit event atomically.
+Success and identical retries return 201 with id (the shop UUID) and
+version (1). A changed name under the same account and request ID returns
+409. Two different accounts never share a result. Use a new ID for a
+different shop, even if its name matches. Missing or ambiguous credentials
+return 401, invalid input 400, oversized bodies 413 and wrong media 415.
+The same role rules apply to retries. The [creation policy](decisions/auth.md)
+describes the database boundary.

@@ -16,7 +16,7 @@ from shops.web import shops
 class Endpoint(NamedTuple):
     route: str
     view: object
-    method: Literal["GET", "POST"]
+    methods: Literal["GET", "POST", "GET, POST"]
     anonymous: int = 401
 
     @property
@@ -29,7 +29,7 @@ class Endpoint(NamedTuple):
 # tests exercise valid credentials, foreign devices and revoked credentials.
 MATRIX = (
     Endpoint("health", health, "GET", 200),
-    Endpoint("shops", shops, "GET"),
+    Endpoint("shops", shops, "GET, POST"),
     Endpoint("auth/csrf", web.csrf_cookie, "GET", 204),
     Endpoint("auth/otp/request", web.otp_request, "POST", 400),
     Endpoint("auth/otp/verify", web.otp_verify, "POST", 400),
@@ -93,16 +93,16 @@ class PermissionMatrixTests(SimpleTestCase):
                             HTTP_ORIGIN="https://testserver",
                             HTTP_X_CSRFTOKEN=browser.cookies["csrftoken"].value,
                         )
-                        if method == entry.method:
+                        if method in entry.methods.split(", "):
                             self.assertEqual(response.status_code, entry.anonymous)
                         else:
                             self.assertEqual(response.status_code, 405)
-                            self.assertEqual(response["Allow"], entry.method)
+                            self.assertEqual(response["Allow"], entry.methods)
         self.assertFalse(sms.messages)
 
     def test_writes_require_csrf_even_before_authentication(self) -> None:
         for entry in MATRIX:
-            if entry.method == "POST":
+            if "POST" in entry.methods.split(", "):
                 with self.subTest(route=entry.route):
                     response = Client(enforce_csrf_checks=True).post(
                         entry.url,

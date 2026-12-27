@@ -1214,3 +1214,26 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   HTTP and permission matrix tests for both authentication methods. This
   step adds no HTTP write path. Staff management and other audit types
   remain outstanding.
+
+## 2026-12-27 · T3 POST /shops
+
+- Started from 5de9f75. Require browser and Android creation with CSRF,
+  exclusive credentials and no ownership fields. The updated method matrix
+  failed seven subtests and the HTTP suite recorded eight failures on 405.
+  Added POST beside GET on the same route. Reviewed the diff and confirmed
+  the matrix still checks every unsupported method and every write's CSRF.
+- With disposable PostgreSQL 17.12, manage.py migrate and the migration
+  drift check passed. manage.py test accounts passed 56 tests. All 25
+  runtime tests passed as shop_app, including browser creation replayed
+  from Android, changed payload conflict, missing and revoked credentials,
+  wrong role, extra fields, malformed IDs, content and size checks.
+  Rechecked the upgrade path with the previous schema. A local Python
+  line trace hit 31/32 creation and 50/51 shop HTTP executable lines.
+- sh -n tools/check_services.sh and clean staged make check passed with
+  28 server tests, 148 subtests, 85 Flutter tests, web build, analyzer,
+  Ruff, mypy, deployment checks and configured security scans. No new
+  schema or public route. No physical phone or real SMS. Daybreak credits
+  remain exhausted.
+- Next verify hosted jobs and test owner-only GET /shops/{shop_id}/audit,
+  including denied and unrelated users and scoped pagination. Staff
+  membership operations and additional sensitive audit types remain open.
