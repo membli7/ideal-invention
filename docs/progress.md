@@ -1563,3 +1563,30 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   checks. Android still pending. No product endpoint or client yet. A disposable test of POST products
   failed on 404. Next verify hosted checks, add the route with matrix
   coverage and retest browser and Android retries, origin and role denial.
+
+## 2026-12-27 · T5 owner product POST
+
+- Verified main bfc8bea against tree 51f7a78. Both [schema jobs](https://github.com/membli7/ideal-invention/actions/runs/52142769619)
+  passed. Require browser and Android writes with the same owner and
+  CSRF rules as shop creation, no client ownership fields, safe replay
+  and no duplicate event. See [the product API](api.md).
+- The new runtime cases failed 11 times on 404. The unlisted route
+  failed the permission matrix. Escaped bilingual names then hit 413.
+  Extracted the existing principal and bounded JSON checks. Only product
+  creation accepts up to 4096 bytes. The 1024-byte limits elsewhere
+  remain intact. Confirmed malformed and duplicate keys, oversized data,
+  wrong origin, mixed or revoked credentials and role and scope denials.
+- Isolated PostgreSQL 17.12 manage.py migrate and makemigrations --check
+  --dry-run passed. No schema change. test accounts passed 59 and the
+  restricted suite passed 53 tests from empty and over the prior schema.
+  pytest -q tests/test_permission_matrix.py passed four and 136 subtests.
+  Temporary line tracing hit 30/30 product HTTP lines, 35/35 payload,
+  16/17 principal and 28/28 permission lines across pytest and runtime.
+- Reviewed the diff and field exposure. sh -n tools/check_services.sh
+  and clean staged make check passed with 31 server tests, 229 subtests,
+  107 Flutter tests, web build, analyzer, lint, types, deployment checks
+  and all configured security scanners. Recheck docs, secrets and whitespace.
+  No real SMS, installed client or Daybreak verification of this API.
+- Next verify pending hosted jobs. Test GET products by both names and
+  exact barcode with signed pagination, limited attendant fields and
+  owner-only archived search. No product screens yet.

@@ -1,6 +1,5 @@
 """Same-origin browser authentication. Only accept small flat JSON objects."""
 
-import json
 from uuid import UUID
 
 from django.conf import settings
@@ -18,41 +17,16 @@ from .devices import (
 )
 from .models import User
 from .otp import request_login, verify_login
+from .payload import parse_fields
 
 MAX_BYTES = 1024
-
-
-def _unique_strings(pairs: list[tuple[str, object]]) -> dict[str, str]:
-    data: dict[str, str] = {}
-    for key, value in pairs:
-        if key in data or not isinstance(value, str):
-            raise ValueError
-        data[key] = value
-    return data
 
 
 @sensitive_variables()
 def parse_auth_json(
     request: HttpRequest, fields: set[str]
 ) -> dict[str, str] | HttpResponse:
-    if request.GET:
-        return HttpResponse(status=400)
-    if request.content_type != "application/json":
-        return HttpResponse(status=415)
-    body = request.read(MAX_BYTES + 1)
-    if len(body) > MAX_BYTES:
-        return HttpResponse(status=413)
-    try:
-        data = json.loads(body.decode("utf-8"), object_pairs_hook=_unique_strings)
-        if not isinstance(data, dict) or data.keys() != fields:
-            raise ValueError
-        for name in fields.intersection({"request_id", "attempt_id"}):
-            key = UUID(data[name])
-            if key.version != 4 or str(key) != data[name]:
-                raise ValueError
-        return data
-    except (ValueError, RecursionError):
-        return HttpResponse(status=400)
+    return parse_fields(request, fields, max_bytes=MAX_BYTES)
 
 
 @never_cache

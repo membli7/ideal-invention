@@ -170,3 +170,33 @@ list. Reusing a key with different data or sending a new request for
 the current state returns 409. Invalid fields return 400. Missing
 credentials return 401. Attendant and self-changes return 403. An
 invisible shop or unavailable target returns 404.
+
+## T5 product creation
+
+POST /shops/{shop_id}/products requires a current owner. Use the same
+browser session or Android access token, CSRF and origin checks as POST
+/shops. Send UTF-8 application/json up to 4096 bytes for a product, with
+no query parameters. This limit accommodates escaped bilingual labels.
+The smaller limits on authentication and shop writes are unchanged.
+
+Supply exactly these string fields once each.
+
+| Field | Meaning |
+|---|---|
+| request_id | Canonical lowercase UUIDv4, also the new product ID |
+| name_en, name_sw | Printable names, 1–120 characters each |
+| unit | Printable unit, 1–32 characters |
+| barcode | Empty if absent, otherwise 1–128 printable ASCII characters without spaces |
+| sell_price_cents | Positive KES cents in ASCII digits |
+| reorder_thousandths | Nonnegative thousandths of the unit in ASCII digits |
+
+Labels cannot start or end with whitespace. Numeric fields have no
+leading zeros except zero itself and a maximum of 9007199254740991.
+See the [catalog decision](decisions/catalog.md) for retry semantics.
+
+Return 201 with id and version 1 for creation and identical authorized
+replays. A creation event in the owner's audit history identifies the
+product as subject_id. Return 409 for conflicting IDs or barcodes, 400
+for malformed fields, 413 for oversized input and 415 for wrong media.
+With a valid CSRF check, absent or ambiguous credentials return 401.
+An active attendant receives 403 and an unrelated shop returns 404.
