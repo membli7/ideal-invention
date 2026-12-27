@@ -78,3 +78,23 @@ security property. Run reviewed revisions without deployment credentials. AGENTS
 Start with account takeover and cross-shop isolation because either could affect every
 record in a shop. Next verify posting integrity, offline recovery and sensitive uploads.
 R06 depends on adding a callback after pilot. No attack or production exposure is asserted.
+
+## T3 evidence · 2026-12-27
+
+The [permission matrix](../server/tests/test_permission_matrix.py) covers
+13 route patterns and 15 method combinations. It checks paths, handlers,
+methods, anonymous responses and CSRF. The five public exceptions remain
+unchanged. Account and device access follows account identity across shops.
+The [shop API](api.md) adds no anonymous access.
+
+| Threat | Evidence and remaining boundary |
+|---|---|
+| **R02** | The [runtime suite](../server/shops/runtime_checks.py) checks all six shop and audit tables for active forced row security and tests that the runtime login cannot assume an owner or bypass role. Tests include missing scope, rollback, reused connections and foreign memberships. Repeat these checks on future business tables and jobs. |
+| **R03** | [Role tests](../server/tests/test_shop_permissions.py) and HTTP tests cover both roles, including an account with different roles in two shops. Staff actions reject self-changes and injected roles. Future sales, receiving and reporting endpoints need their own field and permission tests. |
+| **R14** | The runtime login cannot edit or delete history. Shop creation and staff changes commit with their events. Denials use fixed codes and identifiers. Shop owners cannot read global device revocation history. Database administrators remain a separate trust boundary. |
+
+The server sets transaction-local identifiers after authentication.
+A database session allowed to execute arbitrary SQL could change that
+context. Restrict database credentials and use parameterized queries.
+Verify grants and trigger ownership in each environment. CI tests use
+disposable roles. Gate 1 still requires the T2–T4 review.

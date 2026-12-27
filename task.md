@@ -94,10 +94,10 @@ Tests: health endpoint; a planted fake secret is caught (then removed, never com
 Tests: expired, reused, brute-forced, rate-limited, revoked token.
 
 **T3. Shops, roles, isolation**
-- [ ] Owner and attendant roles. Attendant: sales and stock receiving; no profit, cost,
+- [x] Owner and attendant roles. Attendant: sales and stock receiving; no profit, cost,
       exports, deletions, or staff management.
-- [ ] Scoped querysets plus PostgreSQL row-level security; app DB user cannot bypass it.
-- [ ] Append-only AuditEvent for sensitive actions.
+- [x] Scoped querysets plus PostgreSQL row-level security; app DB user cannot bypass it.
+- [x] Append-only AuditEvent for sensitive actions.
 Tests: a permission matrix run against every endpoint; shop A can never read or write shop B.
 A new endpoint without a matrix entry fails the build.
 

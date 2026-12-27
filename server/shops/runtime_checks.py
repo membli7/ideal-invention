@@ -5,6 +5,7 @@ from contextlib import contextmanager
 from unittest import TestCase
 from uuid import UUID
 
+from django.apps import apps
 from django.db import ProgrammingError, connection, transaction
 from psycopg.errors import InsufficientPrivilege
 
@@ -25,19 +26,47 @@ THIRD = UUID(int=7)
 
 class RuntimeTests(TestCase):
     def test_runtime_cannot_bypass_row_security(self) -> None:
+        tables = {
+            model._meta.db_table
+            for app in ("shops", "audit")
+            for model in apps.get_app_config(app).get_models()
+        }
+        self.assertEqual(
+            tables,
+            {
+                "shops_shop",
+                "shops_membership",
+                "shops_shopcreation",
+                "shops_staffchange",
+                "audit_auditevent",
+                "audit_devicerevocation",
+            },
+        )
         with connection.cursor() as cursor:
-            cursor.execute("""
-                SELECT current_user, rolsuper, rolbypassrls, rolcreaterole,
-                       relowner = r.oid, relrowsecurity, relforcerowsecurity
-                FROM pg_roles r CROSS JOIN pg_class c
-                WHERE rolname = current_user AND c.oid IN
-                    ('shops_shop'::regclass, 'shops_membership'::regclass,
-                     'audit_auditevent'::regclass)
-            """)
-            self.assertEqual(
-                cursor.fetchall(),
-                [("shop_app", False, False, False, False, True, True)] * 3,
+            cursor.execute(
+                """
+                SELECT c.relname FROM pg_class c
+                WHERE c.relnamespace = 'public'::regnamespace AND c.relname = ANY(%s)
+                AND c.relrowsecurity AND c.relforcerowsecurity AND row_security_active(c.oid)
+                AND NOT pg_has_role(c.relowner, 'SET')
+                AND NOT pg_has_role(c.relowner, 'USAGE')
+                """,
+                [sorted(tables)],
             )
+            self.assertCountEqual([row[0] for row in cursor.fetchall()], tables)
+
+    def test_runtime_cannot_inherit_or_assume_a_bypass_role(self) -> None:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT current_user, has_schema_privilege('public', 'CREATE')"
+            )
+            self.assertEqual(cursor.fetchone(), ("shop_app", False))
+            cursor.execute("""
+                SELECT rolname FROM pg_roles
+                WHERE (rolsuper OR rolbypassrls OR rolcreaterole OR rolcreatedb OR rolreplication)
+                AND (pg_has_role(oid, 'SET') OR pg_has_role(oid, 'USAGE'))
+            """)
+            self.assertEqual(cursor.fetchall(), [])
 
     def test_identity_discovery_and_connection_reuse(self) -> None:
         self.assertFalse(Shop.objects.exists())

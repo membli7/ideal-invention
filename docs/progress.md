@@ -1349,3 +1349,28 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
 - Next verify hosted PostgreSQL 19 and Android. Review T3 acceptance
   against the permission matrix, runtime grants and threat register.
   Do not advance to T4 with a failed or missing required check.
+
+## 2026-12-27 · T3 isolation and audit verification
+
+- Recovered main at 7c448e1 after scratch cleanup. The archive matched
+  GitHub tree 968fb46. Both jobs passed for [membership changes](https://github.com/membli7/ideal-invention/actions/runs/52044110798)
+  and [device audit](https://github.com/membli7/ideal-invention/actions/runs/52044484429).
+- Require active forced row security on all six registered shop and audit
+  tables and no access to owner or bypass roles. Reproduced three checked
+  tables instead of six. Extended the checks to all six and verified the
+  effective role, grants and public schema creation restriction.
+- In isolated PostgreSQL 17.12, manage.py migrate from empty and from
+  b6bb7a5 passed. No drift from makemigrations --check --dry-run. Both
+  paths passed 39 restricted role tests. manage.py test accounts passed
+  59 tests. pytest -q tests/test_permission_matrix.py tests/test_shop_permissions.py
+  passed six tests and 144 subtests. In disposable copies an extra nested
+  route and a swapped handler each failed the matrix. Reviewed the diff,
+  13 routes, 15 method combinations and threat register.
+- Clean staged make check passed with 28 server tests, 167 subtests,
+  85 Flutter tests, analyzer, web build, typing, lint, deployment checks,
+  Bandit, Semgrep, pip-audit, OSV and Gitleaks. Daybreak still reported
+  exhausted credits. No production role or physical phone tested. Future
+  sales and receiving endpoints need their own role and field tests.
+- Next verify hosted PostgreSQL 19, Redis and Android on this revision.
+  Once green start T4 by proving a missing Swahili key fails the build.
+  Gate 1 still needs the T2–T4 audit after the app shell.
