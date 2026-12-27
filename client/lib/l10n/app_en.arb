@@ -51,5 +51,15 @@
         "type": "String"
       }
     }
-  }
+  },
+  "myShops": "Shops",
+  "loadingShops": "Loading shops…",
+  "shopOffline": "No connection.",
+  "shopError": "Could not load shops.",
+  "shopSignedOut": "Session expired. Sign out and sign in again.",
+  "noShops": "No shops yet.",
+  "endShops": "No more shops.",
+  "nextShops": "Next page",
+  "firstShops": "First page",
+  "reloadShops": "Refresh shops"
 }

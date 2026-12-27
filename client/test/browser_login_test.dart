@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -30,8 +31,23 @@ void main() {
   Completer<void>? pending;
   bool denyRevoke = false;
   int reads = 0;
+  late Future<http.Response> Function(http.Request) shops;
+  http.Response page([String? name, String? next]) => http.Response.bytes(
+    utf8.encode(
+      jsonEncode({
+        'shops': [
+          if (name != null) {'id': current['id'], 'name': name},
+        ],
+        'next': next,
+      }),
+    ),
+    200,
+    headers: {'content-type': 'application/json'},
+  );
+
   setUp(() {
     posted.clear();
+    shops = (_) async => fail('unexpected shop request');
     denyRevoke = false;
     reads = 0;
     signedIn = lost = unavailable = denyLogout = false;
@@ -42,6 +58,7 @@ void main() {
     Uri.parse('https://shop.example.test'),
     MockClient((r) async {
       final path = r.url.path;
+      if (path == '/shops') return shops(r);
       if (path == '/auth/csrf') return http.Response('', 204);
       if (path == '/auth/devices') {
         reads++;
@@ -122,6 +139,125 @@ void main() {
     expect(find.text('Kivinjari hiki'), findsOneWidget);
     expect(reads, 2);
     expect(posted, ['/auth/otp/request', '/auth/otp/verify']);
+  });
+
+  for (final sw in [false, true]) {
+    testWidgets('shop navigation handles loading, offline and retry sw=$sw', (
+      t,
+    ) async {
+      signedIn = true;
+      final waiting = Completer<http.Response>();
+      shops = (_) => waiting.future;
+      await start(t, sw);
+      await t.tap(find.text(sw ? 'Maduka' : 'Shops'));
+      await t.pump();
+      expect(
+        find.text(sw ? 'Inapakia maduka…' : 'Loading shops…'),
+        findsOneWidget,
+      );
+      waiting.completeError(http.ClientException('private'));
+      await t.pumpAndSettle();
+      expect(
+        find.text(sw ? 'Hakuna muunganisho.' : 'No connection.'),
+        findsOneWidget,
+      );
+      final retry = sw ? 'Jaribu tena' : 'Try again';
+      shops = (_) async => http.Response('private', 503);
+      await tap(t, retry);
+      expect(
+        find.text(
+          sw ? 'Imeshindikana kupakia maduka.' : 'Could not load shops.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('private'), findsNothing);
+      shops = (_) async => page();
+      await tap(t, retry);
+      expect(
+        find.text(sw ? 'Hakuna maduka bado.' : 'No shops yet.'),
+        findsOneWidget,
+      );
+      await t.tap(find.byIcon(Icons.arrow_back));
+      await t.pumpAndSettle();
+      expect(find.text(sw ? 'Kivinjari hiki' : 'This browser'), findsOneWidget);
+      expect(posted, isEmpty);
+      expect(t.takeException(), isNull);
+    });
+  }
+  testWidgets('desktop density keeps shop and navigation targets at least 48', (
+    t,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+    try {
+      signedIn = true;
+      shops = (_) async => page('Test', 'cursor');
+      await start(t);
+      void check(Finder item) {
+        final size = t.getSize(item);
+        expect(size.width, greaterThanOrEqualTo(48));
+        expect(size.height, greaterThanOrEqualTo(48));
+      }
+
+      check(
+        find.ancestor(
+          of: find.text('Shops'),
+          matching: find.bySubtype<TextButton>(),
+        ),
+      );
+      check(find.byTooltip('Refresh devices'));
+      await tap(t, 'Shops');
+      check(find.byTooltip('Back'));
+      check(find.byType(FilledButton));
+      await tap(t, 'Kiswahili');
+      expect(find.text('Ukurasa unaofuata'), findsOneWidget);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
+  testWidgets('refresh after revocation removes shop data before reply', (
+    t,
+  ) async {
+    signedIn = true;
+    shops = (_) async => page('First');
+    await start(t);
+    await tap(t, 'Shops');
+    expect(find.text('First'), findsOneWidget);
+    final pendingPage = Completer<http.Response>();
+    shops = (_) => pendingPage.future;
+    await t.tap(find.text('Refresh shops'));
+    await t.tap(find.text('Refresh shops'));
+    await t.pump();
+    expect(find.text('First'), findsNothing);
+    signedIn = false;
+    expect(find.text('Loading shops…'), findsOneWidget);
+    pendingPage.complete(http.Response('private', 401));
+    await t.pumpAndSettle();
+    expect(find.textContaining('Session expired'), findsOneWidget);
+    expect(find.textContaining('private'), findsNothing);
+    await t.tap(find.byIcon(Icons.arrow_back));
+    await t.pumpAndSettle();
+    expect(find.text('Send code'), findsOneWidget);
+  });
+
+  testWidgets('paging drops old names and resume rechecks access', (t) async {
+    signedIn = true;
+    shops = (r) async => r.url.queryParameters['cursor'] == 'opaque'
+        ? page('Second')
+        : page('First', 'opaque');
+    await start(t);
+    await tap(t, 'Shops');
+    expect(find.text('First'), findsOneWidget);
+    await tap(t, 'Next page');
+    expect(find.text('Second'), findsOneWidget);
+    expect(find.text('First'), findsNothing);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await t.pump();
+    expect(find.text('Second'), findsNothing);
+    signedIn = false;
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await t.pumpAndSettle();
+    expect(find.text('Send code'), findsOneWidget);
   });
 
   for (final sw in [false, true]) {

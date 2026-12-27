@@ -10,11 +10,13 @@ class DeviceList extends StatefulWidget {
     required this.devices,
     required this.onLogout,
     required this.onRefresh,
+    required this.onShops,
     required this.onRevoke,
     this.warning,
   });
   final List<SessionDevice> devices;
   final VoidCallback onRefresh;
+  final VoidCallback onShops;
   final VoidCallback onLogout;
   final ValueChanged<SessionDevice> onRevoke;
   final String? warning;
@@ -45,8 +47,12 @@ class _DeviceListState extends State<DeviceList> {
                     Expanded(
                       child: Text(
                         l.yourDevices,
-                        style: theme.textTheme.headlineSmall,
+                        style: theme.textTheme.titleLarge,
                       ),
+                    ),
+                    TextButton(
+                      onPressed: widget.onShops,
+                      child: Text(l.myShops),
                     ),
                     IconButton(
                       onPressed: widget.onRefresh,

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/generated/app_localizations.dart';
+import '../shell/directory.dart';
 import 'browser_auth_api.dart';
 import 'device_list.dart';
 import 'phone_form.dart';
@@ -17,6 +18,7 @@ class _BrowserLoginState extends State<BrowserLogin>
     with WidgetsBindingObserver {
   BrowserAuthApi? _api;
   List<SessionDevice>? _devices;
+  bool _showShops = false;
   bool _checking = false;
   bool _refreshAgain = false;
   bool _active = false;
@@ -52,6 +54,7 @@ class _BrowserLoginState extends State<BrowserLogin>
       return;
     }
     setState(() {
+      _showShops = false;
       _checking = true;
       _devices = null;
       _logoutFailed = false;
@@ -113,7 +116,11 @@ class _BrowserLoginState extends State<BrowserLogin>
         ),
       );
     }
+    if (_showShops) {
+      return ShopDirectory(load: _api!.shops, onBack: _check);
+    }
     return DeviceList(
+      onShops: () => setState(() => _showShops = true),
       devices: devices,
       warning: _logoutFailed
           ? l.logoutUnconfirmed

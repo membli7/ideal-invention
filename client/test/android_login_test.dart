@@ -18,6 +18,7 @@ void main() {
   final field = find.byType(TextField);
   final button = find.byType(FilledButton);
   int sendStatus = 202;
+  int shopReads = 0;
   int logoutStatus = 204;
   bool failDelete = false;
   Completer<void>? failedSave;
@@ -70,6 +71,23 @@ void main() {
         androidOrigin: origin,
         clientFactory: () => MockClient((r) async {
           expect(r.url.origin, 'https://shop.example.test');
+          if (r.url.path == '/shops') {
+            expect(r.headers['authorization'], 'Bearer ${'a' * 43}');
+            shopReads++;
+            return http.Response(
+              jsonEncode({
+                'shops': [
+                  {
+                    'id': '12345678-1234-4234-8234-123456789abc',
+                    'name': 'Duka',
+                  },
+                ],
+                'next': null,
+              }),
+              200,
+              headers: {'content-type': 'application/json'},
+            );
+          }
           if (r.method == 'GET')
             return http.Response(
               '',
@@ -124,6 +142,7 @@ void main() {
     failedSave = null;
     store.clear();
     requests.clear();
+    shopReads = 0;
   });
   for (final sw in [false, true]) {
     testWidgets('sign-in, proof and interrupted PIN setup sw=$sw', (t) async {
@@ -246,6 +265,23 @@ void main() {
       expect(requests, hasLength(2));
     },
   );
+
+  testWidgets('only show shops after PIN and hide on lock', (t) async {
+    await start(t, 'sw');
+    await submit(t, phone);
+    await submit(t, code);
+    await submit(t, pin);
+    expect(find.text('Maduka'), findsNothing);
+    await authorize(t);
+    expect(shopReads, 0);
+    await t.tap(find.text('Maduka'));
+    await t.pumpAndSettle();
+    expect(shopReads, 1);
+    expect(find.text('Duka'), findsOneWidget);
+    await resume(t);
+    expect(find.text('Duka'), findsNothing);
+    expect(field, findsOneWidget);
+  });
 
   for (final interrupt in [false, true]) {
     testWidgets(

@@ -156,5 +156,45 @@
         "type": "String"
       }
     }
+  },
+  "myShops": "Maduka",
+  "@myShops": {
+    "description": "needs-review"
+  },
+  "loadingShops": "Inapakia maduka…",
+  "@loadingShops": {
+    "description": "needs-review"
+  },
+  "shopOffline": "Hakuna muunganisho.",
+  "@shopOffline": {
+    "description": "needs-review"
+  },
+  "shopError": "Imeshindikana kupakia maduka.",
+  "@shopError": {
+    "description": "needs-review"
+  },
+  "shopSignedOut": "Muda wa kuingia umeisha. Toka kisha uingie tena.",
+  "@shopSignedOut": {
+    "description": "needs-review"
+  },
+  "noShops": "Hakuna maduka bado.",
+  "@noShops": {
+    "description": "needs-review"
+  },
+  "endShops": "Hakuna maduka mengine.",
+  "@endShops": {
+    "description": "needs-review"
+  },
+  "nextShops": "Ukurasa unaofuata",
+  "@nextShops": {
+    "description": "needs-review"
+  },
+  "firstShops": "Ukurasa wa kwanza",
+  "@firstShops": {
+    "description": "needs-review"
+  },
+  "reloadShops": "Onyesha maduka upya",
+  "@reloadShops": {
+    "description": "needs-review"
   }
 }

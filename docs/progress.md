@@ -1448,3 +1448,33 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   authenticated list and test all four states in both languages. No
   live service or physical device tested. This reader has no offline
   storage. T10 remains responsible for offline recording.
+
+## 2026-12-27 · T4 authenticated navigation and screen states
+
+- Verified main 40b4179 and [both language jobs](https://github.com/membli7/ideal-invention/actions/runs/52074667557).
+  Both [formatting jobs](https://github.com/membli7/ideal-invention/actions/runs/52075050796) passed.
+  Require a readable shop list after login on web and after PIN on
+  Android. Show loading, empty, connection and error states separately.
+  Keep names out of inactive screens and clear the page on refresh.
+- Four new browser and Android widget tests failed on missing navigation.
+  A quick failure escaped a FutureBuilder during retry. Catch failures
+  in the initiating operation. A second tap before the next frame then
+  interrupted loading. Ignore overlapping requests and keep the existing
+  transport guards. Desktop target tests found heights of 32 and an icon
+  width of 40. The text, back, refresh and pagination controls now pass
+  the 48 logical pixel checks. Verified both languages at 320 by 568.
+- flutter test --coverage --no-pub passed 107 tests with 1,071/1,111 host
+  lines and all 60 directory lines hit. Confirmed 48 matching messages,
+  placeholder metadata and Swahili review markers. In a disposable test
+  outside the repo, flutter test --no-pub test/peer_test.dart passed for
+  three synthetic accounts against the real Django API on loopback HTTPS,
+  PostgreSQL 17.12 and shop_app. Used local fake SMS. Each Android client
+  transport saw exactly its active shops and logged out.
+- Reviewed the staged diff. Clean staged make check passed with 107 Flutter
+  tests, web build, analysis, 28 server tests and 167 subtests, type,
+  deployment and configured security checks. No new migration or endpoint.
+  No fluent review, phone test or Daybreak scan. Offline display here
+  does not implement T10. An expired access session prompts sign-in.
+- Next verify outstanding hosted jobs on main, then audit T2 through T4
+  in docs/audits/02.md. Keep Gate 1 open until the review, retests and
+  all required checks pass. No stock work before that.

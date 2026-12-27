@@ -102,8 +102,8 @@ Tests: a permission matrix run against every endpoint; shop A can never read or 
 A new endpoint without a matrix entry fails the build.
 
 **T4. Language and app shell**
-- [ ] en/sw localization, language switch, KES and date formatting, navigation, large touch targets.
-- [ ] Empty, loading, offline, and error states.
+- [x] en/sw localization, language switch, KES and date formatting, navigation, large touch targets.
+- [x] Empty, loading, offline, and error states.
 Tests: missing translation key fails the build; widget tests in both languages; small screen.
 **GATE 1: audit `docs/audits/02.md` of T2-T4, then verify the results and resolve all Critical and High findings.**
 

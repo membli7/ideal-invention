@@ -2,6 +2,7 @@ import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/generated/app_localizations.dart';
+import '../shell/directory.dart';
 import 'android_auth_api.dart';
 import 'android_session.dart';
 import 'android_vault.dart';
@@ -13,11 +14,11 @@ class AndroidLogin extends StatefulWidget {
   const AndroidLogin({
     super.key,
     required this.origin,
-    required this.child,
+    required this.home,
     this.clientFactory,
   });
   final String origin;
-  final Widget child;
+  final Widget Function(ShopLoader) home;
   final http.Client Function()? clientFactory;
 
   @override
@@ -159,7 +160,7 @@ class _AndroidLoginState extends State<AndroidLogin>
             onSignOut: _signOut,
             child: Column(
               children: [
-                Expanded(child: widget.child),
+                Expanded(child: widget.home(session.shops)),
                 SafeArea(
                   top: false,
                   child: TextButton(

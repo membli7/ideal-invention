@@ -8,6 +8,7 @@ import 'features/accounts/browser_auth_api.dart';
 import 'features/accounts/browser_login.dart';
 import 'features/accounts/pin_gate.dart';
 import 'features/accounts/pin_lock.dart';
+import 'features/shell/directory.dart';
 import 'l10n/generated/app_localizations.dart';
 
 void main() => runApp(const ShopApp());
@@ -70,7 +71,14 @@ class _ShopAppState extends State<ShopApp> {
     supportedLocales: AppLocalizations.supportedLocales,
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     onGenerateTitle: (context) => AppLocalizations.of(context)!.appTitle,
-    theme: ThemeData(colorSchemeSeed: const Color(0xff00695c)),
+    theme: ThemeData(
+      colorSchemeSeed: const Color(0xff00695c),
+      visualDensity: VisualDensity.standard,
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
+      ),
+      materialTapTargetSize: MaterialTapTargetSize.padded,
+    ),
     home: kIsWeb || widget.browserFactory != null
         ? BrowserLogin(create: widget.browserFactory ?? BrowserAuthApi.current)
         : defaultTargetPlatform == TargetPlatform.android
@@ -79,7 +87,7 @@ class _ShopAppState extends State<ShopApp> {
               : AndroidLogin(
                   origin: widget.androidOrigin,
                   clientFactory: widget.clientFactory,
-                  child: const ShopHome(),
+                  home: (load) => ShopHome(load: load),
                 )
         : const ShopTitle(),
   );
@@ -112,15 +120,33 @@ class _AndroidEntryState extends State<_AndroidEntry> {
   );
 }
 
-class ShopHome extends StatelessWidget {
-  const ShopHome({super.key});
+class ShopHome extends StatefulWidget {
+  const ShopHome({super.key, this.load});
+  final ShopLoader? load;
 
   @override
-  Widget build(BuildContext context) => const ShopTitle();
+  State<ShopHome> createState() => _ShopHomeState();
+}
+
+class _ShopHomeState extends State<ShopHome> {
+  bool _showShops = false;
+  @override
+  Widget build(BuildContext context) {
+    final load = widget.load;
+    if (load == null) return const ShopTitle();
+    if (_showShops) {
+      return ShopDirectory(
+        load: load,
+        onBack: () => setState(() => _showShops = false),
+      );
+    }
+    return ShopTitle(onShops: () => setState(() => _showShops = true));
+  }
 }
 
 class ShopTitle extends StatelessWidget {
-  const ShopTitle({super.key, this.message});
+  const ShopTitle({super.key, this.message, this.onShops});
+  final VoidCallback? onShops;
   final String? message;
 
   @override
@@ -129,26 +155,37 @@ class ShopTitle extends StatelessWidget {
     return Scaffold(
       body: SafeArea(
         child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.storefront,
-                size: 56,
-                color: theme.colorScheme.primary,
-              ),
-              const SizedBox(height: 16),
-              Text(
-                AppLocalizations.of(context)!.appTitle,
-                style: theme.textTheme.headlineSmall,
-                textAlign: TextAlign.center,
-              ),
-              if (message != null)
-                Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Text(message!, textAlign: TextAlign.center),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.storefront,
+                  size: 56,
+                  color: theme.colorScheme.primary,
                 ),
-            ],
+                const SizedBox(height: 16),
+                Text(
+                  AppLocalizations.of(context)!.appTitle,
+                  style: theme.textTheme.headlineSmall,
+                  textAlign: TextAlign.center,
+                ),
+                if (onShops != null) ...[
+                  const SizedBox(height: 24),
+                  FilledButton.icon(
+                    onPressed: onShops,
+                    icon: const Icon(Icons.store),
+                    label: Text(AppLocalizations.of(context)!.myShops),
+                  ),
+                ],
+                if (message != null)
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Text(message!, textAlign: TextAlign.center),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
