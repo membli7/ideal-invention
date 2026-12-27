@@ -223,6 +223,13 @@ barcode (empty if absent) and sell_price_cents. Only owners receive
 reorder_thousandths and the integer version. Price and reorder level use the same exact digit strings as
 creation. No creation digest, cost or quantity on hand is returned.
 
+Successful pages include X-Can-Manage-Products with value 1 only
+for a member allowed to manage products in the selected shop. The
+client uses this display hint even on empty lists. A missing, malformed
+or inconsistent hint keeps the catalog read-only. The JSON shape stays
+unchanged. Never accept a hint from the client as authorization.
+Every archived search and write checks membership and permission again.
+
 ## T5 editing and archiving
 
 Use the same login, CSRF, origin and body rules as product creation.

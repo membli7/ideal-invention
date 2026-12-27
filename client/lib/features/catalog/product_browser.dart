@@ -77,15 +77,17 @@ class _ProductBrowserState extends State<ProductBrowser> {
     _open(
       ProductQuery(
         widget.shopId,
+        archived: _applied.archived,
         term: !_barcode && value.isNotEmpty ? value : null,
         barcode: _barcode && value.isNotEmpty ? value : null,
       ),
     );
   }
 
-  void _move(String? cursor) => _open(
+  void _move(String? cursor, {bool? archived}) => _open(
     ProductQuery(
       widget.shopId,
+      archived: archived ?? _applied.archived,
       term: _applied.term,
       barcode: _applied.barcode,
       cursor: cursor,
@@ -127,6 +129,14 @@ class _ProductBrowserState extends State<ProductBrowser> {
                       l.products,
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
+                    if (page?.canManage == true)
+                      FilterChip(
+                        selected: _applied.archived,
+                        label: Text(l.archivedProducts),
+                        onSelected: (value) => _move(null, archived: value),
+                      )
+                    else if (_applied.archived)
+                      Text(l.archivedProducts),
                     FilterChip(
                       label: Text(l.barcode),
                       selected: _barcode,

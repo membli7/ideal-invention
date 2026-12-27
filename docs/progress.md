@@ -1741,3 +1741,24 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   browser interaction or camera test. Daybreak still unavailable.
 - Next expose owner-only archived searches even when the active list
   is empty. Verify server-side permission and hide controls on ambiguity.
+
+## 2026-12-28 · T5 owner archive browsing
+
+- Verified main 0a38249. Hosted run 52179698762 check passed, Android
+  pending. Run 52180083282 pending. Preserve the existing JSON contract.
+  Show archive filters to owners even without active products. Keep all
+  changes and archive reads protected by current server permissions.
+- Isolated PostgreSQL 17.12 runtime suite first failed the missing
+  management header. Recheck passed all 67 tests, including owner,
+  attendant, other shop and error cases. Migrate, makemigrations --check
+  and 59 account tests passed. No schema changes.
+- flutter test --no-pub test/browser_login_test.dart first failed both
+  languages. Fixed case-insensitive hint lookup. Rerun with --coverage
+  and test/android_login_test.dart passed 38 tests. Reviewed the diff,
+  filter retention, no-store and missing or contradictory hints.
+- Clean staged make check passed with 129 Flutter tests, web build, 31
+  server tests and 249 subtests, typing, lint, deploy and security checks.
+  Recheck docs, whitespace and secrets. No real device or fluent review.
+  Daybreak credits exhausted.
+- Next verify client product writes with exact decimal inputs, immutable
+  request IDs, CSRF, PIN interruption and strict reply matching.

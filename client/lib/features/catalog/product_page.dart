@@ -85,12 +85,17 @@ final class ProductSummary {
 }
 
 final class ProductPage {
-  const ProductPage._(this.products, this.next);
+  const ProductPage._(this.products, this.next, this.canManage);
+  final bool canManage;
   final List<ProductSummary> products;
   final String? next;
   static const maxBytes = 262144;
 
-  static ProductPage decode(List<int> bytes, String? previous) {
+  static ProductPage decode(
+    List<int> bytes,
+    String? previous, {
+    String? managementHint,
+  }) {
     if (bytes.length > maxBytes) throw const InvalidProductPage();
     final Object? page;
     try {
@@ -116,7 +121,11 @@ final class ProductPage {
         }
         products.add(product);
       }
-      return ProductPage._(List.unmodifiable(products), next);
+      // Default to read-only for older servers and inconsistent projections.
+      final canManage =
+          managementHint == '1' &&
+          (products.isEmpty || products.first.version != null);
+      return ProductPage._(List.unmodifiable(products), next, canManage);
     }
     throw const InvalidProductPage();
   }

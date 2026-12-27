@@ -2,7 +2,12 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
-http.Response productList({bool empty = false, String? next}) => http.Response(
+http.Response productList({
+  bool empty = false,
+  bool owner = false,
+  String? hint,
+  String? next,
+}) => http.Response(
   jsonEncode({
     'products': [
       if (!empty)
@@ -13,10 +18,14 @@ http.Response productList({bool empty = false, String? next}) => http.Response(
           'unit': 'L',
           'barcode': '00123',
           'sell_price_cents': '4590',
+          if (owner) ...{'version': 1, 'reorder_thousandths': '1000'},
         },
     ],
     'next': next,
   }),
   200,
-  headers: {'content-type': 'application/json'},
+  headers: {
+    'content-type': 'application/json',
+    if (hint != null) 'X-Can-Manage-Products': hint,
+  },
 );

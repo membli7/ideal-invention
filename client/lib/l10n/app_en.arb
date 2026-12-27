@@ -70,5 +70,6 @@
   "emptyProducts": "No products yet.",
   "noProducts": "No products found.",
   "productError": "Could not load products.",
-  "refreshProducts": "Refresh products"
+  "refreshProducts": "Refresh products",
+  "archivedProducts": "Archived"
 }

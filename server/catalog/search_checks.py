@@ -82,6 +82,27 @@ class ProductSearchTests(SimpleTestCase):
         self.assertTrue(revoke_access(self.staff))
         self.assertEqual(self.get(self.staff, q=self.tag).status_code, 401)
 
+    def test_management_hint_follows_scope_even_on_an_empty_page(self) -> None:
+        header = "X-Can-Manage-Products"
+        missing = uuid4().hex
+        for token, expected in ((self.owner, "1"), (self.staff, None)):
+            for term in (missing, self.tag):
+                response = self.get(token, q=term)
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.get(header), expected)
+                self.assertIn("no-store", response["Cache-Control"])
+                if term == missing:
+                    self.assertEqual(response.json(), {"products": [], "next": None})
+        self.assertEqual(self.get(self.owner, archived="1").get(header), "1")
+        for denied in (
+            self.get(self.other),
+            self.get(self.staff, archived="1"),
+            self.get(self.owner, q=""),
+            self.get(""),
+        ):
+            self.assertGreaterEqual(denied.status_code, 400)
+            self.assertNotIn(header, denied)
+
     def test_archived_view_requires_owner(self) -> None:
         with shop_scope(OWNER, FIRST, Action.MANAGE_PRODUCTS):
             row = item()

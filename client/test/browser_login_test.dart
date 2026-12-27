@@ -257,6 +257,63 @@ void main() {
     expect(find.text('Maziwa'), findsOneWidget);
   });
 
+  for (final sw in [false, true]) {
+    testWidgets('owner can search archives from empty catalog sw=$sw', (
+      t,
+    ) async {
+      signedIn = true;
+      final queries = <Map<String, String>>[];
+      shops = (r) async {
+        if (r.url.path == '/shops') return page('Demo');
+        final params = r.url.queryParameters;
+        queries.add(params);
+        return productList(
+          empty: !params.containsKey('archived'),
+          owner: true,
+          hint: '1',
+        );
+      };
+      await start(t, sw);
+      await tap(t, sw ? 'Maduka' : 'Shops');
+      await tap(t, 'Demo');
+      final archive = sw ? 'Zilizohifadhiwa' : 'Archived';
+      await tap(t, archive);
+      expect(find.text(sw ? 'Maziwa' : 'Milk'), findsOneWidget);
+      await t.enterText(find.byType(TextField), 'ilk');
+      await t.tap(find.byIcon(Icons.search));
+      await t.pumpAndSettle();
+      await tap(t, archive);
+      expect(queries, [
+        {},
+        {'archived': '1'},
+        {'archived': '1', 'q': 'ilk'},
+        {'q': 'ilk'},
+      ]);
+      expect(t.takeException(), isNull);
+    });
+  }
+  testWidgets(
+    'missing, malformed or contradictory management hints cannot expose archives',
+    (t) async {
+      signedIn = true;
+      shops = (r) async =>
+          r.url.path == '/shops' ? page('Demo') : productList();
+      await start(t);
+      await tap(t, 'Shops');
+      await tap(t, 'Demo');
+      expect(find.text('Archived'), findsNothing);
+      for (final reply in [
+        productList(owner: true),
+        productList(owner: true, hint: 'true'),
+        productList(hint: '1'),
+      ]) {
+        shops = (_) async => reply;
+        await tap(t, 'Refresh products');
+        expect(find.text('Archived'), findsNothing);
+      }
+    },
+  );
+
   testWidgets('changing language keeps a pending code and sends nothing', (
     t,
   ) async {

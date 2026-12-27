@@ -232,5 +232,9 @@
   "refreshProducts": "Pakia bidhaa tena",
   "@refreshProducts": {
     "description": "needs-review"
+  },
+  "archivedProducts": "Zilizohifadhiwa",
+  "@archivedProducts": {
+    "description": "needs-review"
   }
 }

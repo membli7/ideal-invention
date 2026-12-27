@@ -63,6 +63,6 @@ final class ShopPage {
     cursor: cursor,
     access: access,
     limit: 131072,
-    decode: _decode,
+    decode: (bytes, previous, _) => _decode(bytes, previous),
   );
 }

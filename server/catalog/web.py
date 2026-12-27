@@ -30,16 +30,18 @@ def products(request: HttpRequest, shop_id: UUID) -> HttpResponse:
         ):
             return HttpResponse(status=400)
         try:
-            return JsonResponse(
-                list_products(
-                    user,
-                    shop_id,
-                    term=params.get("q"),
-                    barcode=params.get("barcode"),
-                    archived=params.get("archived") == "1",
-                    cursor=params.get("cursor"),
-                )
+            page, can_manage = list_products(
+                user,
+                shop_id,
+                term=params.get("q"),
+                barcode=params.get("barcode"),
+                archived=params.get("archived") == "1",
+                cursor=params.get("cursor"),
             )
+            response = JsonResponse(page)
+            if can_manage:
+                response["X-Can-Manage-Products"] = "1"
+            return response
         except ShopNotVisible:
             return HttpResponse(status=404)
         except PermissionError:

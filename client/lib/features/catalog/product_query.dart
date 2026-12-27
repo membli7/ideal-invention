@@ -53,7 +53,16 @@ final class ProductQuery {
       cursor: cursor,
       access: access,
       limit: ProductPage.maxBytes,
-      decode: ProductPage.decode,
+      decode: (bytes, previous, headers) {
+        final hints = headers.entries.where(
+          (e) => e.key.toLowerCase() == 'x-can-manage-products',
+        );
+        return ProductPage.decode(
+          bytes,
+          previous,
+          managementHint: hints.singleOrNull?.value,
+        );
+      },
     );
   }
 }

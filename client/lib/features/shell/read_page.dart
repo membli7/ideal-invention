@@ -18,7 +18,7 @@ Future<T> readPage<T>(
   required String? cursor,
   required String? access,
   required int limit,
-  required T Function(List<int>, String?) decode,
+  required T Function(List<int>, String?, Map<String, String>) decode,
   Map<String, String> filters = const {},
 }) async {
   if (origin.scheme != 'https' ||
@@ -56,7 +56,7 @@ Future<T> readPage<T>(
       if (bytes.length + chunk.length > limit) throw const AuthFailure();
       bytes.addAll(chunk);
     }
-    return decode(bytes, cursor);
+    return decode(bytes, cursor, response.headers);
   }
 
   try {

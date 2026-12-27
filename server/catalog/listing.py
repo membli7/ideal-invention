@@ -9,7 +9,7 @@ from django.db.models import Q
 
 from accounts.models import User
 from shops.models import Membership
-from shops.permissions import Action
+from shops.permissions import Action, allows
 from shops.scope import shop_scope
 
 from .models import Product
@@ -41,7 +41,7 @@ def list_products(
     barcode: str | None,
     archived: bool,
     cursor: str | None,
-) -> dict[str, object]:
+) -> tuple[dict[str, object], bool]:
     if term is not None and (
         not 1 <= len(term) <= 120
         or not term.isprintable()
@@ -83,4 +83,4 @@ def list_products(
             "next": signer.sign(str(rows[PAGE_SIZE - 1].pk))
             if len(rows) > PAGE_SIZE
             else None,
-        }
+        }, allows(member.role, Action.MANAGE_PRODUCTS)
