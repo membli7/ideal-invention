@@ -130,3 +130,19 @@ final class ProductPage {
     throw const InvalidProductPage();
   }
 }
+
+/// CSV preview uses the same six input fields without an ID or version.
+void validatePreviewFields(Map<String, String> fields) {
+  try {
+    _label(fields['name_en'], 120);
+    _label(fields['name_sw'], 120);
+    _label(fields['unit'], 32);
+    _number(fields['sell_price_cents'], minimum: 1);
+    _number(fields['reorder_thousandths'], minimum: 0);
+    final code = fields['barcode'];
+    if (fields.length != 6 || code == null || !_code.hasMatch(code))
+      throw const FormatException();
+  } on InvalidProductPage {
+    throw const FormatException();
+  }
+}

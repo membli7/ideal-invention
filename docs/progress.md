@@ -1869,3 +1869,31 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   trips near zero and the exact maximum. Daybreak still unavailable.
 - Next implement strict Flutter CSV preview and confirmation decoding,
   then wire authenticated requests and file selection. No end-to-end UI yet.
+
+## 2026-12-28 · T5 Flutter CSV preview and confirmation data
+
+- Verified main c7ff37a and read back all eight preceding commits in this
+  run. Both hosted jobs passed through 77d913e. Check passed on 52181608646
+  with Android pending. Run 52181916698 pending.
+- Require bounded, typed rows, fail closed on row errors, preserve the
+  reviewed file and reuse one ordered set of UUIDs on retry. flutter test
+  --no-pub test/product_import_test.dart failed on the missing decoder.
+  An extra regression exposed loss of the initial UTF-8 BOM. Fixed it
+  and reran with test/product_page_test.dart. All eight passed.
+- Reviewed diff for payload limits, invalid fields, duplicate barcodes,
+  unknown error codes and mismatched confirmation replies. In a disposable
+  restricted PostgreSQL database, Django preview returned 323104 bytes
+  for a 200-row synthetic file. dart import_probe.dart preserved the
+  original bytes including BOM and produced a 114288-byte request. Two
+  simultaneous confirmations yielded 200 products and 200 events total.
+  dart compile js web_import_probe.dart plus Node verified 200 distinct
+  stable UUIDs and matched the reply. No live external services.
+- Clean staged make check passed with 151 Flutter tests, web build, 36
+  server tests, 293 subtests, typing, lint, deploy and configured scanners.
+  Recheck docs, whitespace and secrets. Last schema unchanged, 59 account
+  and 73 restricted tests passed for c7ff37a. Daybreak credits exhausted.
+- Next recheck hosted jobs then test authenticated Flutter CSV preview
+  and confirmation requests on Android and web. Bound responses, retain
+  IDs across uncertain retries and check lock/close during upload. Add
+  file selection and bilingual review UI before moving on to photos and
+  camera scanning. No physical device or fluent Swahili review yet.
