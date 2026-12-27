@@ -3,7 +3,7 @@ from django.urls import path
 from django.views.decorators.http import require_GET
 
 from accounts import android_web, web
-from shops.web import audit_history, shops
+from shops.web import audit_history, memberships, shops
 
 
 @require_GET
@@ -14,6 +14,7 @@ def health(request: HttpRequest) -> JsonResponse:
 urlpatterns = [
     path("health", health),
     path("shops", shops),
+    path("shops/<uuid:shop_id>/memberships", memberships),
     path("shops/<uuid:shop_id>/audit", audit_history),
     path("auth/csrf", web.csrf_cookie),
     path("auth/otp/request", web.otp_request),

@@ -27,7 +27,7 @@ def _identity(user: User) -> Iterator[None]:
         with connection.cursor() as cursor:
             cursor.execute(
                 "SELECT set_config('shop.user_id', %s, true), "
-                "set_config('shop.shop_id', '', true)",
+                "set_config('shop.shop_id', '', true), set_config('shop.staff', 'off', true)",
                 [str(user.pk)],
             )
         yield
@@ -57,6 +57,9 @@ def shop_scope(user: User, shop_id: UUID, action: Action) -> Iterator[Membership
                 "SELECT set_config('shop.shop_id', %s, true)", [str(shop_id)]
             )
         if allows(membership.role, action):
+            if action is Action.MANAGE_STAFF:
+                with connection.cursor() as cursor:
+                    cursor.execute("SELECT set_config('shop.staff', 'on', true)")
             yield membership
             return
         # No caller code has run. Commit the denial before raising, so the

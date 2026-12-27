@@ -1260,3 +1260,25 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
 - Next verify the hosted checks and test owner-only membership listing.
   Require selected-shop scope without widening ordinary self-only queries.
   Staff mutations and account-level revocation history remain open.
+
+## 2026-12-27 · T3 selected shop staff listing
+
+- Reconciled main at 6fab285. Both [creation service jobs](https://github.com/membli7/ideal-invention/actions/runs/52042135761)
+  passed. Require owner-only membership lists even when an account owns
+  another shop. Three tests first failed on missing HTTP routes and
+  self-only membership reads. Kept the existing self-only policy and
+  limited additional reads to explicit staff scope plus an active owner
+  check in the selected shop. Reviewed the SQL, query fields and diff.
+- On disposable PostgreSQL 17.12, manage.py migrate passed on an empty
+  database and after the previous tree. No migration drift. manage.py
+  test accounts passed 56 tests. All 31 runtime tests passed on both
+  paths. Setting the staff flag alone did not authorize an attendant.
+  Checked inactive rows, foreign shops, stale scope, paging and projection.
+- sh -n tools/check_services.sh and clean staged make check passed with
+  28 server tests, 166 subtests, 85 Flutter tests, web build, analyzer,
+  strict typing, deployment and security checks. No new write permissions.
+  Daybreak remains unavailable due to credits.
+- Next verify hosted PostgreSQL 19 and Android. Test idempotent attendant
+  grants, removal, authorization on the next access and atomic audit
+  attribution. Keep self-grants and owner changes forbidden. Account
+  revocation history and the T3 completion review are still pending.

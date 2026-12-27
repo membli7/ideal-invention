@@ -144,3 +144,12 @@ occurred_at in UTC. Return the newest 50 first, ordered by timestamp and
 then event UUID. The next cursor is null at the end. A cursor from another
 shop or account is invalid. Recheck access before decoding each cursor.
 Never include contact details, submitted payloads or credentials.
+
+## T3 membership list
+
+GET /shops/{shop_id}/memberships lists active and inactive memberships
+for that shop's active owner. Each entry in memberships contains id,
+user_id, role and active. No contact details or login credentials are
+included. Results use UUID order with 50 entries per page. Pass next
+back as cursor until null. A cursor is valid only for the same owner and
+shop. The credential and denial responses match audit history.

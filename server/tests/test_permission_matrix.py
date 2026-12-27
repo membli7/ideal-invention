@@ -10,7 +10,7 @@ from django.urls import URLPattern, URLResolver, get_resolver, include, path, re
 from accounts import android_web, web
 from accounts.sms import MemorySmsProvider
 from config.urls import health
-from shops.web import audit_history, shops
+from shops.web import audit_history, memberships, shops
 
 
 class Endpoint(NamedTuple):
@@ -32,6 +32,7 @@ class Endpoint(NamedTuple):
 MATRIX = (
     Endpoint("health", health, "GET", 200),
     Endpoint("shops", shops, "GET, POST"),
+    Endpoint("shops/<uuid:shop_id>/memberships", memberships, "GET"),
     Endpoint("shops/<uuid:shop_id>/audit", audit_history, "GET"),
     Endpoint("auth/csrf", web.csrf_cookie, "GET", 204),
     Endpoint("auth/otp/request", web.otp_request, "POST", 400),

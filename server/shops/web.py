@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from uuid import UUID
 
 from django.conf import settings
@@ -14,6 +15,7 @@ from audit.history import history
 from .creation import RequestConflict, create_shop
 from .listing import list_shops
 from .scope import ShopNotVisible
+from .staff import list_staff
 
 
 @sensitive_variables()
@@ -37,7 +39,7 @@ def shops(request: HttpRequest) -> HttpResponse:
         return HttpResponse(status=401, headers={"WWW-Authenticate": "Bearer"})
     if request.method == "POST":
         return _create(request, user)
-    return _list(request, user)
+    return _list(request, lambda cursor: list_shops(user, cursor))
 
 
 @never_cache
@@ -46,11 +48,20 @@ def audit_history(request: HttpRequest, shop_id: UUID) -> HttpResponse:
     user = _principal(request)
     if user is None:
         return HttpResponse(status=401, headers={"WWW-Authenticate": "Bearer"})
-    return _list(request, user, shop_id)
+    return _list(request, lambda cursor: history(user, shop_id, cursor))
+
+
+@never_cache
+@require_GET
+def memberships(request: HttpRequest, shop_id: UUID) -> HttpResponse:
+    user = _principal(request)
+    if user is None:
+        return HttpResponse(status=401, headers={"WWW-Authenticate": "Bearer"})
+    return _list(request, lambda cursor: list_staff(user, shop_id, cursor))
 
 
 def _list(
-    request: HttpRequest, user: User, shop_id: UUID | None = None
+    request: HttpRequest, page: Callable[[str | None], dict[str, object]]
 ) -> HttpResponse:
     if (
         request.read(1)
@@ -60,9 +71,7 @@ def _list(
         return HttpResponse(status=400)
     try:
         cursor = request.GET.get("cursor")
-        if shop_id is None:
-            return JsonResponse(list_shops(user, cursor))
-        return JsonResponse(history(user, shop_id, cursor))
+        return JsonResponse(page(cursor))
     except ShopNotVisible:
         return HttpResponse(status=404)
     except PermissionError:

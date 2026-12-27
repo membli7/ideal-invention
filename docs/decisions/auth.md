@@ -349,3 +349,16 @@ tables, a fixed search path and public execution revoked. Use the separate
 non-superuser migration role. See PostgreSQL guidance on
 [function privileges](https://www.postgresql.org/docs/current/sql-createfunction.html)
 and [row policies](https://www.postgresql.org/docs/current/sql-createpolicy.html).
+
+## T3 · Owner-only membership reads
+
+Keep membership discovery limited to the current account. Resolve the
+owner's active membership before setting a transaction-local staff flag.
+The flag alone confers no authority. A PostgreSQL policy also checks the
+selected shop and calls a fixed, no-argument function returning only
+whether the account owns that shop. This avoids recursion through the
+membership read policy. The function runs under the separate migration
+role with a fixed search path, a policy limited to the current owner's
+row and no public execution. It grants no membership writes. Recheck the
+account's selected-shop role on every page, including for users who own
+one shop and attend another.
