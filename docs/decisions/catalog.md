@@ -56,3 +56,32 @@ product field including barcode. The trigger writes one audit event with
 the product ID. Roll back the request, product and event together on error.
 Before T6, review unit changes against existing stock and preserve the
 units and prices on historical movements and sales.
+
+## CSV preview and spreadsheet output
+
+T5 working limits for small shops are 128 KiB per UTF-8 CSV and 200
+data rows. Allow an initial UTF-8 BOM. Require this exact comma-separated
+header and standard double-quote escapes.
+
+```csv
+name_en,name_sw,unit,barcode,sell_price_kes,reorder_level
+```
+
+Use decimal points with no grouping or signs. Allow up to two fractional
+digits for price and three for reorder level. Preserve barcode zeros.
+Use the first physical line number of each record, including the header
+as line one. Invalid rows have an error code and no usable payload.
+Mark every valid row sharing a nonempty barcode in the file. Invalid
+encoding, structure or limits reject the file. Preview never persists
+uploads, assigns product IDs or changes the catalog. The owner must
+review before confirmation. Check existing shop codes including archived
+products and validate all fields and authorization again when committing.
+
+For spreadsheet output, quote every cell, double embedded quotes and
+prefix possible formula cells with the visible marker `text: `. Include
+leading whitespace, hidden formatting and full-width variants in tests.
+This changes the displayed text for risky cells. Only use it on export.
+The comma-delimited representation assumes a CSV reader that respects
+quoted fields. Check target spreadsheet software separately before pilot.
+See [Python CSV](https://docs.python.org/3.12/library/csv.html) and
+[OWASP CSV injection](https://owasp.org/www-community/attacks/CSV_Injection).

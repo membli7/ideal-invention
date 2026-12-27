@@ -58,20 +58,21 @@ def parse_product(data: Mapping[str, object]) -> ProductInput:
     key = UUID(raw)
     if key.version != 4 or str(key) != raw:
         raise ValueError
-    barcode = data["barcode"]
-    if not isinstance(barcode, str) or not re.fullmatch(r"[!-~]{0,128}", barcode):
-        raise ValueError
     price = parse_digits(data["sell_price_cents"])
     thousandths = parse_digits(data["reorder_thousandths"])
     level = Decimal(f"{thousandths}e-3")
     if not 1 <= price <= MAX_CENTS or level > MAX_QUANTITY:
         raise ValueError
-    return ProductInput(
-        key,
+    return ProductInput(key, *product_labels(data), price, level)
+
+
+def product_labels(data: Mapping[str, object]) -> tuple[str, str, str, str | None]:
+    barcode = data["barcode"]
+    if not isinstance(barcode, str) or not re.fullmatch(r"[!-~]{0,128}", barcode):
+        raise ValueError
+    return (
         _label(data["name_en"], 120),
         _label(data["name_sw"], 120),
         _label(data["unit"], 32),
         barcode or None,
-        price,
-        level,
     )

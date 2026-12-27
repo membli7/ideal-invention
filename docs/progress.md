@@ -1804,3 +1804,24 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   in memory only until dismissal or lock. No new schema. Next implement
   bounded CSV parsing, line errors and formula handling. Upload, preview
   confirmation, photos and camera scanning remain open within T5.
+
+## 2026-12-28 · T5 CSV preview parsing and spreadsheet output
+
+- Main 71e7273 confirmed. Both jobs passed on 52180373342. Check
+  passed on 52180671904, Android pending. Run 52181034910 pending.
+- Require bounded UTF-8 input, exact prices and quantities, row numbers,
+  duplicate errors and formula handling. Reviewed Python CSV and OWASP
+  guidance. Recorded working file, row and formatting limits in the
+  catalog decision. No upload endpoint in this step.
+- python -m pytest -q tests/test_product_csv.py failed on the missing
+  module. Reran with tests/test_product_input.py after sharing product
+  validators and fixing Ruff C408. 8 tests and 75 subtests passed.
+  Reviewed diff including BOM, malformed UTF-8, quoted lines, invalid
+  numbers, duplicate codes, full-width formulas and escaping.
+- PostgreSQL 17.12 migrate, makemigrations --check, 59 account tests and
+  67 restricted tests passed. Clean staged make check passed with 36
+  server tests, 273 subtests, 147 Flutter tests, web build, lint, typing,
+  deployment and scanners. Recheck docs, whitespace and secrets.
+  No spreadsheet application test. Daybreak credits exhausted.
+- Next add owner-only, rate-limited CSV preview with a matrix entry,
+  shop-scoped barcode checks including archives and zero catalog writes.
