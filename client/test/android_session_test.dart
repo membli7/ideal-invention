@@ -9,6 +9,7 @@ import 'package:ideal_invention/features/accounts/android_auth_api.dart';
 import 'package:ideal_invention/features/accounts/android_session.dart';
 import 'package:ideal_invention/features/accounts/android_vault.dart';
 import 'package:ideal_invention/features/accounts/pin_lock.dart';
+import 'package:ideal_invention/features/catalog/product_query.dart';
 
 import 'support/restart.dart';
 import 'support/session_round_trip.dart';
@@ -36,6 +37,10 @@ void main() {
       Uri.parse('https://shop.example.test'),
       MockClient((r) async {
         if (r.method == 'GET' && r.url.path == '/shops') return reply(r);
+        if (r.method == 'GET' &&
+            r.url.path ==
+                '/shops/12345678-1234-4234-8234-123456789abc/products')
+          return reply(r);
         if (r.method == 'GET')
           return http.Response(
             '',
@@ -130,6 +135,58 @@ void main() {
     readingPair = session.lock;
     reply = (_) async => fail('unexpected request');
     await expectLater(session.shops(null), throwsA(isA<AuthFailure>()));
+  });
+
+  test(
+    'product reads require an open PIN and discard replies after locking',
+    () async {
+      final failure = throwsA(isA<AuthFailure>());
+      await expectLater(
+        session.products(
+          const ProductQuery('12345678-1234-4234-8234-123456789abc'),
+        ),
+        failure,
+      );
+      await login();
+      final started = Completer<void>();
+      final response = Completer<http.Response>();
+      reply = (r) {
+        expect(r.headers['authorization'], 'Bearer ${'a' * 43}');
+        started.complete();
+        return response.future;
+      };
+      final reading = session.products(
+        const ProductQuery('12345678-1234-4234-8234-123456789abc'),
+      );
+      await started.future;
+      session.lock();
+      response.complete(
+        http.Response(
+          jsonEncode({'products': [], 'next': null}),
+          200,
+          headers: {'content-type': 'application/json'},
+        ),
+      );
+      await expectLater(reading, failure);
+      await expectLater(
+        session.products(
+          const ProductQuery('12345678-1234-4234-8234-123456789abc'),
+        ),
+        failure,
+      );
+    },
+  );
+
+  test('interruption during access lookup sends no product request', () async {
+    await login();
+    readingPair = session.lock;
+    reply = (_) async => fail('unexpected request');
+    await expectLater(
+      session.products(
+        const ProductQuery('12345678-1234-4234-8234-123456789abc'),
+      ),
+      throwsA(isA<AuthFailure>()),
+    );
   });
 
   test(

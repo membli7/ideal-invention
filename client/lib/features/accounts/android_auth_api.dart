@@ -4,6 +4,8 @@ import 'dart:io' show Cookie;
 
 import 'package:http/http.dart' as http;
 
+import '../catalog/product_page.dart';
+import '../catalog/product_query.dart';
 import '../shell/shop_page.dart';
 import 'android_vault.dart';
 import 'login_challenge.dart';
@@ -31,6 +33,16 @@ final class AndroidAuthApi {
   void close() {
     _ended = true;
     _client.close();
+  }
+
+  Future<ProductPage> products(
+    AndroidTokens current,
+    ProductQuery query,
+  ) async {
+    if (_ended) throw const AuthFailure();
+    final page = await query.read(_client, _origin, access: current.access);
+    if (_ended) throw const AuthFailure();
+    return page;
   }
 
   Future<ShopPage> shops(AndroidTokens current, String? cursor) async {

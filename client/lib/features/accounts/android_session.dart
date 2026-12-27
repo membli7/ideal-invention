@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import '../catalog/product_page.dart';
+import '../catalog/product_query.dart';
 import '../shell/shop_page.dart';
 import 'android_auth_api.dart';
 import 'android_vault.dart';
@@ -121,17 +123,24 @@ final class AndroidSession implements LocalLock, PhoneLogin {
     });
   }
 
-  Future<ShopPage> shops(String? cursor) => _exclusive(() async {
-    if (!isOpen) throw const AuthFailure();
-    final generation = _generation;
-    final current = await _vault.read();
-    if (current == null || !isOpen || generation != _generation) {
-      throw const AuthFailure();
-    }
-    final page = await _api.shops(current, cursor);
-    if (!isOpen || generation != _generation) throw const AuthFailure();
-    return page;
-  });
+  Future<ShopPage> shops(String? cursor) =>
+      _read((tokens) => _api.shops(tokens, cursor));
+
+  Future<ProductPage> products(ProductQuery query) =>
+      _read((tokens) => _api.products(tokens, query));
+
+  Future<T> _read<T>(Future<T> Function(AndroidTokens) load) =>
+      _exclusive(() async {
+        if (!isOpen) throw const AuthFailure();
+        final generation = _generation;
+        final current = await _vault.read();
+        if (current == null || !isOpen || generation != _generation) {
+          throw const AuthFailure();
+        }
+        final page = await load(current);
+        if (!isOpen || generation != _generation) throw const AuthFailure();
+        return page;
+      });
 
   Future<void> refresh() => _exclusive(() async {
     if (!isOpen) throw const AuthFailure();

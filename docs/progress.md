@@ -1704,3 +1704,21 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
 - Next verify outstanding hosted jobs and connect the product reader
   to authenticated browser and Android sessions. Test bounded replies,
   redirection, locked access and responses arriving after logout.
+
+## 2026-12-28 · T5 authenticated product reads
+
+- Verified both hosted jobs for 2e28475, 3357479 and 1f468e5. Matched
+  main tree 22e352c before editing. Daybreak reported exhausted credits.
+- Require scoped reads with separate browser and Android credentials.
+  flutter test --no-pub test/product_read_test.dart test/android_session_test.dart
+  failed on missing product reads. Rerun with --coverage and
+  test/shop_page_test.dart passed 33 tests. flutter analyze passed.
+  Reviewed the diff for URL encoding, redirects, byte limits, rejected
+  input, late replies on close and Android lock during credential lookup.
+- PostgreSQL 17.12 migrate and makemigrations --check passed in isolation.
+  59 account and 66 restricted database tests passed. No schema change.
+  Clean staged make check passed including 119 Flutter tests, web build,
+  31 server tests with 249 subtests, formatting, typing, deployment checks
+  and configured scanners. Recheck docs, whitespace and secrets after log.
+- No live services or device run. Next connect the shop directory to the
+  bilingual product list and test navigation, search, paging and lock.

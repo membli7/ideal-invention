@@ -4,6 +4,8 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
+import '../catalog/product_page.dart';
+import '../catalog/product_query.dart';
 import '../shell/shop_page.dart';
 import 'browser_cookie_stub.dart'
     if (dart.library.js_interop) 'browser_cookie_web.dart';
@@ -48,6 +50,12 @@ final class BrowserAuthApi implements PhoneLogin {
     _closed = true;
     _client.close();
   }
+
+  Future<ProductPage> products(ProductQuery query) => _exclusive(() async {
+    final page = await query.read(_client, _origin);
+    if (_closed) throw const AuthFailure();
+    return page;
+  });
 
   Future<ShopPage> shops(String? cursor) => _exclusive(() async {
     final page = await ShopPage.read(_client, _origin, cursor);

@@ -1,14 +1,12 @@
-import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
 import '../accounts/login_challenge.dart';
 
-/// A failed connection is not proof of an empty shop list.
-final class ShopOffline implements Exception {
-  const ShopOffline();
-}
+import 'read_page.dart';
+
+export 'read_page.dart' show ShopOffline;
 
 final class ShopPage {
   ShopPage._(this.names, this.next);
@@ -58,51 +56,13 @@ final class ShopPage {
     Uri origin,
     String? cursor, {
     String? access,
-  }) async {
-    if (origin.scheme != 'https' ||
-        origin.host.isEmpty ||
-        origin.userInfo.isNotEmpty ||
-        (cursor != null && !_cursor.hasMatch(cursor))) {
-      throw const AuthFailure();
-    }
-    final target = origin
-        .resolve('/shops')
-        .replace(queryParameters: cursor == null ? null : {'cursor': cursor});
-    final abort = Completer<void>();
-    final request = http.AbortableRequest(
-      'GET',
-      target,
-      abortTrigger: abort.future,
-    )..followRedirects = false;
-    if (access != null) request.headers['authorization'] = 'Bearer $access';
-
-    Future<ShopPage> receive() async {
-      final response = await client.send(request);
-      if (response.statusCode != 200) throw AuthFailure(response.statusCode);
-      if (response.headers['content-type']?.split(';').first.trim() !=
-          'application/json') {
-        throw const AuthFailure();
-      }
-      final bytes = <int>[];
-      await for (final chunk in response.stream) {
-        if (bytes.length + chunk.length > 131072) throw const AuthFailure();
-        bytes.addAll(chunk);
-      }
-      return _decode(bytes, cursor);
-    }
-
-    try {
-      return await receive().timeout(const Duration(seconds: 15));
-    } on TimeoutException {
-      throw const ShopOffline();
-    } on http.ClientException {
-      throw const ShopOffline();
-    } on AuthFailure {
-      rethrow;
-    } on Exception {
-      throw const AuthFailure();
-    } finally {
-      abort.complete();
-    }
-  }
+  }) => readPage(
+    client,
+    origin,
+    path: '/shops',
+    cursor: cursor,
+    access: access,
+    limit: 131072,
+    decode: _decode,
+  );
 }
