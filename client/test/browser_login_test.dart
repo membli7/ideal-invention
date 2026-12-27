@@ -105,6 +105,25 @@ void main() {
     await t.pumpAndSettle();
   }
 
+  testWidgets('changing language keeps a pending code and sends nothing', (
+    t,
+  ) async {
+    await start(t);
+    await submit(t, phone);
+    expect(find.text('Verify code'), findsOneWidget);
+    await tap(t, 'Kiswahili');
+    expect(find.text('Thibitisha msimbo'), findsOneWidget);
+    await tap(t, 'English');
+    expect(find.text('Verify code'), findsOneWidget);
+    expect(reads, 1);
+    expect(posted, ['/auth/otp/request']);
+    await submit(t, code);
+    await tap(t, 'Kiswahili');
+    expect(find.text('Kivinjari hiki'), findsOneWidget);
+    expect(reads, 2);
+    expect(posted, ['/auth/otp/request', '/auth/otp/verify']);
+  });
+
   for (final sw in [false, true]) {
     testWidgets('login, confirm other device removal and sign out, sw=$sw', (
       t,

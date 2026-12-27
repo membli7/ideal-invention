@@ -12,7 +12,7 @@ import 'l10n/generated/app_localizations.dart';
 
 void main() => runApp(const ShopApp());
 
-class ShopApp extends StatelessWidget {
+class ShopApp extends StatefulWidget {
   const ShopApp({
     super.key,
     this.locale,
@@ -26,20 +26,59 @@ class ShopApp extends StatelessWidget {
   final Locale? locale;
 
   @override
+  State<ShopApp> createState() => _ShopAppState();
+}
+
+class _ShopAppState extends State<ShopApp> {
+  Locale? _selected;
+
+  @override
   Widget build(BuildContext context) => MaterialApp(
-    locale: locale,
+    locale: _selected ?? widget.locale,
+    builder: (context, child) {
+      final swahili = Localizations.localeOf(context).languageCode == 'sw';
+      return Material(
+        color: Theme.of(context).colorScheme.surface,
+        child: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: TextButton.icon(
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(48, 48),
+                    ),
+                    onPressed: () => setState(() {
+                      _selected = swahili
+                          ? const Locale('en')
+                          : const Locale('sw');
+                    }),
+                    icon: const Icon(Icons.language),
+                    label: Text(AppLocalizations.of(context)!.switchLanguage),
+                  ),
+                ),
+              ),
+              Expanded(child: child!),
+            ],
+          ),
+        ),
+      );
+    },
     supportedLocales: AppLocalizations.supportedLocales,
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     onGenerateTitle: (context) => AppLocalizations.of(context)!.appTitle,
     theme: ThemeData(colorSchemeSeed: const Color(0xff00695c)),
-    home: kIsWeb || browserFactory != null
-        ? BrowserLogin(create: browserFactory ?? BrowserAuthApi.current)
+    home: kIsWeb || widget.browserFactory != null
+        ? BrowserLogin(create: widget.browserFactory ?? BrowserAuthApi.current)
         : defaultTargetPlatform == TargetPlatform.android
-        ? androidOrigin.isEmpty
+        ? widget.androidOrigin.isEmpty
               ? const _AndroidEntry()
               : AndroidLogin(
-                  origin: androidOrigin,
-                  clientFactory: clientFactory,
+                  origin: widget.androidOrigin,
+                  clientFactory: widget.clientFactory,
                   child: const ShopHome(),
                 )
         : const ShopTitle(),

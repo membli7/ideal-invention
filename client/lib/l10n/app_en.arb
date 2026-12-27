@@ -38,5 +38,9 @@
   "revokeUnconfirmed": "Access removal could not be confirmed.",
   "nairobiLogins": "Sign-in times in Nairobi",
   "reloadDevices": "Refresh devices",
-  "revokePrompt": "Revoke access for this device?"
+  "revokePrompt": "Revoke access for this device?",
+  "switchLanguage": "Kiswahili",
+  "@switchLanguage": {
+    "description": "Name of the other language in its own language"
+  }
 }

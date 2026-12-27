@@ -1374,3 +1374,33 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
 - Next verify hosted PostgreSQL 19, Redis and Android on this revision.
   Once green start T4 by proving a missing Swahili key fails the build.
   Gate 1 still needs the T2–T4 audit after the app shell.
+
+## 2026-12-27 · T4 language selection
+
+- Verified [both T3 jobs](https://github.com/membli7/ideal-invention/actions/runs/52073369845)
+  on 434ff09. Hosted logs confirmed 59 account tests, 39 restricted role
+  tests, HTTPS and Celery, four Android integration tests and both restart
+  runs. The downloaded tree matched 173a825 and passed make check again.
+  A separate local trace of the database suites and pytest hit 1,134/1,148
+  executable lines in top-level accounts, config, shops and audit modules
+  outside tests and migrations, including all 26 permission lines.
+- Require nonblank matching translations and a 48 by 48 minimum language
+  switch without restarting authentication. In a disposable copy gen-l10n
+  only warned for missing appTitle. The new flutter test --no-pub
+  test/localization_test.dart failed on that omission, missing newCode in
+  either language and blank Swahili text. All 37 real message pairs passed.
+- The browser and shell tests initially failed on the missing switch. The
+  first layout put Swahili device confirmation below the screen. Combined
+  refresh with the device heading and reduced card spacing. The new PIN
+  test timed out using the simulated clock for hashing. Used the existing
+  asynchronous authorization helper. All 30 focused tests passed at the
+  tested sizes, including 320 by 568. No extra code request, early token
+  storage or skipped confirmation. Selection lasts until the app restarts.
+- Reviewed the diff. flutter test --coverage --no-pub passed 89 tests,
+  887/919 reported host lines. Clean staged make check passed including
+  web build, analyzer, 28 server tests and 167 subtests, strict typing,
+  deployment checks and configured scans. No new dependencies, schema
+  changes or routes. Swahili needs fluent review. Daybreak unavailable.
+- Next verify hosted jobs and test exact KES cents and Nairobi date
+  rollover in both languages. Navigation and the four shell states
+  remain open. Gate 1 audit follows T4.

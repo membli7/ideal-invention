@@ -39,25 +39,29 @@ class _DeviceListState extends State<DeviceList> {
     final theme = Theme.of(context);
     final current = widget.devices.singleWhere((d) => d.current);
     return Scaffold(
-      appBar: AppBar(
-        title: Text(l.appTitle),
-        actions: [
-          IconButton(
-            onPressed: widget.onRefresh,
-            tooltip: l.reloadDevices,
-            icon: const Icon(Icons.refresh),
-          ),
-        ],
-      ),
       body: SafeArea(
         child: Align(
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 520),
             child: ListView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
               children: [
-                Text(l.yourDevices, style: theme.textTheme.headlineSmall),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        l.yourDevices,
+                        style: theme.textTheme.headlineSmall,
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: widget.onRefresh,
+                      tooltip: l.reloadDevices,
+                      icon: const Icon(Icons.refresh),
+                    ),
+                  ],
+                ),
                 Text(l.nairobiLogins, style: theme.textTheme.bodyMedium),
                 if (widget.warning != null)
                   Padding(
@@ -72,9 +76,12 @@ class _DeviceListState extends State<DeviceList> {
                   ...widget.devices.where((d) => !d.current),
                 ])
                   Card(
-                    margin: const EdgeInsets.only(top: 16),
+                    margin: const EdgeInsets.only(top: 8),
                     child: Padding(
-                      padding: const EdgeInsets.all(16),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [

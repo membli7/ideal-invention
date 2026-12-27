@@ -143,5 +143,9 @@
   "revokePrompt": "Ungependa kuondoa ufikiaji wa kifaa hiki?",
   "@revokePrompt": {
     "description": "needs-review"
+  },
+  "switchLanguage": "English",
+  "@switchLanguage": {
+    "description": "needs-review"
   }
 }

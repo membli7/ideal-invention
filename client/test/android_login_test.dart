@@ -227,6 +227,26 @@ void main() {
     expect(store, contains('tokens'));
   }
 
+  testWidgets(
+    'switch language during PIN enrollment without restarting login',
+    (t) async {
+      await start(t, 'en');
+      await submit(t, phone);
+      await submit(t, code);
+      await submit(t, pin);
+      expect(find.text('Confirm your PIN'), findsOneWidget);
+      await t.tap(find.text('Kiswahili'));
+      await t.pumpAndSettle();
+      expect(find.text('Thibitisha PIN yako'), findsOneWidget);
+      expect(t.widget<TextField>(field).obscureText, isTrue);
+      expect(store, isEmpty);
+      expect(requests, hasLength(2));
+      expect(find.byType(ShopHome), findsNothing);
+      await authorize(t);
+      expect(requests, hasLength(2));
+    },
+  );
+
   for (final interrupt in [false, true]) {
     testWidgets(
       'incomplete enrollment cleanup can be retried, pause=$interrupt',
