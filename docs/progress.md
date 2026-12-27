@@ -1404,3 +1404,26 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
 - Next verify hosted jobs and test exact KES cents and Nairobi date
   rollover in both languages. Navigation and the four shell states
   remain open. Gate 1 audit follows T4.
+
+## 2026-12-27 · T4 money and date display
+
+- Verified main bd2e722. Require English and Swahili display without
+  floating point conversion, including negative cents and Nairobi day
+  boundaries. flutter test --no-pub test/shop_format_test.dart initially
+  failed on the missing formatter. Centralized device timestamps. Kept
+  amounts in integer cents and added a localized KES template.
+- Checked the pinned Flutter and locale sources, Dart number representation
+  and zdump -v Africa/Nairobi. Both locales passed the year and leap-day
+  rollover, UTC-only input and exact cents cases including the native
+  signed minimum. All 13 focused format, translation and browser tests
+  passed. A disposable dart compile js and Node probe using the same
+  cents code preserved the maximum safe value and rejected both unsafe
+  boundaries. No financial endpoint exists yet. Verify wire precision
+  when adding one. See the [accounting decision](decisions/accounting.md).
+- Reviewed the diff. Clean staged make check passed with 91 Flutter tests,
+  analyzer, web build, 28 server tests, 167 subtests, Ruff, strict mypy,
+  deployment checks and configured scanners. No new schema, dependencies
+  or public access. Swahili needs review. Daybreak credits exhausted.
+- Next verify the [language jobs](https://github.com/membli7/ideal-invention/actions/runs/52074667557)
+  and this revision. Continue T4 with the authenticated shop list, shell
+  navigation and separate loading, offline, error and empty states.

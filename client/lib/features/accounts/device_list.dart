@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/generated/app_localizations.dart';
+import '../shell/format.dart';
 import 'session_device.dart';
 
 class DeviceList extends StatefulWidget {
@@ -23,19 +24,11 @@ class DeviceList extends StatefulWidget {
 
 class _DeviceListState extends State<DeviceList> {
   SessionDevice? _confirm;
-  String _time(BuildContext context, DateTime utc) {
-    // Active sessions are recent. Nairobi observes UTC+03:00 year round.
-    final time = utc.add(const Duration(hours: 3));
-    final day = MaterialLocalizations.of(context).formatMediumDate(time);
-    final hour = time.hour.toString().padLeft(2, '0');
-    final minute = time.minute.toString().padLeft(2, '0');
-    final second = time.second.toString().padLeft(2, '0');
-    return '$day · $hour:$minute:$second';
-  }
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
+    final display = ShopFormat.of(context);
     final theme = Theme.of(context);
     final current = widget.devices.singleWhere((d) => d.current);
     return Scaffold(
@@ -89,7 +82,7 @@ class _DeviceListState extends State<DeviceList> {
                             device.current ? l.currentBrowser : l.otherDevice,
                             style: theme.textTheme.titleMedium,
                           ),
-                          Text(_time(context, device.createdAt)),
+                          Text(display.timestamp(device.createdAt)),
                           const SizedBox(height: 8),
                           if (device.current)
                             FilledButton(

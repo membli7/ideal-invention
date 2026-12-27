@@ -254,9 +254,8 @@ preserve the challenge while the user reads an SMS. Hide device details when
 inactive. Keep account access closed on an unavailable check and offer retry.
 
 Show the current browser first. Distinguish other sessions by sign-in time
-to the second without revealing device UUIDs. The provisional display uses
-Nairobi UTC+03:00 for recent sign-ins only. Centralize date and time display
-in T4. Require inline confirmation before revoking another device. Read the
+to the second without revealing device UUIDs. The shared formatter uses
+Nairobi UTC+03:00 for recent sign-ins and requires UTC input. Require inline confirmation before revoking another device. Read the
 server's list after a write and warn on an unconfirmed change. Do not treat
 a hidden panel or a failed network response as proof of logout.
 

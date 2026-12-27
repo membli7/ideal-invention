@@ -42,5 +42,14 @@
   "switchLanguage": "Kiswahili",
   "@switchLanguage": {
     "description": "Name of the other language in its own language"
+  },
+  "kesAmount": "KES {amount}",
+  "@kesAmount": {
+    "description": "Exact amount in Kenyan shillings with two decimal places",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
   }
 }

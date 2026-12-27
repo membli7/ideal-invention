@@ -50,3 +50,20 @@ and use known new receipt cost for remaining positive units. Never divide by zer
 Count mode estimates opening plus received less closing. Display “estimated” in both
 languages on every surface. Keep this separate from posted sales, flag losses, returns
 or overlapping itemised records for review and never infer a payment account from a count.
+
+## T4 · Presentation
+
+Both supported languages show KES, comma grouping and two fractional
+digits. Format integer cents directly, including negative amounts. Do
+not round during display. The formatter does not calculate balances.
+
+[Dart web integers](https://dart.dev/resources/language/number-representation)
+can lose precision outside the safe range. Refuse to format values beyond
+±9,007,199,254,740,991 cents on web. This is a display constraint, not a
+ledger limit. Before wiring money responses, verify the wire format
+preserves every cent before decoding. Do not silently clamp a value.
+
+For current shop activity and recent sign-ins, display UTC timestamps
+at Nairobi UTC+03:00 with the device language override. Recheck the
+time zone data if rules change. Historical imports and report boundaries
+require server-side Africa/Nairobi conversion, including historical offsets.

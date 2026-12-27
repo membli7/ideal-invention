@@ -147,5 +147,14 @@
   "switchLanguage": "English",
   "@switchLanguage": {
     "description": "needs-review"
+  },
+  "kesAmount": "KES {amount}",
+  "@kesAmount": {
+    "description": "needs-review",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
   }
 }
