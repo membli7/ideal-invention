@@ -1845,3 +1845,27 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
 - Next add atomic owner confirmation with per-row UUIDs. Test conflicts
   on a later product, rollback including events and replay without duplicates.
   Client file selection and preview, product photos and scanning still open.
+
+## 2026-12-28 · T5 atomic CSV confirmation
+
+- Verified main 9463cd1. Both jobs passed on 52180671904. Check passed
+  on 52181034910, Android pending. Runs 52181315036 and 52181608646 pending.
+- Require owner and CSRF checks, valid input, one UUID per row and full
+  rollback on conflict. Restricted runtime tests failed on missing route.
+  python -m pytest -q tests/test_permission_matrix.py failed on missing
+  view, then passed 4 tests with 176 subtests. Fixed Ruff TRY004.
+  Reviewed diff for duplicate fields, file limits, transaction boundaries,
+  versioned creation digests, scope and rollback including audit records.
+- PostgreSQL 17.12 migrate and makemigrations --check passed with 59
+  account and 73 restricted tests. In an extra disposable Django client
+  run with 200 synthetic rows, two simultaneous identical confirmations
+  both returned 201 with the same ordered IDs. Exactly 200 products and
+  events resulted, other shop codes remained available and request 21
+  returned 429. Preview was 323104 bytes. Allow 512 KiB for client replies.
+- Clean staged make check passed 36 server tests and 293 subtests,
+  147 Flutter tests, web build, lint, typing, deploy and security checks.
+  Recheck docs, whitespace and secrets. Separate dart write_probe.dart
+  and dart compile js plus Node each passed 1200 price and level round
+  trips near zero and the exact maximum. Daybreak still unavailable.
+- Next implement strict Flutter CSV preview and confirmation decoding,
+  then wire authenticated requests and file selection. No end-to-end UI yet.
