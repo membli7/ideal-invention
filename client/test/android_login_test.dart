@@ -76,7 +76,7 @@ void main() {
           if (r.url.path ==
               '/shops/12345678-1234-4234-8234-123456789abc/products') {
             expect(r.headers['authorization'], 'Bearer ${'a' * 43}');
-            return productList();
+            return productList(owner: true, hint: '1');
           }
           if (r.url.path == '/shops') {
             expect(r.headers['authorization'], 'Bearer ${'a' * 43}');
@@ -291,6 +291,24 @@ void main() {
     await resume(t);
     expect(find.text('Maziwa'), findsNothing);
     expect(find.text('Duka'), findsNothing);
+    expect(field, findsOneWidget);
+  });
+
+  testWidgets('background lock drops a product edit draft', (t) async {
+    await start(t, 'en');
+    await submit(t, phone);
+    await submit(t, code);
+    await submit(t, pin);
+    await authorize(t);
+    for (final title in ['Shops', 'Duka', 'Edit']) {
+      await t.ensureVisible(find.text(title));
+      await t.tap(find.text(title));
+      await t.pumpAndSettle();
+    }
+    await t.enterText(find.byType(TextField).first, 'Local draft');
+    await resume(t);
+    expect(find.text('Local draft'), findsNothing);
+    expect(find.text('Milk'), findsNothing);
     expect(field, findsOneWidget);
   });
 

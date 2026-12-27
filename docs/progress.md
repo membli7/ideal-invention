@@ -1782,3 +1782,25 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
 - Next connect add, edit and archive forms to authenticated sessions.
   Confirm before archive, preserve uncertain submissions for explicit retry
   and reload after conflicts. Durable offline delivery belongs to T10.
+
+## 2026-12-28 · T5 owner add, edit and archive forms
+
+- Repeated main read confirmed ba0d0a7 after initial stale response.
+  Hosted runs 52179698762 and 52180083282 passed both jobs. Check passed
+  for 52180373342, Android pending. Run 52180671904 pending.
+- Require explicit confirmation for archive, exact input, single submission,
+  same-key manual retry and removal of restricted data. flutter test
+  --no-pub test/product_editor_test.dart failed on missing write support.
+  A denial test timed out because the test parent kept displaying a busy
+  editor. Model actual dismissal and assert fields are gone. Added real
+  login widget paths for role loss on save and background PIN lock.
+- Retest with --coverage and browser_login_test.dart plus
+  android_login_test.dart passed 47 tests, 120/120 lines in the editor.
+  Reviewed diff, access checks, labels, 320 × 568 layout, conflict and
+  uncertain outcomes. flutter analyze and clean staged make check passed
+  with 147 Flutter tests, web build, 31 server tests and 249 subtests,
+  lint, typing, deploy and scans. Recheck docs, whitespace and secrets.
+- No device or fluent language review. Drafts and pending retries remain
+  in memory only until dismissal or lock. No new schema. Next implement
+  bounded CSV parsing, line errors and formula handling. Upload, preview
+  confirmation, photos and camera scanning remain open within T5.

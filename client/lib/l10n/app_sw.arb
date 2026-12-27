@@ -236,5 +236,65 @@
   "archivedProducts": "Zilizohifadhiwa",
   "@archivedProducts": {
     "description": "needs-review"
+  },
+  "addProduct": "Ongeza bidhaa",
+  "@addProduct": {
+    "description": "needs-review"
+  },
+  "editProduct": "Hariri",
+  "@editProduct": {
+    "description": "needs-review"
+  },
+  "archiveProduct": "Ondoa kwenye orodha",
+  "@archiveProduct": {
+    "description": "needs-review"
+  },
+  "archivePrompt": "Uondoe bidhaa hii kwenye orodha inayotumika? Msimbo pau wake utabaki umetengwa.",
+  "@archivePrompt": {
+    "description": "needs-review"
+  },
+  "nameEnglish": "Jina la Kiingereza",
+  "@nameEnglish": {
+    "description": "needs-review"
+  },
+  "nameSwahili": "Jina la Kiswahili",
+  "@nameSwahili": {
+    "description": "needs-review"
+  },
+  "productUnit": "Kipimo",
+  "@productUnit": {
+    "description": "needs-review"
+  },
+  "optionalBarcode": "Msimbo pau (si lazima)",
+  "@optionalBarcode": {
+    "description": "needs-review"
+  },
+  "priceKES": "Bei ya kuuza (KES)",
+  "@priceKES": {
+    "description": "needs-review"
+  },
+  "reorderLevel": "Kiwango cha kuagiza tena",
+  "@reorderLevel": {
+    "description": "needs-review"
+  },
+  "invalidProduct": "Kagua majina, kipimo na msimbo pau. Bei izidi sifuri na iwe na hadi desimali 2. Kiwango cha kuagiza tena kiwe na hadi desimali 3.",
+  "@invalidProduct": {
+    "description": "needs-review"
+  },
+  "productConflict": "Kuna mgongano. Pakia tena na ukague maelezo ya bidhaa na msimbo pau.",
+  "@productConflict": {
+    "description": "needs-review"
+  },
+  "productUnconfirmed": "Hifadhi haijathibitishwa. Jaribu ombi lilelile tena au pakia upya na ukague kabla ya kuingiza tena.",
+  "@productUnconfirmed": {
+    "description": "needs-review"
+  },
+  "saveProduct": "Hifadhi",
+  "@saveProduct": {
+    "description": "needs-review"
+  },
+  "reloadCatalog": "Pakia orodha tena",
+  "@reloadCatalog": {
+    "description": "needs-review"
   }
 }

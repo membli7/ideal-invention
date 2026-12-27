@@ -71,5 +71,20 @@
   "noProducts": "No products found.",
   "productError": "Could not load products.",
   "refreshProducts": "Refresh products",
-  "archivedProducts": "Archived"
+  "archivedProducts": "Archived",
+  "addProduct": "Add product",
+  "editProduct": "Edit",
+  "archiveProduct": "Archive",
+  "archivePrompt": "Remove this product from the active list? Its barcode stays reserved.",
+  "nameEnglish": "English name",
+  "nameSwahili": "Swahili name",
+  "productUnit": "Unit",
+  "optionalBarcode": "Barcode (optional)",
+  "priceKES": "Selling price (KES)",
+  "reorderLevel": "Reorder level",
+  "invalidProduct": "Check both names, unit and barcode. Use a positive price with up to 2 decimal places and a reorder level with up to 3.",
+  "productConflict": "There is a conflict. Reload and check the latest product details and barcode.",
+  "productUnconfirmed": "Save unconfirmed. Retry the same request or reload and check before entering it again.",
+  "saveProduct": "Save",
+  "reloadCatalog": "Reload catalog"
 }

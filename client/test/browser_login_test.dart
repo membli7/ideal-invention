@@ -60,7 +60,10 @@ void main() {
     Uri.parse('https://shop.example.test'),
     MockClient((r) async {
       final path = r.url.path;
-      if (path == '/shops' || path == '/shops/${current["id"]}/products')
+      if (path == '/shops' ||
+          path == '/shops/${current["id"]}/products' ||
+          path ==
+              '/shops/${current["id"]}/products/12345678-1234-4234-8234-123456789abc/edit')
         return shops(r);
       if (path == '/auth/csrf') return http.Response('', 204);
       if (path == '/auth/devices') {
@@ -313,6 +316,33 @@ void main() {
       }
     },
   );
+
+  testWidgets('lost role on save removes shop and edit fields', (t) async {
+    signedIn = true;
+    int writes = 0;
+    shops = (r) async {
+      if (r.method == 'POST') {
+        writes++;
+        expect(r.headers['x-csrftoken'], 'a' * 32);
+        expect(jsonDecode(r.body)['sell_price_cents'], '4590');
+        return http.Response('private', 403);
+      }
+      return r.url.path == '/shops'
+          ? page('Demo')
+          : productList(owner: true, hint: '1');
+    };
+    await start(t);
+    await tap(t, 'Shops');
+    await tap(t, 'Demo');
+    await tap(t, 'Edit');
+    await tap(t, 'Save');
+    expect(writes, 1);
+    expect(find.text('Demo'), findsNothing);
+    expect(find.text('Milk'), findsNothing);
+    expect(find.text('private'), findsNothing);
+    expect(find.byType(TextField), findsNothing);
+    expect(find.text('Could not load shops.'), findsOneWidget);
+  });
 
   testWidgets('changing language keeps a pending code and sends nothing', (
     t,

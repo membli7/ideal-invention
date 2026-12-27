@@ -18,7 +18,7 @@ class AndroidLogin extends StatefulWidget {
     this.clientFactory,
   });
   final String origin;
-  final Widget Function(ShopLoader, ProductLoader) home;
+  final Widget Function(ShopLoader, ProductLoader, ProductWriter) home;
   final http.Client Function()? clientFactory;
 
   @override
@@ -160,7 +160,13 @@ class _AndroidLoginState extends State<AndroidLogin>
             onSignOut: _signOut,
             child: Column(
               children: [
-                Expanded(child: widget.home(session.shops, session.products)),
+                Expanded(
+                  child: widget.home(
+                    session.shops,
+                    session.products,
+                    session.writeProduct,
+                  ),
+                ),
                 SafeArea(
                   top: false,
                   child: TextButton(

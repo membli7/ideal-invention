@@ -4,6 +4,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../accounts/login_challenge.dart';
 import '../shell/format.dart';
 import '../shell/shop_page.dart';
+import 'product_editor.dart';
 import 'product_page.dart';
 import 'product_query.dart';
 
@@ -15,11 +16,13 @@ class ProductBrowser extends StatefulWidget {
     required this.shopId,
     required this.name,
     required this.load,
+    required this.write,
     required this.onBack,
     required this.onDenied,
   });
   final String shopId, name;
   final ProductLoader load;
+  final ProductWriter write;
   final VoidCallback onBack;
   final ValueChanged<AuthFailure> onDenied;
 
@@ -31,6 +34,12 @@ class _ProductBrowserState extends State<ProductBrowser> {
   final _input = TextEditingController();
   bool _barcode = false;
   bool _busy = false;
+  ({ProductSummary? row, bool archive})? _editor;
+  void _edit(ProductSummary? row, {bool archive = false}) {
+    if (_busy || _applied.archived || _page?.canManage != true) return;
+    setState(() => _editor = (row: row, archive: archive));
+  }
+
   ProductPage? _page;
   Exception? _error;
   late ProductQuery _applied;
@@ -97,6 +106,22 @@ class _ProductBrowserState extends State<ProductBrowser> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
+    final editor = _editor;
+    if (editor != null)
+      return ProductEditor(
+        shopId: widget.shopId,
+        previous: editor.row,
+        archive: editor.archive,
+        write: widget.write,
+        onDenied: widget.onDenied,
+        onDismiss: () => setState(() => _editor = null),
+        onReload: () {
+          _editor = null;
+          _input.clear();
+          _barcode = false;
+          _open(ProductQuery(widget.shopId));
+        },
+      );
     final format = ShopFormat.of(context);
     final page = _page;
     final error = _error;
@@ -180,6 +205,12 @@ class _ProductBrowserState extends State<ProductBrowser> {
                 ] else ...[
                   if (filter != null)
                     Text(filter, style: Theme.of(context).textTheme.labelLarge),
+                  if (page.canManage && !_applied.archived)
+                    FilledButton.icon(
+                      onPressed: () => _edit(null),
+                      icon: const Icon(Icons.add),
+                      label: Text(l.addProduct),
+                    ),
                   if (page.products.isEmpty)
                     Text(
                       filter == null && _applied.cursor == null
@@ -212,6 +243,19 @@ class _ProductBrowserState extends State<ProductBrowser> {
                               ],
                             ),
                             if (item.barcode.isNotEmpty) Text(item.barcode),
+                            if (page.canManage && !_applied.archived)
+                              Wrap(
+                                children: [
+                                  TextButton(
+                                    onPressed: () => _edit(item),
+                                    child: Text(l.editProduct),
+                                  ),
+                                  TextButton(
+                                    onPressed: () => _edit(item, archive: true),
+                                    child: Text(l.archiveProduct),
+                                  ),
+                                ],
+                              ),
                           ],
                         ),
                       ),

@@ -120,6 +120,7 @@ class _BrowserLoginState extends State<BrowserLogin>
       return ShopDirectory(
         load: _api!.shops,
         products: _api!.products,
+        write: _api!.writeProduct,
         onBack: _check,
       );
     }

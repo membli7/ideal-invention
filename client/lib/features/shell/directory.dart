@@ -5,7 +5,9 @@ import '../accounts/login_challenge.dart';
 import '../catalog/product_browser.dart';
 import 'shop_page.dart';
 
+import '../catalog/product_editor.dart';
 export '../catalog/product_browser.dart' show ProductLoader;
+export '../catalog/product_editor.dart' show ProductWriter;
 
 typedef ShopLoader = Future<ShopPage> Function(String? cursor);
 
@@ -15,11 +17,13 @@ class ShopDirectory extends StatefulWidget {
     super.key,
     required this.load,
     required this.products,
+    required this.write,
     required this.onBack,
   });
 
   final ShopLoader load;
   final ProductLoader products;
+  final ProductWriter write;
   final VoidCallback onBack;
 
   @override
@@ -67,6 +71,7 @@ class _ShopDirectoryState extends State<ShopDirectory> {
         shopId: page.ids[index],
         name: page.names[index],
         load: widget.products,
+        write: widget.write,
         onBack: () => setState(() => _selected = null),
         onDenied: (failure) => setState(() {
           _selected = null;
