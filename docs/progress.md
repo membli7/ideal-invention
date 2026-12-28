@@ -2088,3 +2088,24 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
 - Next implement bounded local JPEG selection, orientation and metadata
   removal. Then add private display, owner confirmation and scanning.
   Mock transport only. Hosted CI pending.
+
+## 2026-12-28 · T5 local photo selection
+
+- Main 2845496. Hosted run 52302464619 pending. Require local,
+  cancellable JPEG selection with bounds, orientation and fresh encoding.
+  Reviewed Android and browser docs and recorded limits in catalog.md.
+- flutter test --no-pub test/photo_picker_test.dart failed on missing
+  picker and bounds checks. With --coverage, csv_picker and photo_write,
+  12 passed twice. flutter analyze passed. Added a generated red and blue
+  JPEG and an Android emulator integration test to the hosted job.
+- dart compile js and a temporary isolated Chromium test verified EXIF
+  rotation, comment and EXIF removal, CSV selection and cancellation.
+  Verified signed Debian packages. Added chromium-common for ICU and
+  waited for an explicit loopback completion instead of an early DOM dump.
+  Simulated file selection only. Native processing awaits hosted Android.
+- Reviewed bounded stream reads, bitmap disposal, metadata and no new
+  permissions. Clean staged make check passed 190 Flutter tests, web,
+  43 server tests and 307 subtests, lint, types, deploy and scanners.
+  Recheck docs, whitespace and secrets. No migrations.
+- Next test owner review and explicit save, attendant display, uncertain
+  replies and disposal. Then connect to the signed-in catalog.

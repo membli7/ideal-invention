@@ -27,6 +27,8 @@ run_test() {
 require_empty
 run_test integration_test/android_vault_test.dart
 require_empty
+run_test integration_test/product_photo_test.dart
+require_empty
 restart=integration_test/android_restart_test.dart
 run_test --no-uninstall --dart-define=RESTART_STAGE=prepare "$restart"
 [[ $(device pm list packages ke.shop.ideal_invention) == package:ke.shop.ideal_invention ]]

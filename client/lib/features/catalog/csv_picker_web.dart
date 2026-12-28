@@ -17,20 +17,27 @@ extension type _Input(JSObject _) implements JSObject {
 }
 
 extension type _Files(JSObject _) implements JSObject {
-  external _File? item(int i);
+  external LocalFile? item(int i);
 }
 
-extension type _File(JSObject _) implements JSObject {
+extension type LocalFile(JSObject _) implements JSObject {
   external int get size;
   external JSPromise<JSArrayBuffer> arrayBuffer();
 }
 
 Future<Uint8List?> pickBytes(int limit) async {
+  final file = await chooseLocalFile('.csv,text/csv');
+  if (file == null) return null;
+  if (file.size > limit) throw const CsvPickFailure(oversized: true);
+  return (await file.arrayBuffer().toDart).toDart.asUint8List();
+}
+
+Future<LocalFile?> chooseLocalFile(String accept) async {
   final input = _create('input')
     ..type = 'file'
-    ..accept = '.csv,text/csv';
-  final choice = Completer<_File?>();
-  void done(_File? value) {
+    ..accept = accept;
+  final choice = Completer<LocalFile?>();
+  void done(LocalFile? value) {
     if (!choice.isCompleted) choice.complete(value);
   }
 
@@ -42,10 +49,7 @@ Future<Uint8List?> pickBytes(int limit) async {
   }).toJS;
   try {
     input.click();
-    final file = await choice.future.timeout(const Duration(minutes: 5));
-    if (file == null) return null;
-    if (file.size > limit) throw const CsvPickFailure(oversized: true);
-    return (await file.arrayBuffer().toDart).toDart.asUint8List();
+    return await choice.future.timeout(const Duration(minutes: 5));
   } finally {
     input.onchange = null;
     input.oncancel = null;

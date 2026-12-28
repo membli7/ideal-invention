@@ -140,3 +140,20 @@ the product version, increments it, retires older bytes and records one
 EDITED audit event. Reuse the product update and audit trigger policies
 from migration 0003. No direct update or delete grants for the app role.
 An attendant loses visibility when the product is archived.
+
+## Local JPEG selection
+
+Use the Android document picker with local files only and a browser
+file input. Accept up to 8 MiB locally, at most 8192 pixels per side
+and 16,777,216 pixels total. The separate server limits still apply.
+Convert on the device to an upright JPEG at most 1024 pixels on its
+longer side. Send only the re-encoded bytes after explicit confirmation.
+Never send file paths, persist file grants or fall back to the original.
+
+Android uses [sampled bitmap decoding](https://developer.android.com/reference/android/graphics/BitmapFactory.Options)
+and [EXIF orientation](https://developer.android.com/reference/android/media/ExifInterface)
+on the single reader thread. Web checks JPEG frame dimensions before
+[bitmap decoding](https://developer.mozilla.org/en-US/docs/Web/API/Window/createImageBitmap)
+and exports pixels from a [canvas](https://developer.mozilla.org/en-US/docs/Web/API/HTMLCanvasElement/toBlob).
+Browser support for actual selection and orientation still needs a pilot
+device matrix. The emulator regression uses a generated JPEG.

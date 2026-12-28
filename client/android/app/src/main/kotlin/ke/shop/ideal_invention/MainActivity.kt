@@ -20,21 +20,38 @@ class MainActivity : FlutterActivity() {
                 when {
                     call.method != "choose" -> result.notImplemented()
                     pending != null -> result.error("busy", null, null)
-                    else -> choose(result)
+                    else -> choose(result, PICK_CSV)
+                }
+            }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "ke.shop.ideal_invention/photo")
+            .setMethodCallHandler { call, result ->
+                when {
+                    pending != null -> result.error("busy", null, null)
+                    call.method == "choose" -> choose(result, PICK_PHOTO)
+                    call.method == "prepare" && call.arguments is ByteArray -> {
+                        val bytes = call.arguments as ByteArray
+                        pending = result
+                        read(result, true) { bytes }
+                    }
+                    else -> result.notImplemented()
                 }
             }
     }
 
-    private fun choose(result: MethodChannel.Result) {
+    private fun choose(result: MethodChannel.Result, code: Int) {
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
-            type = "*/*"
-            putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("text/csv", "application/csv", "text/plain"))
+            if (code == PICK_PHOTO) {
+                type = "image/jpeg"
+            } else {
+                type = "*/*"
+                putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("text/csv", "application/csv", "text/plain"))
+            }
             putExtra(Intent.EXTRA_LOCAL_ONLY, true)
         }
         pending = result
         try {
-            startActivityForResult(intent, PICK_CSV)
+            startActivityForResult(intent, code)
         } catch (_: RuntimeException) {
             pending = null
             result.error("read_error", null, null)
@@ -42,7 +59,7 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        if (requestCode != PICK_CSV) {
+        if (requestCode != PICK_CSV && requestCode != PICK_PHOTO) {
             super.onActivityResult(requestCode, resultCode, data)
             return
         }
@@ -55,18 +72,33 @@ class MainActivity : FlutterActivity() {
             else result.error("read_error", null, null)
             return
         }
+        val photo = requestCode == PICK_PHOTO
+        read(result, photo) { limit ->
+            contentResolver.openInputStream(uri)?.use { stream ->
+                val buffer = ByteArray(limit + 1)
+                var length = 0
+                while (length < buffer.size) {
+                    val n = stream.read(buffer, length, buffer.size - length)
+                    if (n < 0) break
+                    if (n == 0) throw IOException()
+                    length += n
+                }
+                buffer.copyOf(length)
+            }
+        }
+    }
+
+    private fun read(result: MethodChannel.Result, photo: Boolean, source: (Int) -> ByteArray?) {
         reader.execute {
+            val limit = if (photo) ProductPhoto.INPUT_LIMIT else MAX_BYTES
+            var tooLarge = false
             val bytes = try {
-                contentResolver.openInputStream(uri)?.use { stream ->
-                    val buffer = ByteArray(MAX_BYTES + 1)
-                    var length = 0
-                    while (length < buffer.size) {
-                        val n = stream.read(buffer, length, buffer.size - length)
-                        if (n < 0) break
-                        if (n == 0) throw IOException()
-                        length += n
-                    }
-                    buffer.copyOf(length)
+                val raw = requireNotNull(source(limit))
+                tooLarge = raw.size > limit
+                when {
+                    tooLarge -> null
+                    photo -> ProductPhoto.prepare(raw)
+                    else -> raw
                 }
             } catch (_: Exception) {
                 null
@@ -75,8 +107,8 @@ class MainActivity : FlutterActivity() {
                 if (pending === result) {
                     pending = null
                     when {
+                        tooLarge -> result.error("too_large", null, null)
                         bytes == null -> result.error("read_error", null, null)
-                        bytes.size > MAX_BYTES -> result.error("too_large", null, null)
                         else -> result.success(bytes)
                     }
                 }
@@ -92,6 +124,7 @@ class MainActivity : FlutterActivity() {
 
     private companion object {
         const val PICK_CSV = 4901
+        const val PICK_PHOTO = 4902
         const val MAX_BYTES = 128 * 1024
     }
 }
