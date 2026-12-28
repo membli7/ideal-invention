@@ -2022,3 +2022,23 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
 - Next expose owner JPEG upload and authenticated signed reads. Test
   permission matrix, expiry, CSRF, replacement and upload budget. No client
   photo support or camera scanning yet.
+
+## 2026-12-28 · T5 private product photo API
+
+- Main 530f225. Hosted check passed on 771bea1 with Android pending.
+  Both jobs pending on 530f225. Require bounded owner uploads and
+  authenticated signed reads with expiry and fresh membership checks.
+- Restricted catalog.photo_http_checks failed twice on the missing
+  route. A cookie and CSRF test then exposed a missing frame-ancestors
+  directive in the photo response. Removed the custom CSP override.
+  All three passed. Reviewed Django signing docs, 60 second expiry,
+  per-account and product binding, replacement, denial, revocation,
+  cache controls and shared throttling. Updated API and R07.
+- Isolated PostgreSQL 17.12 migrations and drift checks passed. Passed
+  59 account and 81 restricted tests. Permission matrix passed 4 tests
+  and 186 subtests. Clean staged make check passed 43 server tests
+  with 307 subtests, 108 typed files, 173 Flutter tests, web build,
+  deploy, lint and security checks. Recheck docs, whitespace and secrets.
+- No schema change. Hosted CI pending. Ingress limits and log exclusions
+  still need operational verification. Next validate signed reads from
+  Flutter, then implement owner selection, upload, display and scanning.

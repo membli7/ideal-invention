@@ -292,3 +292,30 @@ Return 201 with ids in file order for success or an exact retry. Return
 409 on product conflicts and 400 on row, ID or envelope errors. Other
 failures match preview. A rejected batch adds no products or events
 for product creation. Existing records remain untouched.
+
+## T5 product photos
+
+Use /shops/{shop_id}/products/{product_id}/photo with the catalog
+credentials. The route never serves public content. Enforce the request
+body ceiling at ingress before ASGI buffering. Exclude query strings,
+headers and bodies from logs.
+
+- POST requires an owner, origin and CSRF proof, no query and a raw
+  image/jpeg body up to 2 MiB. Set Idempotency-Key to a lowercase UUIDv4
+  and X-Product-Version to the current positive decimal version without
+  padding. Use identical bytes and headers on retry. Return 201 with the
+  photo receipt id and resulting integer version, including on replay.
+  A replay may refer to a replaced photo. Reload before further edits.
+  Return 409 on conflicts, 400 for invalid data, 415 for the wrong type,
+  413 above the byte limit and 429 for the shared catalog upload budget.
+- GET without query returns a relative url with one ticket parameter.
+  Request it with the same account and origin within 60 seconds for a
+  processed JPEG. Accept only that exact product path on the client.
+  [Django signing](https://docs.djangoproject.com/en/6.1/topics/signing/)
+  binds the random photo identifier to the user, shop and product.
+  Recheck membership and product visibility on every request. Return
+  404 for absent, foreign or replaced photos and invalid or expired links.
+  No caching. Attendants can view active product photos and cannot upload.
+
+Missing or revoked credentials return 401 after CSRF checks. A valid
+upload by an attendant returns 403. Other shops receive 404.
