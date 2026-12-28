@@ -2291,3 +2291,27 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
 - Hosted service job passed on ea26c3e. Next reconcile its Android
   result and both jobs on this runner change, verify the APK permission
   check in the logs, then close T5 and begin T6 if green.
+
+## 2026-12-28 · T5 · Remove implicit storage read access
+
+- Job 161938782787 on ea26c3e passed the four vault tests, JPEG
+  integration and both restart stages, then rejected a forbidden
+  permission in the merged debug APK. The old error did not identify
+  which permission. Keep the build blocked on any forbidden match.
+- Inspected camera_android_camerax 0.7.6+5, which requests legacy
+  WRITE_EXTERNAL_STORAGE. Reviewed Android's manifest merge documentation
+  and com.android.tools.build:manifest-merger:32.3.1 XmlDocument.java.
+  A lower-target library requesting write access can cause an implicit
+  READ_EXTERNAL_STORAGE request. Explicitly remove both. Treat this as
+  a candidate cause pending a rebuilt APK. Report only the matching
+  fixed permission names if any remain.
+- python3 tools/test_camera_manifest.py failed on missing removal and
+  missing diagnostic names (19 failures). All four tests now pass and
+  python3 tools/test_android_runner.py passed all three. Ruff check
+  and formatting passed. Reviewed diff and reran clean staged make check
+  successfully including deployment checks, scanners, type checks,
+  43 Python tests and 307 subtests, 214 Flutter tests and web build.
+  No migration changes.
+- Next verify this commit's hosted services, integration suite and the
+  final apkanalyzer result. If blocked, inspect the exact names before
+  changing any more manifest entries. No release or device claims.

@@ -25,8 +25,11 @@ def check_manifest(root: ET.Element) -> None:
     }
     if not {"android.permission.INTERNET", "android.permission.CAMERA"} <= permissions:
         raise ValueError("Missing camera or network permission")
-    if permissions.intersection("android.permission." + name for name in FORBIDDEN):
-        raise ValueError("Unexpected microphone, storage or SMS access")
+    unexpected = sorted(
+        name for name in FORBIDDEN if "android.permission." + name in permissions
+    )
+    if unexpected:
+        raise ValueError("Forbidden Android permissions: " + ", ".join(unexpected))
     for feature in ("camera", "camera.any", "camera.autofocus"):
         matches = [
             node.get(ANDROID + "required")

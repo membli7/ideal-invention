@@ -11,9 +11,21 @@ class CameraPermissions(unittest.TestCase):
             Path(__file__).resolve().parents[1]
             / "client/android/app/src/main/AndroidManifest.xml"
         ).getroot()
+        self.removed = set()
         for node in list(self.manifest):
             if node.get("{http://schemas.android.com/tools}node") == "remove":
+                self.removed.add(
+                    node.get("{http://schemas.android.com/apk/res/android}name")
+                )
                 self.manifest.remove(node)
+
+    def test_source_removes_library_permissions(self):
+        for permission in (
+            "RECORD_AUDIO",
+            "READ_EXTERNAL_STORAGE",
+            "WRITE_EXTERNAL_STORAGE",
+        ):
+            self.assertIn("android.permission." + permission, self.removed)
 
     def test_camera_and_manual_entry_supported(self):
         check_manifest(self.manifest)
@@ -51,7 +63,7 @@ class CameraPermissions(unittest.TestCase):
                         "{http://schemas.android.com/apk/res/android}name",
                         "android.permission." + suffix,
                     )
-                    with self.assertRaises(ValueError):
+                    with self.assertRaisesRegex(ValueError, suffix):
                         check_manifest(self.manifest)
                     self.manifest.remove(node)
 
