@@ -2000,3 +2000,25 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   catalog.change_checks tests. Next implement private photo storage with
   owner writes, versioning, idempotency, RLS and audit. Then signed
   access, client integration and barcode scanning.
+
+## 2026-12-28 · T5 private versioned photo storage
+
+- Main 771bea1. Hosted check and Android passed on ac1b286. Both jobs
+  pending on 771bea1. Require an owner, fresh product version, private
+  storage and exactly one event on concurrent retries.
+- Restricted catalog.photo_checks first failed on missing ProductPhoto,
+  then failed replay when the decoder was unavailable. Look up identical
+  receipts before decoding and again after locking. Reviewed trigger
+  privileges, stale writes, audit rollback, archived and foreign visibility,
+  clearing of replaced bytes and transaction boundaries. Reused EDITED.
+- Fixed generated migration style, binary field typing and test package
+  discovery. Isolated PostgreSQL 17.12 manage.py migrate and makemigrations
+  --check --dry-run passed from empty and over 771bea1. All 18 focused
+  photo and scope tests passed on both. manage.py test accounts passed
+  59 tests. Full restricted suite including new CI checks passed 78.
+- Clean staged make check passed 43 server tests and 297 subtests, 105
+  typed files, 173 Flutter tests, web build, lint, deploy and scanners.
+  Recheck docs, whitespace and secrets. PostgreSQL 19 still needs hosted CI.
+- Next expose owner JPEG upload and authenticated signed reads. Test
+  permission matrix, expiry, CSRF, replacement and upload budget. No client
+  photo support or camera scanning yet.

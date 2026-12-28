@@ -123,3 +123,20 @@ for strict JPEG header reads and RGB conversion, and
 [NumPy](https://pypi.org/project/numpy/2.5.5/) for contiguous pixel
 arrays. Retain the bundled license notices on distribution. The local
 type stub covers only the three functions used from the unmarked package.
+
+## Private storage and retries
+
+Store only the current processed JPEG in PostgreSQL behind forced row
+security. Use the random photo UUID as its storage key. Retain request ID,
+uploader, input digest and version for retries. Replacement clears the
+previous JPEG column in the same transaction. This does not purge old
+backups. Include those in the T16 retention policy.
+
+Check ownership before decoding and again before writing. A retry with
+identical bytes, product and version returns the original receipt even
+when the decoder is unavailable. Lock the actor's user row and recheck
+that receipt to serialize concurrent retries. The insert trigger compares
+the product version, increments it, retires older bytes and records one
+EDITED audit event. Reuse the product update and audit trigger policies
+from migration 0003. No direct update or delete grants for the app role.
+An attendant loses visibility when the product is archived.

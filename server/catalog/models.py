@@ -100,3 +100,39 @@ class ProductChange(ProductFields):
                 name="catalog_change_version",
             ),
         )
+
+
+class ProductPhoto(models.Model):
+    """Keep the retry receipt after a replacement retires the JPEG."""
+
+    id: models.UUIDField[uuid.UUID, uuid.UUID] = models.UUIDField(
+        primary_key=True, default=uuid.uuid4, editable=False
+    )
+    shop_id: uuid.UUID
+    shop: models.ForeignKey[Shop, Shop] = models.ForeignKey(
+        Shop, on_delete=models.PROTECT
+    )
+    actor: models.ForeignKey[Membership, Membership] = models.ForeignKey(
+        Membership, on_delete=models.PROTECT
+    )
+    product_id: uuid.UUID
+    product: models.ForeignKey[Product, Product] = models.ForeignKey(
+        Product, on_delete=models.PROTECT
+    )
+    request_id: models.UUIDField[uuid.UUID, uuid.UUID] = models.UUIDField()
+    base_version: models.PositiveBigIntegerField[int, int] = (
+        models.PositiveBigIntegerField()
+    )
+    digest: models.CharField[str, str] = models.CharField(max_length=64)
+    jpeg = models.BinaryField(null=True)
+
+    class Meta:
+        constraints = (
+            models.UniqueConstraint(
+                fields=("actor", "request_id"), name="catalog_photo_once"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(base_version__range=(1, 9007199254740990)),
+                name="catalog_photo_version",
+            ),
+        )

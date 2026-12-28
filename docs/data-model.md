@@ -34,6 +34,16 @@ erDiagram
         bigint sell_cents
         decimal reorder_qty
     }
+    ProductPhoto {
+        uuid id PK
+        uuid shop_id FK
+        uuid actor_id FK
+        uuid product_id FK
+        uuid request_id
+        bigint base_version
+        string digest
+        binary jpeg
+    }
     StockMovement {
         uuid id PK
         string reason
@@ -144,6 +154,8 @@ erDiagram
     Membership ||--o{ AuditEvent : triggers
     Supplier o|--o{ Purchase : supplies
     Purchase ||--|{ PurchaseLine : includes
+    Product ||--o{ ProductPhoto : illustrates
+    Membership ||--o{ ProductPhoto : uploads
     Product ||--o{ PurchaseLine : received
     Product ||--o{ StockMovement : tracks
     PurchaseLine o|--o{ StockMovement : adds
