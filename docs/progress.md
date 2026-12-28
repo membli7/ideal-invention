@@ -2268,3 +2268,26 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   Reposition the label or type the code. No physical recognition claim.
 - Hosted check passed on 4ccad0e. Next verify both Android jobs and
   fb04545's service checks plus this revision before closing T5.
+
+## 2026-12-28 · T5 · Android integration launch reliability
+
+- Both hosted jobs passed for 4ccad0e, including the process restart.
+  fb04545 passed the service job, but Android job 161936645875 failed
+  during Dart Development Service startup before the photo test ran.
+  This prevented the later APK manifest check. Reviewed Flutter 3.50.4
+  integration_test_device.dart and base/dds.dart for startup ordering.
+- python3 tools/test_android_runner.py initially failed both retry
+  scenarios. After implementation, three simulated runner tests passed
+  including a second failure, installed app, partial run and assertion.
+  Corrected lint and shell quoting. Ruff check, format and bash -n
+  tools/test-android.sh passed. Reviewed the diff and temporary log
+  cleanup. Never clear app data to retry. One retry only for the exact
+  pre-test failure and zero passed on an empty disposable emulator.
+  Both restart stages must run again if verification failed to launch.
+- Clean staged make check passed both sets of tooling tests, 214
+  Flutter tests, web build, 43 Python tests with 307 subtests, lint,
+  types, deployment checks and security scans. No migration changes.
+  No claim of a retry observed on a real runner.
+- Hosted service job passed on ea26c3e. Next reconcile its Android
+  result and both jobs on this runner change, verify the APK permission
+  check in the logs, then close T5 and begin T6 if green.

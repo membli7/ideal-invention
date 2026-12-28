@@ -20,19 +20,37 @@ require_empty() {
         exit 1
     fi
 }
+log=$(mktemp)
+trap 'rm -f "$log"' EXIT
 run_test() {
-    flutter --no-version-check test --no-pub -d "$serial" "$@"
+    flutter --no-version-check test --no-pub -d "$serial" "$@" 2>&1 | tee "$log"
 }
 
-require_empty
-run_test integration_test/android_vault_test.dart
-require_empty
-run_test integration_test/product_photo_test.dart
-require_empty
 restart=integration_test/android_restart_test.dart
-run_test --no-uninstall --dart-define=RESTART_STAGE=prepare "$restart"
-[[ $(device pm list packages ke.shop.ideal_invention) == package:ke.shop.ideal_invention ]]
-run_test --dart-define=RESTART_STAGE=verify "$restart"
+run_group() {
+    if [[ $1 == "$restart" ]]; then
+        run_test --no-uninstall --dart-define=RESTART_STAGE=prepare "$1" || return 1
+        local packages
+        packages=$(device pm list packages ke.shop.ideal_invention) || return 1
+        [[ $packages == package:ke.shop.ideal_invention ]] || return 1
+        run_test --dart-define=RESTART_STAGE=verify "$1"
+    else
+        run_test "$1"
+    fi
+}
+
+for suite in integration_test/android_vault_test.dart integration_test/product_photo_test.dart "$restart"; do
+    require_empty
+    if ! run_group "$suite"; then
+        # Only retry a DDS failure before test execution. Never remove an
+        # installation. Replay both restart stages from a clean device.
+        grep -Fxq "Failed to load \"$PWD/$suite\": Failed to start Dart Development Service" "$log" || exit 1
+        grep -Eq '(^|[^0-9])0 tests passed, 1 failed[.]$' "$log" || exit 1
+        require_empty
+        echo "Retrying one clean integration launch after DDS startup failed." >&2
+        run_group "$suite"
+    fi
+done
 
 # Check the final merged APK after all emulator tests. Plugins contribute
 # permissions that may not appear in the application source manifest.

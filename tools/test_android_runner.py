@@ -1,0 +1,91 @@
+"""Exercise the disposable emulator runner without a device or network."""
+
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+RUNNER = Path(__file__).with_name("test-android.sh").resolve()
+
+
+class AndroidRunner(unittest.TestCase):
+    def run_case(self, mode, stage="photo"):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            sdk = root / "cmdline-tools/latest/bin"
+            sdk.mkdir(parents=True)
+            commands = {
+                root / "adb": """
+case "$*" in
+  *getprop*) echo 1 ;;
+  *packages*) if test -e "$TMPDIR/app"; then echo package:ke.shop.ideal_invention; fi ;;
+  *) exit 9 ;;
+esac""",
+                root / "flutter": """
+case "$*" in
+  *vault*) stage=vault ;;
+  *photo*) stage=photo ;;
+  *prepare*) stage=prepare ;;
+  *verify*) stage=verify ;;
+  *) exit 9 ;;
+esac
+echo "$stage" >> "$TMPDIR/calls"
+if [[ $stage == prepare ]]; then touch "$TMPDIR/app"; fi
+if [[ $stage == verify ]]; then test -e "$TMPDIR/app"; rm "$TMPDIR/app"; fi
+if [[ $stage == "$STAGE" && ( ! -e "$TMPDIR/tried" || $MODE == twice ) ]]; then
+  touch "$TMPDIR/tried"
+  if [[ $MODE == assertion ]]; then echo 'Expected true'; exit 1; fi
+  if [[ $MODE == installed ]]; then touch "$TMPDIR/app"; fi
+  echo "Failed to load \\"$PWD/${!#}\\": Failed to start Dart Development Service"
+  if [[ $MODE == partial ]]; then echo '10 tests passed, 1 failed.'
+  else echo '0 tests passed, 1 failed.'; fi
+  exit 1
+fi""",
+                sdk / "apkanalyzer": """
+echo apk >> "$TMPDIR/calls"
+sed '/tools:node="remove"/d' android/app/src/main/AndroidManifest.xml""",
+            }
+            for script, body in commands.items():
+                script.write_text("#!/bin/bash\nset -eu\n" + body)
+                script.chmod(0o700)
+            env = {
+                "PATH": f"{tmp}:/usr/bin:/bin",
+                "TMPDIR": tmp,
+                "ANDROID_HOME": tmp,
+                "MODE": mode,
+                "STAGE": stage,
+            }
+            result = subprocess.run(
+                ["bash", str(RUNNER), "emulator-5554"],
+                env=env,
+                check=False,
+                capture_output=True,
+                timeout=10,
+            )
+            return result.returncode, (root / "calls").read_text().splitlines()
+
+    def test_retry_only_a_clean_startup_failure(self):
+        self.assertEqual(
+            self.run_case("startup"),
+            (0, ["vault", "photo", "photo", "prepare", "verify", "apk"]),
+        )
+        self.assertEqual(
+            self.run_case("startup", "verify"),
+            (0, ["vault", "photo", "prepare", "verify", "prepare", "verify", "apk"]),
+        )
+
+    def test_never_retry_assertion_partial_suite_or_installed_app(self):
+        for mode in ("assertion", "partial", "installed"):
+            with self.subTest(mode=mode):
+                status, calls = self.run_case(mode)
+                self.assertNotEqual(status, 0)
+                self.assertEqual(calls, ["vault", "photo"])
+
+    def test_second_failure_stops_build(self):
+        status, calls = self.run_case("twice")
+        self.assertNotEqual(status, 0)
+        self.assertEqual(calls, ["vault", "photo", "photo"])
+
+
+if __name__ == "__main__":
+    unittest.main()
