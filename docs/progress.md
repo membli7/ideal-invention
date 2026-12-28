@@ -1917,3 +1917,25 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
 - Next implement bounded local selection on both platforms. Preserve the
   Android PIN lock on document picker return, then add the bilingual
   review and confirmation UI. Photos and camera scanning remain open.
+
+## 2026-12-28 · T5 bounded CSV file selection
+
+- Verified main cf042dd, hosted 52215117920 pending. Require explicit
+  file selection, cancellation and a 128 KiB cap. Reviewed Android
+  ACTION_OPEN_DOCUMENT and EXTRA_LOCAL_ONLY, MDN file input cancellation
+  and Dart JS interop docs. Use platform APIs with no new packages,
+  storage permission or persistent URI grants.
+- flutter test --no-pub test/csv_picker_test.dart failed before picker
+  support. Three tests passed with mocked platform messages. Removed
+  redundant imports flagged by flutter analyze, then reran both cleanly.
+  dart compile js and a Node input simulation verified success, cancel
+  and rejection before reading an oversized file. Corrected the simulation
+  to supply document.currentScript and checked explicit completion.
+- Reviewed diff for capped reads off the main Android thread, UTF-8,
+  NULs and suppressed provider details. Clean staged make check passed
+  163 Flutter tests, web build, 36 server tests with 293 subtests,
+  lint, typing, deploy and scanners. Recheck docs, whitespace and secrets.
+  Native compilation awaits hosted CI. No real picker or device run.
+- Next test the bilingual CSV review panel, denial and stable retries,
+  then connect selection to each authenticated shop without bypassing
+  the PIN on return. No schema changes.
