@@ -8,6 +8,8 @@ import 'csv_panel.dart';
 import 'photo_panel.dart';
 import 'catalog_workspace.dart';
 import 'product_editor.dart';
+import 'barcode_camera.dart';
+import 'scan_panel.dart';
 import 'product_page.dart';
 import 'product_query.dart';
 
@@ -16,6 +18,7 @@ typedef ProductLoader = Future<ProductPage> Function(ProductQuery query);
 class ProductBrowser extends StatefulWidget {
   const ProductBrowser({
     super.key,
+    this.createCamera,
     required this.shopId,
     required this.name,
     required this.load,
@@ -26,6 +29,7 @@ class ProductBrowser extends StatefulWidget {
   });
   final String shopId, name;
   final ProductLoader load;
+  final BarcodeCamera Function()? createCamera;
   final ProductWriter write;
   final CatalogWorkspace? workspace;
   final VoidCallback onBack;
@@ -39,6 +43,7 @@ class _ProductBrowserState extends State<ProductBrowser> {
   final _input = TextEditingController();
   ProductSummary? _photo;
   bool _barcode = false;
+  BarcodeCamera? _scanning;
   bool _busy = false;
   ({ProductSummary? row, bool archive})? _editor;
   void _edit(ProductSummary? row, {bool archive = false}) {
@@ -121,6 +126,18 @@ class _ProductBrowserState extends State<ProductBrowser> {
 
   @override
   Widget build(BuildContext context) {
+    final camera = _scanning;
+    if (camera != null) {
+      return ScanPanel(
+        camera: camera,
+        onCancel: () => setState(() => _scanning = null),
+        onUse: (code) => setState(() {
+          _scanning = null;
+          _input.text = code;
+          _barcode = true;
+        }),
+      );
+    }
     final l = AppLocalizations.of(context)!;
     final photos = widget.workspace?.photos;
     final imports = widget.workspace?.csv;
@@ -175,6 +192,7 @@ class _ProductBrowserState extends State<ProductBrowser> {
     if (editor != null)
       return ProductEditor(
         shopId: widget.shopId,
+        createCamera: widget.createCamera,
         previous: editor.row,
         archive: editor.archive,
         write: widget.write,
@@ -245,6 +263,16 @@ class _ProductBrowserState extends State<ProductBrowser> {
                   decoration: InputDecoration(
                     border: const OutlineInputBorder(),
                     labelText: _barcode ? l.barcode : l.findProduct,
+                    prefixIcon: busy
+                        ? null
+                        : IconButton(
+                            tooltip: l.scanBarcode,
+                            onPressed: () => setState(
+                              () => _scanning =
+                                  widget.createCamera?.call() ?? DeviceCamera(),
+                            ),
+                            icon: const Icon(Icons.barcode_reader),
+                          ),
                     suffixIcon: IconButton(
                       tooltip: l.searchProducts,
                       onPressed: busy ? null : _search,

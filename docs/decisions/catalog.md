@@ -183,3 +183,18 @@ Sample horizontal and vertical scan lines, accept either direction and
 require two lines to agree. Only high-contrast, roughly aligned symbols
 are targeted. Confirm the digits before use. Real-world recognition
 rates, lighting, focus and performance on low-end hardware are unverified.
+
+Use the barcode button for a single camera session in search or the
+owner's product form. Request video only. The web client needs a secure
+context and a browser supporting camera frame streaming. Decode locally
+at most five times per second. Never persist frames. Stop after 45
+seconds, on the first accepted result, on leaving the panel or when
+the app becomes inactive. If the system permission dialog interrupts
+the session, unlock if required and tap scan again. Manual entry
+remains available. Do not bypass the PIN or keep an editor open across
+session loss.
+
+The reviewed number fills the exact barcode filter or the editable
+barcode field. Search and Save remain separate explicit actions.
+Cancelling within the session preserves the original input. Do not
+offer a scan during an unresolved write or archive confirmation.

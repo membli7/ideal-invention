@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../accounts/login_challenge.dart';
+import 'barcode_camera.dart';
+import 'scan_panel.dart';
 import 'product_page.dart';
 import 'product_write.dart';
 
@@ -10,6 +12,7 @@ typedef ProductWriter = Future<void> Function(ProductWrite change);
 class ProductEditor extends StatefulWidget {
   const ProductEditor({
     super.key,
+    this.createCamera,
     required this.shopId,
     required this.previous,
     required this.archive,
@@ -21,6 +24,7 @@ class ProductEditor extends StatefulWidget {
   final String shopId;
   final ProductSummary? previous;
   final bool archive;
+  final BarcodeCamera Function()? createCamera;
   final ProductWriter write;
   final VoidCallback onDismiss, onReload;
   final ValueChanged<AuthFailure> onDenied;
@@ -33,6 +37,7 @@ enum _Problem { invalid, conflict, uncertain }
 
 class _ProductEditorState extends State<ProductEditor> {
   late final List<TextEditingController> _fields;
+  BarcodeCamera? _scanning;
   bool _busy = false;
   ProductWrite? _pending;
   _Problem? _problem;
@@ -118,6 +123,17 @@ class _ProductEditorState extends State<ProductEditor> {
 
   @override
   Widget build(BuildContext context) {
+    final camera = _scanning;
+    if (camera != null) {
+      return ScanPanel(
+        camera: camera,
+        onCancel: () => setState(() => _scanning = null),
+        onUse: (code) => setState(() {
+          _scanning = null;
+          _fields[3].text = code;
+        }),
+      );
+    }
     final l = AppLocalizations.of(context)!;
     final row = widget.previous;
     final heading = widget.archive
@@ -163,6 +179,17 @@ class _ProductEditorState extends State<ProductEditor> {
                           controller: _fields[i],
                           decoration: InputDecoration(
                             labelText: label,
+                            suffixIcon: i == 3 && _pending == null
+                                ? IconButton(
+                                    tooltip: l.scanBarcode,
+                                    onPressed: () => setState(
+                                      () => _scanning =
+                                          widget.createCamera?.call() ??
+                                          DeviceCamera(),
+                                    ),
+                                    icon: const Icon(Icons.barcode_reader),
+                                  )
+                                : null,
                             border: const OutlineInputBorder(),
                           ),
                           autocorrect: false,

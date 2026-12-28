@@ -2189,3 +2189,26 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
 - Hosted Android passed on 22ffc82 and check passed on 741ddfd.
   Next integrate explicit review into product lookup and editor,
   then check Android permissions and hosted results.
+
+## 2026-12-28 · T5 · Product lookup and entry with camera review
+
+- Reconciled main at e94c3c2 and recovered the staged integration.
+  Use a reviewed code in exact search or an owner's add/edit draft.
+  Preserve typed values on cancel and require separate Search or Save.
+- flutter test --no-pub test/product_scan_test.dart failed before
+  integration on missing createCamera. The first combined invocation
+  named a missing product_browser_test.dart. Corrected to product_read
+  with product_scan, product_editor and scan_panel. All 23 passed with
+  --coverage and analyzer clean. Full Flutter coverage run passed 213
+  tests. LCOV recorded 2222/2311 lines excluding generated paths.
+- Reviewed controls, scope, archive and pending writes. Clean staged
+  make check passed 213 Flutter tests, web build, 43 Python tests with
+  307 subtests, lint, types, deployment checks and security scanners.
+  No migrations. Simulated cameras only. No physical device or human
+  language review. Daybreak reported credits_exhausted, no paid scan.
+- GitHub job 161757701495 failed to start Dart Development Service
+  before restart verification on 741ddfd. Both jobs passed on c3f9860.
+  Check passed on e94c3c2 but Android job 161761894797 stopped on
+  Maven HTTP 429 fetching Kotlin, before tests. Recheck on this push.
+- Next verify the merged APK's camera permissions and optional
+  hardware, then reconcile the hosted service and emulator suites.
