@@ -124,5 +124,11 @@
   "photoInvalid": "Choose a valid JPEG photo.",
   "photoFailed": "Could not load this photo.",
   "photoTooLarge": "Choose a smaller JPEG photo.",
-  "photoAbsent": "No photo available."
+  "photoAbsent": "No photo available.",
+  "scanBarcode": "Scan barcode",
+  "useBarcode": "Use barcode",
+  "enterManually": "Enter manually",
+  "scanGuide": "Centre the EAN-8 or EAN-13 bars in the camera. Frames stay on this device.",
+  "scanUnavailable": "Scanning stopped. You can type the barcode.",
+  "scanReview": "Check the digits against the label."
 }

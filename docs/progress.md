@@ -2163,3 +2163,29 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   Recheck its Android job and both jobs on 741ddfd.
 - Next test explicit camera capture, stop before confirming a code,
   manual fallback and background/disposal safety, then wire both forms.
+
+## 2026-12-28 · T5 · Camera capture and explicit review
+
+- Accept only an intentional scan session. Stop on read, timeout,
+  background or disposal. Show digits for review and keep manual entry.
+  flutter test --no-pub test/scan_panel_test.dart failed on missing
+  camera and panel. With --coverage plus ean_reader all nine passed.
+  Analyzer clean. Swahili needs review.
+- Reviewed camera 0.12.2 and seven locked dependencies on pub.dev and
+  in source, including BSD licences, dates, formats and permission
+  handling. Offline resolution required cross_file 0.3.5+5. The old
+  archive check rejected numeric build suffixes. bash tools/fetch-pub.sh
+  verified all 20 files in a fresh cache. Five malformed names rejected.
+  Removed library microphone and write-storage requests using Android
+  manifest merge rules. No audio capture, file writes or uploads here.
+- Clean staged make check passed 209 Flutter tests, web build, 43
+  server tests and 307 subtests, lint, typing, deployment and scanners.
+  Reviewed diff, locks, lifecycle and Android registration. No migration.
+  Separately built a temporary Flutter web target using DeviceCamera
+  with --no-web-resources-cdn. In isolated Chromium, python3 scan.py
+  supplied a synthetic 640×480 canvas stream through mediaDevices.
+  Correct EAN-13, no audio request and all tracks ended on stop.
+  No real devices or permission prompts verified.
+- Hosted Android passed on 22ffc82 and check passed on 741ddfd.
+  Next integrate explicit review into product lookup and editor,
+  then check Android permissions and hosted results.

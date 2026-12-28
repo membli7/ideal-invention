@@ -11,7 +11,8 @@ flutter --no-version-check pub get --offline --enforce-lockfile
 flutter --no-version-check gen-l10n
 # Tests and builds use --no-pub. Confirm setup registered the native plugins.
 registrant=android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java
-for plugin in com.it_nomads.fluttersecurestorage.FlutterSecureStoragePlugin \
+for plugin in io.flutter.plugins.camerax.CameraAndroidCameraxPlugin \
+              com.it_nomads.fluttersecurestorage.FlutterSecureStoragePlugin \
               dev.flutter.plugins.integration_test.IntegrationTestPlugin; do
     grep -Fq "new $plugin(" "$registrant" || {
         echo "Missing Android plugin registration for $plugin" >&2

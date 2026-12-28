@@ -425,5 +425,29 @@
   "photoAbsent": "Hakuna picha.",
   "@photoAbsent": {
     "description": "needs-review"
+  },
+  "scanBarcode": "Changanua msimbo",
+  "@scanBarcode": {
+    "description": "needs-review"
+  },
+  "useBarcode": "Tumia msimbo",
+  "@useBarcode": {
+    "description": "needs-review"
+  },
+  "enterManually": "Andika mwenyewe",
+  "@enterManually": {
+    "description": "needs-review"
+  },
+  "scanGuide": "Weka mistari ya EAN-8 au EAN-13 katikati ya kamera. Picha zinabaki kwenye kifaa hiki.",
+  "@scanGuide": {
+    "description": "needs-review"
+  },
+  "scanUnavailable": "Uchanganuzi umesimama. Unaweza kuandika msimbo.",
+  "@scanUnavailable": {
+    "description": "needs-review"
+  },
+  "scanReview": "Linganisha tarakimu na lebo.",
+  "@scanReview": {
+    "description": "needs-review"
   }
 }
