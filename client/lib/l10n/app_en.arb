@@ -115,5 +115,14 @@
   "csvTaken": "Barcode already in use.",
   "csvUnlock": "If the picker locks the app, unlock and reopen this shop to continue.",
   "csvColumns": "name_en,name_sw,unit,barcode,sell_price_kes,reorder_level",
-  "csvOtherShop": "Finish the import in the other shop first. If you lost access, sign out to clear the selection."
+  "csvOtherShop": "Finish the import in the other shop first. If you lost access, sign out to clear the selection.",
+  "productPhoto": "Product photo",
+  "choosePhoto": "Choose photo",
+  "savePhoto": "Save photo",
+  "photoLimits": "JPEG up to 8 MiB and 16 megapixels. If the app locks, unlock and reopen this shop.",
+  "photoReview": "Preview only. Saving replaces the current photo.",
+  "photoInvalid": "Choose a valid JPEG photo.",
+  "photoFailed": "Could not load this photo.",
+  "photoTooLarge": "Choose a smaller JPEG photo.",
+  "photoAbsent": "No photo available."
 }

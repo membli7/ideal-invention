@@ -389,5 +389,41 @@
   "csvOtherShop": "Kamilisha uingizaji katika duka lingine kwanza. Ikiwa huna ruhusa tena, ondoka kwenye akaunti ili kufuta chaguo.",
   "@csvOtherShop": {
     "description": "needs-review"
+  },
+  "productPhoto": "Picha ya bidhaa",
+  "@productPhoto": {
+    "description": "needs-review"
+  },
+  "choosePhoto": "Chagua picha",
+  "@choosePhoto": {
+    "description": "needs-review"
+  },
+  "savePhoto": "Hifadhi picha",
+  "@savePhoto": {
+    "description": "needs-review"
+  },
+  "photoLimits": "JPEG hadi MiB 8 na megapikseli 16. Programu ikijifunga, ifungue na urudi kwenye duka hili.",
+  "@photoLimits": {
+    "description": "needs-review"
+  },
+  "photoReview": "Hakiki kwanza. Kuhifadhi kutabadilisha picha iliyopo.",
+  "@photoReview": {
+    "description": "needs-review"
+  },
+  "photoInvalid": "Chagua picha halali ya JPEG.",
+  "@photoInvalid": {
+    "description": "needs-review"
+  },
+  "photoFailed": "Imeshindikana kupakia picha hii.",
+  "@photoFailed": {
+    "description": "needs-review"
+  },
+  "photoTooLarge": "Chagua picha ndogo ya JPEG.",
+  "@photoTooLarge": {
+    "description": "needs-review"
+  },
+  "photoAbsent": "Hakuna picha.",
+  "@photoAbsent": {
+    "description": "needs-review"
   }
 }

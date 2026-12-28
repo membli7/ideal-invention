@@ -2109,3 +2109,21 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   Recheck docs, whitespace and secrets. No migrations.
 - Next test owner review and explicit save, attendant display, uncertain
   replies and disposal. Then connect to the signed-in catalog.
+
+## 2026-12-28 · T5 bilingual photo review
+
+- Main ea9e926. Check passed on 2845496, Android pending. Both hosted
+  jobs pending on ea9e926. Require on-demand private display, local
+  preview, explicit owner confirmation and recovery on uncertain writes.
+- flutter test --no-pub test/photo_panel_test.dart failed on missing
+  panel and workspace. A subsequent regression test caught the previous
+  upload staying enabled after an invalid replacement. Clear that request
+  on error. With --coverage plus picker and upload tests all 17 passed.
+  flutter analyze clean. Both locales at 320 by 480. Swahili needs-review.
+- Reviewed session and shop binding, image cache eviction, failure and
+  retry controls, denial and late selection. Clean staged make check
+  passed 198 Flutter tests, web build, 43 server tests and 307 subtests,
+  types, lint, deploy and scanners. Recheck docs, whitespace and secrets.
+  No schema change. No human or actual camera verification.
+- Next connect the panel to each signed-in catalog. Test owner downgrade
+  and return from Android picker through the existing PIN gate.
