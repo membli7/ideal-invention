@@ -2146,3 +2146,20 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   unverified. Recheck hosted native orientation test.
 - Next test local retail barcode decoding, camera access, scan review
   and manual fallback for both product lookup and entry.
+
+## 2026-12-28 · T5 · Read retail symbols locally
+
+- Accept aligned EAN-8 and EAN-13 symbols in either direction from
+  padded luminance or RGBA frames. Reject inconsistent guards, parity,
+  contrast and check digits. Reviewed against GS1 26.0, pp. 324–326.
+- flutter test --no-pub test/ean_reader_test.dart failed on missing
+  reader. With --coverage all three tests passed. Flutter analyze clean.
+  Reviewed diff, frame bounds, leading zeros and two-line agreement.
+  Clean staged make check passed 203 Flutter tests, web build, 43 server
+  tests with 307 subtests, typing, lint, deploy checks and scanners.
+  No migrations. Synthetic patterns only. Real cameras unverified.
+- Hosted check and Android passed for 2845496 and ea9e926, including
+  the native photo test on the latter. Hosted check passed for 22ffc82.
+  Recheck its Android job and both jobs on 741ddfd.
+- Next test explicit camera capture, stop before confirming a code,
+  manual fallback and background/disposal safety, then wire both forms.

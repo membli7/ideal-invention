@@ -169,3 +169,17 @@ redisplaying a pending selection. The server checks the original product
 version on save. A stale version requires catalog reload. Clear selections
 on account or device change, logout or loss of shop permission. After
 process loss check the latest photo before trying another upload.
+
+## Retail barcode formats
+
+Start with EAN-8 and EAN-13 using the digit widths, guards and parity in
+[GS1 General Specifications](https://ref.gs1.org/standards/genspecs/)
+release 26.0, pages 324–326. Validate the GS1 check digit. Preserve every
+digit including leading zeros. A UPC-A symbol reads as the equivalent
+13-digit number with a leading zero. Do not silently rewrite existing
+catalog identifiers. Use typed entry for other codes.
+
+Sample horizontal and vertical scan lines, accept either direction and
+require two lines to agree. Only high-contrast, roughly aligned symbols
+are targeted. Confirm the digits before use. Real-world recognition
+rates, lighting, focus and performance on low-end hardware are unverified.
