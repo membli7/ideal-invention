@@ -4,6 +4,7 @@ import 'dart:io' show Cookie;
 
 import 'package:http/http.dart' as http;
 
+import '../catalog/catalog_imports.dart';
 import '../catalog/product_page.dart';
 import '../catalog/product_query.dart';
 import '../catalog/product_write.dart';
@@ -34,6 +35,28 @@ final class AndroidAuthApi {
   void close() {
     _ended = true;
     _client.close();
+  }
+
+  Future<List<int>> upload(
+    AndroidTokens current,
+    CatalogUpload upload, {
+    required bool Function() active,
+  }) async {
+    if (_ended || !active()) throw const AuthFailure();
+    final reply = await _post(
+      upload.path,
+      const {},
+      upload.status,
+      upload: upload,
+      bearer: current.access,
+      active: () => !_ended && active(),
+    );
+    if (_ended ||
+        !active() ||
+        reply.headers['content-type']?.split(';').first.trim() !=
+            'application/json')
+      throw const AuthFailure();
+    return reply.bodyBytes;
   }
 
   Future<void> writeProduct(
@@ -139,6 +162,7 @@ final class AndroidAuthApi {
     Map<String, String> data,
     int expected, {
     String? bearer,
+    CatalogUpload? upload,
     bool Function()? active,
   }) async {
     try {
@@ -162,10 +186,11 @@ final class AndroidAuthApi {
           'origin': _origin.origin,
           'cookie': 'csrftoken=${cookie.value}',
           'x-csrftoken': cookie.value,
-          'content-type': 'application/json',
+          'content-type': upload?.media ?? 'application/json',
           if (bearer != null) 'authorization': 'Bearer $bearer',
         },
-        body: jsonEncode(data),
+        body: upload?.bytes ?? utf8.encode(jsonEncode(data)),
+        limit: upload?.limit ?? 1024,
       );
     } on AuthFailure {
       rethrow;
@@ -179,7 +204,8 @@ final class AndroidAuthApi {
     String path,
     int expected, {
     Map<String, String> headers = const {},
-    String? body,
+    List<int>? body,
+    int limit = 1024,
   }) async {
     final stop = Completer<void>();
     final req =
@@ -190,12 +216,12 @@ final class AndroidAuthApi {
           )
           ..followRedirects = false
           ..headers.addAll(headers);
-    if (body != null) req.bodyBytes = utf8.encode(body);
+    if (body != null) req.bodyBytes = body;
     Future<http.Response> receive() async {
       final response = await _client.send(req);
       final bytes = <int>[];
       await for (final chunk in response.stream) {
-        if (bytes.length + chunk.length > 1024) throw const AuthFailure();
+        if (bytes.length + chunk.length > limit) throw const AuthFailure();
         bytes.addAll(chunk);
       }
       if (response.statusCode != expected) {

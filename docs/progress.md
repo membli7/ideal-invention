@@ -1897,3 +1897,23 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   IDs across uncertain retries and check lock/close during upload. Add
   file selection and bilingual review UI before moving on to photos and
   camera scanning. No physical device or fluent Swahili review yet.
+
+## 2026-12-28 · T5 authenticated Flutter CSV requests
+
+- Reconciled main eb48ba1 with tree 4871d30. Both hosted jobs passed on
+  52181608646, 52181916698 and 52182212489. Daybreak usage returned
+  credits_exhausted. No scan started.
+- Require scoped preview and explicit same-shop confirmation, immutable
+  input, stable IDs on manual retry, bounded responses and Android lock
+  checks. flutter test --no-pub test/catalog_imports_test.dart
+  test/android_session_test.dart failed on missing imports support.
+  Retest with --coverage and product_write, android_auth_api and
+  browser_auth_api tests passed 55 tests. flutter analyze passed.
+- Reviewed diff for CSRF, separate credentials, rejection of redirects,
+  stale replies, row errors and mismatched IDs. Full staged make check
+  passed 160 Flutter tests, web build, 36 server tests with 293 subtests,
+  strict typing, lint, deploy and configured scans. Recheck docs, diff
+  and secrets. No schema changes. Mock HTTP only, no live uploads.
+- Next implement bounded local selection on both platforms. Preserve the
+  Android PIN lock on document picker return, then add the bilingual
+  review and confirmation UI. Photos and camera scanning remain open.

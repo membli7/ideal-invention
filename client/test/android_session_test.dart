@@ -133,6 +133,18 @@ void main() {
     },
   );
 
+  test('locking at CSRF bootstrap stops CSV upload', () async {
+    const shop = '12345678-1234-4234-8234-123456789abc';
+    await login();
+    final before = posts.length;
+    bootstrap = session.lock;
+    await expectLater(
+      session.imports.preview(shop, utf8.encode('abc')),
+      throwsA(isA<AuthFailure>()),
+    );
+    expect(posts, hasLength(before));
+  });
+
   test(
     'shop reads require an open PIN and discard replies after locking',
     () async {

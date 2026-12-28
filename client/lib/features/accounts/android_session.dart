@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import '../catalog/catalog_imports.dart';
 import '../catalog/product_page.dart';
 import '../catalog/product_query.dart';
 import '../catalog/product_write.dart';
@@ -129,6 +130,12 @@ final class AndroidSession implements LocalLock, PhoneLogin {
 
   Future<ProductPage> products(ProductQuery query) =>
       _withSession((tokens, _) => _api.products(tokens, query));
+
+  CatalogImports get imports => CatalogImports(
+    (upload) => _withSession(
+      (tokens, active) => _api.upload(tokens, upload, active: active),
+    ),
+  );
 
   Future<void> writeProduct(ProductWrite write) => _withSession(
     (tokens, active) => _api.writeProduct(tokens, write, active: active),
