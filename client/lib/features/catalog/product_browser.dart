@@ -4,6 +4,8 @@ import '../../l10n/generated/app_localizations.dart';
 import '../accounts/login_challenge.dart';
 import '../shell/format.dart';
 import '../shell/shop_page.dart';
+import 'csv_panel.dart';
+import 'csv_workspace.dart';
 import 'product_editor.dart';
 import 'product_page.dart';
 import 'product_query.dart';
@@ -17,12 +19,14 @@ class ProductBrowser extends StatefulWidget {
     required this.name,
     required this.load,
     required this.write,
+    this.imports,
     required this.onBack,
     required this.onDenied,
   });
   final String shopId, name;
   final ProductLoader load;
   final ProductWriter write;
+  final CsvWorkspace? imports;
   final VoidCallback onBack;
   final ValueChanged<AuthFailure> onDenied;
 
@@ -66,11 +70,14 @@ class _ProductBrowserState extends State<ProductBrowser> {
     });
     try {
       final page = await widget.load(query);
-      if (mounted) setState(() => _page = page);
+      if (!mounted) return;
+      if (!page.canManage) widget.imports?.clear(widget.shopId);
+      setState(() => _page = page);
     } on Exception catch (error) {
       if (!mounted) return;
       if (error is AuthFailure &&
           const {401, 403, 404}.contains(error.status)) {
+        widget.imports?.clear(widget.shopId);
         widget.onDenied(error);
       } else {
         setState(() => _error = error);
@@ -78,6 +85,13 @@ class _ProductBrowserState extends State<ProductBrowser> {
     } finally {
       _busy = false;
     }
+  }
+
+  void _reload() {
+    _editor = null;
+    _input.clear();
+    _barcode = false;
+    _open(ProductQuery(widget.shopId));
   }
 
   void _search() {
@@ -106,6 +120,29 @@ class _ProductBrowserState extends State<ProductBrowser> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
+    final imports = widget.imports;
+    final draft = imports?.forShop(widget.shopId);
+    if (draft != null && _page?.canManage == true && !_applied.archived) {
+      void close() {
+        imports!.clear(widget.shopId);
+        if (draft.attempted) {
+          _reload();
+        } else {
+          setState(() {});
+        }
+      }
+
+      return CsvPanel(
+        name: widget.name,
+        draft: draft,
+        onBack: close,
+        onSaved: close,
+        onDenied: (err) {
+          imports!.clear(widget.shopId);
+          widget.onDenied(err);
+        },
+      );
+    }
     final editor = _editor;
     if (editor != null)
       return ProductEditor(
@@ -115,12 +152,7 @@ class _ProductBrowserState extends State<ProductBrowser> {
         write: widget.write,
         onDenied: widget.onDenied,
         onDismiss: () => setState(() => _editor = null),
-        onReload: () {
-          _editor = null;
-          _input.clear();
-          _barcode = false;
-          _open(ProductQuery(widget.shopId));
-        },
+        onReload: _reload,
       );
     final format = ShopFormat.of(context);
     final page = _page;
@@ -211,6 +243,16 @@ class _ProductBrowserState extends State<ProductBrowser> {
                       icon: const Icon(Icons.add),
                       label: Text(l.addProduct),
                     ),
+                  if (page.canManage && !_applied.archived && imports != null)
+                    if (imports.pending)
+                      Text(l.csvOtherShop)
+                    else
+                      OutlinedButton.icon(
+                        onPressed: () =>
+                            setState(() => imports.start(widget.shopId)),
+                        icon: const Icon(Icons.upload_file),
+                        label: Text(l.importCsv),
+                      ),
                   if (page.products.isEmpty)
                     Text(
                       filter == null && _applied.cursor == null

@@ -9,6 +9,7 @@ import 'package:ideal_invention/features/accounts/browser_auth_api.dart';
 import 'package:ideal_invention/main.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'support/csv.dart';
 import 'support/products.dart';
 
 void main() {
@@ -32,6 +33,7 @@ void main() {
       denyLogout = false;
   Completer<void>? pending;
   bool denyRevoke = false;
+  bool changedDevice = false;
   int reads = 0;
   late Future<http.Response> Function(http.Request) shops;
   http.Response page([String? name, String? next]) => http.Response.bytes(
@@ -50,6 +52,7 @@ void main() {
   setUp(() {
     posted.clear();
     shops = (_) async => fail('unexpected shop request');
+    changedDevice = false;
     denyRevoke = false;
     reads = 0;
     signedIn = lost = unavailable = denyLogout = false;
@@ -60,7 +63,10 @@ void main() {
     Uri.parse('https://shop.example.test'),
     MockClient((r) async {
       final path = r.url.path;
-      if (path == '/shops' ||
+      if (path.startsWith('/shops/${current["id"]}/products/import/'))
+        return shops(r);
+      if (path == '/shops/${other["id"]}/products' ||
+          path == '/shops' ||
           path == '/shops/${current["id"]}/products' ||
           path ==
               '/shops/${current["id"]}/products/12345678-1234-4234-8234-123456789abc/edit')
@@ -73,7 +79,11 @@ void main() {
         if (!signedIn) return http.Response('', 401);
         return http.Response(
           jsonEncode({
-            'devices': [current, if (hasOther) other],
+            'devices': changedDevice
+                ? [
+                    {...other, 'current': true},
+                  ]
+                : [current, if (hasOther) other],
           }),
           200,
           headers: {'content-type': 'application/json'},
@@ -342,6 +352,117 @@ void main() {
     expect(find.text('private'), findsNothing);
     expect(find.byType(TextField), findsNothing);
     expect(find.text('Could not load shops.'), findsOneWidget);
+  });
+
+  testWidgets(
+    'owner CSV review resumes only for a current owner after reauthentication',
+    (t) async {
+      signedIn = true;
+      bool owner = true;
+      final requests = <String>[];
+      shops = (r) async {
+        if (r.url.path == '/shops') return page('Demo');
+        if (r.method == 'POST') {
+          requests.add(r.url.path.split('/').last);
+          return respondToImport(r);
+        }
+        return productList(owner: owner, hint: owner ? '1' : null);
+      };
+      fakePicker(t);
+      await start(t);
+      Future<void> browse() async {
+        await tap(t, 'Shops');
+        await tap(t, 'Demo');
+      }
+
+      Future<void> resume() async {
+        t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+        await t.pump();
+        expect(find.textContaining('Rice'), findsNothing);
+        t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+        await t.pumpAndSettle();
+        await browse();
+      }
+
+      await browse();
+      await tap(t, 'Import CSV');
+      await tap(t, 'Choose CSV');
+      expect(requests, isEmpty);
+      await tap(t, 'Preview');
+      expect(find.textContaining('Rice'), findsOneWidget);
+      await resume();
+      expect(find.textContaining('Rice'), findsOneWidget);
+      await tap(t, 'Confirm');
+      expect(requests, ['preview', 'confirm']);
+      expect(find.text('Milk'), findsOneWidget);
+      await tap(t, 'Import CSV');
+      await tap(t, 'Choose CSV');
+      await tap(t, 'Preview');
+      owner = false;
+      await resume();
+      expect(find.textContaining('Rice'), findsNothing);
+      expect(find.text('Import CSV'), findsNothing);
+      owner = true;
+      await resume();
+      expect(find.text('Import CSV'), findsOneWidget);
+      expect(find.textContaining('Rice'), findsNothing);
+      expect(requests, ['preview', 'confirm', 'preview']);
+    },
+  );
+
+  testWidgets('a CSV never follows the user to another shop or device', (
+    t,
+  ) async {
+    signedIn = true;
+    var second = false;
+    shops = (r) async {
+      if (r.url.path == '/shops')
+        return second
+            ? http.Response(
+                jsonEncode({
+                  'shops': [
+                    {'id': other['id'], 'name': 'Second'},
+                  ],
+                  'next': null,
+                }),
+                200,
+                headers: {'content-type': 'application/json'},
+              )
+            : page('Demo');
+      if (r.method == 'POST') {
+        expect(second || changedDevice, isFalse);
+        return respondToImport(r);
+      }
+      return productList(owner: true, hint: '1');
+    };
+    fakePicker(t);
+    await start(t);
+    await tap(t, 'Shops');
+    await tap(t, 'Demo');
+    await tap(t, 'Import CSV');
+    await tap(t, 'Choose CSV');
+    await tap(t, 'Preview');
+    Future<void> resume() async {
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await t.pump();
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await t.pumpAndSettle();
+      await tap(t, 'Shops');
+      await tap(t, second ? 'Second' : 'Demo');
+    }
+
+    second = true;
+    await resume();
+    expect(find.textContaining('other shop'), findsOneWidget);
+    expect(find.textContaining('Rice'), findsNothing);
+    expect(find.text('Confirm'), findsNothing);
+    second = false;
+    await resume();
+    expect(find.textContaining('Rice'), findsOneWidget);
+    changedDevice = true;
+    await resume();
+    expect(find.textContaining('Rice'), findsNothing);
+    expect(find.text('Import CSV'), findsOneWidget);
   });
 
   testWidgets('changing language keeps a pending code and sends nothing', (

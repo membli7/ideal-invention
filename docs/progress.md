@@ -1955,3 +1955,23 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   No schema changes. No physical picker test.
 - Next connect the panel to the signed-in owner catalog and test
   fresh authorization and Android PIN lock on return.
+
+## 2026-12-28 · T5 owner catalog import on web and Android
+
+- Main c70f93a. Hosted Android and check passed on cf042dd. Hosted
+  check passed for 8ffbcd1, Android still pending. Both jobs in flight
+  for c70f93a. Require a new owner response after resuming and no
+  upload until the shopkeeper explicitly previews and confirms.
+- flutter test --no-pub test/browser_login_test.dart test/android_login_test.dart
+  failed both new access tests before wiring. With --coverage plus
+  test/csv_panel_test.dart and test/product_editor_test.dart, 56 passed,
+  then 57 passed with additional shop and device isolation coverage.
+  flutter analyze clean. Reviewed lifecycle, role downgrade, logout and
+  stale callbacks. One volatile draft per session, documented in catalog.md.
+- Clean staged make check passed 173 Flutter tests, web build, 36 server
+  tests and 293 subtests, lint, typing, deploy and scanners. Recheck
+  docs, whitespace and secrets. Mocked selection and HTTP only. Native
+  and real browser selection, fluent Swahili review and hosted CI remain
+  to verify. No schema change.
+- Next test bounded decoding and metadata removal for product photos,
+  then private shop storage and authorized access. Camera scanning remains.

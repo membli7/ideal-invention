@@ -18,7 +18,8 @@ class AndroidLogin extends StatefulWidget {
     this.clientFactory,
   });
   final String origin;
-  final Widget Function(ShopLoader, ProductLoader, ProductWriter) home;
+  final Widget Function(ShopLoader, ProductLoader, ProductWriter, CsvWorkspace)
+  home;
   final http.Client Function()? clientFactory;
 
   @override
@@ -28,6 +29,7 @@ class AndroidLogin extends StatefulWidget {
 class _AndroidLoginState extends State<AndroidLogin>
     with WidgetsBindingObserver {
   AndroidSession? _session;
+  CsvWorkspace? _imports;
   late Future<bool?> _stored;
   bool _enroll = false;
   bool _leaving = false;
@@ -68,6 +70,8 @@ class _AndroidLoginState extends State<AndroidLogin>
         },
       );
       _session = session;
+      _imports?.clear();
+      _imports = CsvWorkspace(session.imports);
       if (!_eraseFailed) _stored = _probe(session);
     } on FormatException {
       client.close();
@@ -95,12 +99,14 @@ class _AndroidLoginState extends State<AndroidLogin>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _imports?.clear();
     _session?.dispose();
     super.dispose();
   }
 
   Future<void> _signOut() async {
     if (_leaving) return;
+    _imports?.clear();
     setState(() => _leaving = true);
     try {
       _localOnly = !await _session!.logout();
@@ -165,6 +171,7 @@ class _AndroidLoginState extends State<AndroidLogin>
                     session.shops,
                     session.products,
                     session.writeProduct,
+                    _imports!,
                   ),
                 ),
                 SafeArea(

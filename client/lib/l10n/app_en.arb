@@ -114,5 +114,6 @@
   "csvDuplicate": "Barcode repeated in this file.",
   "csvTaken": "Barcode already in use.",
   "csvUnlock": "If the picker locks the app, unlock and reopen this shop to continue.",
-  "csvColumns": "name_en,name_sw,unit,barcode,sell_price_kes,reorder_level"
+  "csvColumns": "name_en,name_sw,unit,barcode,sell_price_kes,reorder_level",
+  "csvOtherShop": "Finish the import in the other shop first. If you lost access, sign out to clear the selection."
 }

@@ -385,5 +385,9 @@
   "csvColumns": "name_en,name_sw,unit,barcode,sell_price_kes,reorder_level",
   "@csvColumns": {
     "description": "needs-review"
+  },
+  "csvOtherShop": "Kamilisha uingizaji katika duka lingine kwanza. Ikiwa huna ruhusa tena, ondoka kwenye akaunti ili kufuta chaguo.",
+  "@csvOtherShop": {
+    "description": "needs-review"
   }
 }

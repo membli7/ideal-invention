@@ -8,6 +8,7 @@ import 'package:http/testing.dart';
 import 'package:ideal_invention/main.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'support/csv.dart';
 import 'support/products.dart';
 
 void main() {
@@ -73,6 +74,13 @@ void main() {
         androidOrigin: origin,
         clientFactory: () => MockClient((r) async {
           expect(r.url.origin, 'https://shop.example.test');
+          if (r.url.path.startsWith(
+            '/shops/12345678-1234-4234-8234-123456789abc/products/import/',
+          )) {
+            expect(r.headers['authorization'], 'Bearer ${'a' * 43}');
+            requests.add(r);
+            return respondToImport(r);
+          }
           if (r.url.path ==
               '/shops/12345678-1234-4234-8234-123456789abc/products') {
             expect(r.headers['authorization'], 'Bearer ${'a' * 43}');
@@ -293,6 +301,46 @@ void main() {
     expect(find.text('Duka'), findsNothing);
     expect(field, findsOneWidget);
   });
+
+  testWidgets(
+    'system picker return requires PIN then explicit preview and confirmation',
+    (t) async {
+      await start(t, 'en');
+      await submit(t, phone);
+      await submit(t, code);
+      await submit(t, pin);
+      await authorize(t);
+      Future<void> tap(String title) async {
+        await t.ensureVisible(find.text(title));
+        await t.pumpAndSettle();
+        await t.tap(find.text(title));
+        await t.pumpAndSettle();
+      }
+
+      final picked = Completer<Uint8List?>();
+      fakePicker(t, select: () => picked.future);
+      await tap('Shops');
+      await tap('Duka');
+      await tap('Import CSV');
+      final before = requests.length;
+      await t.tap(find.text('Choose CSV'));
+      await t.pump();
+      await resume(t);
+      picked.complete(utf8.encode(csvFile));
+      await t.pumpAndSettle();
+      expect(field, findsOneWidget);
+      expect(find.text('Preview'), findsNothing);
+      await authorize(t);
+      await tap('Shops');
+      await tap('Duka');
+      expect(requests.length, before);
+      await tap('Preview');
+      expect(find.textContaining('Rice'), findsOneWidget);
+      await tap('Confirm');
+      expect(requests.length, before + 2);
+      expect(find.text('Milk'), findsOneWidget);
+    },
+  );
 
   testWidgets('background lock drops a product edit draft', (t) async {
     await start(t, 'en');

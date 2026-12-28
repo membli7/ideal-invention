@@ -85,3 +85,18 @@ The comma-delimited representation assumes a CSV reader that respects
 quoted fields. Check target spreadsheet software separately before pilot.
 See [Python CSV](https://docs.python.org/3.12/library/csv.html) and
 [OWASP CSV injection](https://owasp.org/www-community/attacks/CSV_Injection).
+
+## Returning from file selection
+
+Keep one pending CSV in memory per authenticated session. Never persist it,
+upload it when the picker closes or bypass the Android PIN gate. Reopen
+the selected shop after unlocking or a browser session refresh. Require
+a fresh owner catalog response for the same shop before showing the
+selection or review again. Clear it on logout, device change or loss of
+owner access. If a shop disappears entirely, sign out to discard the
+selection. Another shop cannot take over a pending import.
+
+Preview sends bytes to the shop API. Confirmation is a separate action.
+Keep the same request IDs for retries after an uncertain response.
+On process loss or sign-out, check the latest catalog before starting
+over. This online import is separate from T10 offline recording.
