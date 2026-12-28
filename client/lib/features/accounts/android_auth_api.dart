@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show Cookie;
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
 import '../catalog/catalog_imports.dart';
 import '../catalog/product_page.dart';
+import '../catalog/product_photo.dart';
 import '../catalog/product_query.dart';
 import '../catalog/product_write.dart';
 import '../shell/shop_page.dart';
@@ -83,6 +85,17 @@ final class AndroidAuthApi {
       throw const AuthFailure();
     }
   }
+
+  Future<Uint8List> photo(
+    AndroidTokens current,
+    ProductPhoto query, {
+    required bool Function() active,
+  }) => query.read(
+    _client,
+    _origin,
+    access: current.access,
+    active: () => !_ended && active(),
+  );
 
   Future<ProductPage> products(
     AndroidTokens current,

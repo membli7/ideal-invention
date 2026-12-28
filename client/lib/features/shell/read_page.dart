@@ -11,6 +11,14 @@ final class ShopOffline implements Exception {
 
 final _cursor = RegExp(r'^[!-~]{1,512}$');
 
+enum ReadMedia {
+  json('application/json'),
+  jpeg('image/jpeg');
+
+  const ReadMedia(this.type);
+  final String type;
+}
+
 Future<T> readPage<T>(
   http.Client client,
   Uri origin, {
@@ -20,6 +28,7 @@ Future<T> readPage<T>(
   required int limit,
   required T Function(List<int>, String?, Map<String, String>) decode,
   Map<String, String> filters = const {},
+  ReadMedia media = ReadMedia.json,
 }) async {
   if (origin.scheme != 'https' ||
       origin.host.isEmpty ||
@@ -48,7 +57,7 @@ Future<T> readPage<T>(
     final response = await client.send(request);
     if (response.statusCode != 200) throw AuthFailure(response.statusCode);
     if (response.headers['content-type']?.split(';').first.trim() !=
-        'application/json') {
+        media.type) {
       throw const AuthFailure();
     }
     final bytes = <int>[];

@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 
 import '../catalog/catalog_imports.dart';
 import '../catalog/product_page.dart';
+import '../catalog/product_photo.dart';
 import '../catalog/product_query.dart';
 import '../catalog/product_write.dart';
 import '../shell/shop_page.dart';
@@ -75,6 +76,9 @@ final class BrowserAuthApi implements PhoneLogin {
     );
     write.confirm(bytes);
   });
+
+  Future<Uint8List> photo(ProductPhoto query) =>
+      _exclusive(() => query.read(_client, _origin, active: () => !_closed));
 
   Future<ProductPage> products(ProductQuery query) => _exclusive(() async {
     final page = await query.read(_client, _origin);

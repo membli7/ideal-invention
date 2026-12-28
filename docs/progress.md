@@ -2042,3 +2042,30 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
 - No schema change. Hosted CI pending. Ingress limits and log exclusions
   still need operational verification. Next validate signed reads from
   Flutter, then implement owner selection, upload, display and scanning.
+
+## 2026-12-28 · T5 authenticated Flutter photo reads
+
+- Main ab545fb. Require two bounded GETs with the same shop, product and
+  origin and a session check between them. Reject redirects and rebuild the
+  path locally. Do not persist signed links.
+- flutter test --no-pub test/product_photo_test.dart failed on missing
+  ProductPhoto. With --coverage plus imports and Android and web API
+  tests 34 passed. Removed an unnecessary import flagged by the analyzer.
+  Added page suites and reran. All 46 passed with flutter analyze clean.
+- In disposable PostgreSQL 17.12 generated a synthetic product image and
+  used the Django endpoint with a test session. Replayed its actual
+  205-byte JSON and 678-byte JPEG through MockClient in a temporary
+  flutter test contract_probe_test.dart. Reconstructed URL and bytes
+  matched. No live network test. Additional local decoder samples passed
+  portrait and landscape at the pixel ceiling, grayscale and 1 by 1.
+  Review visual quality of stride reduction on real photos before pilot.
+- Reviewed credential confinement, late replies, limits and unchanged
+  JSON default. Clean staged make check passed 181 Flutter tests, web
+  build, 43 server tests with 307 subtests, 108 typed files, deploy,
+  lint and scanners. Recheck docs, whitespace and secrets. No new schema.
+  Daybreak usage still returned credits_exhausted. Hosted CI pending.
+- Both hosted jobs passed on 771bea1. Next reconcile 530f225, ab545fb and this commit.
+  Test owner JPEG upload with stable request ID and version across retries,
+  then implement photo selection, orientation, private display and camera
+  barcode scanning. T5 remains open. Physical picker and fluent Swahili
+  checks remain unverified.
