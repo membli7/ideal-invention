@@ -1975,3 +1975,28 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   to verify. No schema change.
 - Next test bounded decoding and metadata removal for product photos,
   then private shop storage and authorized access. Camera scanning remains.
+
+## 2026-12-28 · T5 bounded product photo decoding
+
+- Main ac1b286. Hosted check and Android passed for 8ffbcd1 and
+  c70f93a. Both pending for ac1b286. Daybreak reported exhausted
+  credits, so no scan. Require strict, bounded JPEG decoding, metadata
+  removal and rejection of malformed data without provider calls.
+- Reviewed published versions, maintenance, licenses, API and Python
+  process limits. Pinned simplejpeg 1.10.1 and NumPy 2.5.5 using uv add
+  --no-build. No other package changed. See catalog.md for limits.
+- uv run --locked python -m pytest -q tests/test_product_photo.py
+  failed first on missing module, then on worker startup error leakage.
+  After handling failure, seven tests and four subtests passed. Rebuilt
+  copied virtualenv for correct mypy interpreter, fixed Ruff import order.
+  Reviewed worker environment, timeout cleanup, strict header and pixel
+  limits, fresh encoding and type stub. Process limits provide no OS jail.
+- Clean staged make check passed 43 server tests and 297 subtests,
+  101 mypy files, OSV on 48 server lock entries, pip-audit, Bandit,
+  Semgrep, deploy, lint, 173 Flutter tests and web build. Recheck docs,
+  whitespace and secrets. No migrations or reachable upload yet.
+- Verified signed Debian packages for temporary PostgreSQL 17.12.
+  Unix sockets unavailable. An isolated loopback cluster passed seven
+  catalog.change_checks tests. Next implement private photo storage with
+  owner writes, versioning, idempotency, RLS and audit. Then signed
+  access, client integration and barcode scanning.

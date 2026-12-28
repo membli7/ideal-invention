@@ -100,3 +100,26 @@ Preview sends bytes to the shop API. Confirmation is a separate action.
 Keep the same request IDs for retries after an uncertain response.
 On process loss or sign-out, check the latest catalog before starting
 over. This online import is separate from T10 offline recording.
+
+## Product photo processing
+
+Start with JPEG only for product photos. Have the client apply orientation
+and resize before upload. Accept up to 2 MiB, 4096 pixels on either side
+and 12,582,912 pixels total. Reject malformed input. Re-encode RGB pixels
+to a new JPEG at most 1024 pixels on a side and 512 KiB without carrying
+EXIF, comments or the supplied name. Do not cache original bytes.
+
+Run the decoder in a separate Linux process with only thread limits in
+its environment, isolated Python imports, no core dumps, 384 MiB address
+space, three CPU seconds and a five second timeout. This limits resource
+use. It does not provide a separate filesystem or network sandbox.
+Require authorization, rate limiting and bounded reads before processing.
+Keep processed photos private with random names and short-lived signed
+access, scoped to current membership. Check orientation, limits and
+preview quality on actual phones before pilot.
+
+Use [simplejpeg](https://pypi.org/project/simplejpeg/1.10.1/) (MIT)
+for strict JPEG header reads and RGB conversion, and
+[NumPy](https://pypi.org/project/numpy/2.5.5/) for contiguous pixel
+arrays. Retain the bundled license notices on distribution. The local
+type stub covers only the three functions used from the unmarked package.
