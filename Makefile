@@ -14,6 +14,7 @@ test-server:
 
 check: check-secrets check-types check-bandit check-deploy check-semgrep check-dependencies
 	python3 tools/check_docs.py
+	python3 tools/test_camera_manifest.py
 	cd server && uv run --locked ruff format --check .
 	cd server && uv run --locked ruff check .
 	$(MAKE) test-server

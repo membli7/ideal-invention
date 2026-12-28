@@ -23,6 +23,10 @@ incorrect data. Only the server can commit financial effects.
    the recipient in the share sheet. Once sent the app cannot recall it.
 6. Backups leave the database boundary encrypted. Keep keys separate and restore only in
    an isolated environment. Treat logs and monitoring as separate disclosure boundaries.
+7. A shopkeeper starts a [barcode scan](decisions/catalog.md).
+   Process frames in memory on the device. Only the reviewed digits enter
+   a search or product draft. Apply the normal server-side authorization
+   and validation at submission, regardless of how a code was entered.
 
 ## Public endpoint allowlist
 
@@ -60,6 +64,7 @@ Before Phase 7, document and test the callback exception separately.
 | R12 | Operator loses records or exposes backups | Separate keys, limit backup access, restore drills and sanitized telemetry | T18 restore and reconcile counts, balances and permissions in isolation |
 | R13 | Compromised build leaks secrets | Read-only CI, pinned actions, dependency review and secret scanning | T1 detect disposable fake secret, T1-AUDIT inspect permissions, T17 inspect release bundles |
 | R14 | Staff hides changes by editing history | Deny edits to posted entries and audit events, use linked reversals | T3 deny audit updates, T6 reverse movements, T7 check balanced reversals and duplicate reversal handling |
+| R15 | A camera plugin captures private surroundings or requests extra permissions | Video only during a scan, stop on inactivity or timeout, never save frames, offer manual input | T5 test late frames, cancellation and camera denial, inspect merged APK permissions, T17 recheck release APK |
 
 Residual risk includes stale offline rights until reconnection, permanent loss of a destroyed
 unsynced device and misdirected shares. Show sync status, last successful sync and recipient

@@ -2212,3 +2212,29 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   Maven HTTP 429 fetching Kotlin, before tests. Recheck on this push.
 - Next verify the merged APK's camera permissions and optional
   hardware, then reconcile the hosted service and emulator suites.
+
+## 2026-12-28 · T5 · Verify Android camera permissions
+
+- Reject microphone, media, broad storage and SMS permissions. Require
+  optional camera hardware. Check the actual merged debug APK using
+  Android SDK apkanalyzer manifest print after the emulator tests.
+  Added R15 to the threat model. No release APK built or inspected.
+- python3 tools/test_camera_manifest.py failed before the checker
+  existed and again for READ_MEDIA_AUDIO in two tag variants. All
+  three tests passed after correction. Ruff check and format --check
+  on both Python files and bash -n tools/test-android.sh passed.
+  First make check rejected a fragment link. Linked the decision file
+  directly and reran clean staged make check successfully (15 threats,
+  213 Flutter tests, web build, 43 Python tests with 307 subtests,
+  lint, types, deploy checks and all mandatory scans). Reviewed diff.
+- Built PostgreSQL 19.0 from the upstream checksum-verified archive
+  in scratch. A local Unix socket was unavailable, so used loopback
+  inside a network namespace with disposable SCRAM credentials. Ran
+  manage.py makemigrations --check --dry-run (no changes), manage.py
+  test accounts (59 passed), migrate --noinput and the restricted
+  shop_app suite from tools/check_services.sh (81 passed). A second
+  disposable cluster upgraded catalog 0003 to 0004 with an existing
+  product. Replaying its creation kept the same version, barcode zeros,
+  price, reorder quantity and one audit event. No Docker or Redis here.
+- Next check hosted jobs on 4ccad0e and this step, including merged
+  permissions and process restart. Close T5 only after that evidence.

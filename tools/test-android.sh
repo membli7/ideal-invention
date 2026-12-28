@@ -33,3 +33,8 @@ restart=integration_test/android_restart_test.dart
 run_test --no-uninstall --dart-define=RESTART_STAGE=prepare "$restart"
 [[ $(device pm list packages ke.shop.ideal_invention) == package:ke.shop.ideal_invention ]]
 run_test --dart-define=RESTART_STAGE=verify "$restart"
+
+# Check the final merged APK after all emulator tests. Plugins contribute
+# permissions that may not appear in the application source manifest.
+"${ANDROID_HOME:?}/cmdline-tools/latest/bin/apkanalyzer" manifest print \
+    build/app/outputs/flutter-apk/app-debug.apk | python3 ../tools/check_camera_manifest.py
