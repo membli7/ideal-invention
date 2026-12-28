@@ -2127,3 +2127,22 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   No schema change. No human or actual camera verification.
 - Next connect the panel to each signed-in catalog. Test owner downgrade
   and return from Android picker through the existing PIN gate.
+
+## 2026-12-28 · T5 photos in authenticated catalogs
+
+- Main 22ffc82. Hosted run 52302464619 passed both jobs. Check passed
+  on 52302991788, Android pending. Hosted 52303526296 pending.
+- Require on-demand access, Android relock before preview, no automatic
+  uploads and role checks on resume. flutter test --no-pub with
+  test/android_login_test.dart and test/browser_login_test.dart failed
+  both new scenarios before integration. With --coverage plus photo
+  panel, product editor and CSV panel all 67 passed. Analyzer clean.
+- Reviewed directory and session wiring, shop binding, logout, role
+  loss, versioned confirmation and active product controls. Clean
+  staged make check passed 200 Flutter tests, web build, 43 server
+  tests with 307 subtests, lint, typing, deployment and scanners.
+  Recheck docs, whitespace and secrets. No migration. Mock picker and
+  HTTP here. Real picker, physical devices and human language review
+  unverified. Recheck hosted native orientation test.
+- Next test local retail barcode decoding, camera access, scan review
+  and manual fallback for both product lookup and entry.

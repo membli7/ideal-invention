@@ -9,6 +9,7 @@ import 'package:ideal_invention/main.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'support/csv.dart';
+import 'support/jpeg.dart';
 import 'support/products.dart';
 
 void main() {
@@ -74,6 +75,20 @@ void main() {
         androidOrigin: origin,
         clientFactory: () => MockClient((r) async {
           expect(r.url.origin, 'https://shop.example.test');
+          if (r.url.path ==
+              '/shops/12345678-1234-4234-8234-123456789abc/products/12345678-1234-4234-8234-123456789abc/photo') {
+            expect(r.headers['authorization'], 'Bearer ${'a' * 43}');
+            if (r.method == 'GET') return http.Response('', 404);
+            requests.add(r);
+            return http.Response(
+              jsonEncode({
+                'id': '12345678-1234-4234-8234-123456789abc',
+                'version': 2,
+              }),
+              201,
+              headers: {'content-type': 'application/json'},
+            );
+          }
           if (r.url.path.startsWith(
             '/shops/12345678-1234-4234-8234-123456789abc/products/import/',
           )) {
@@ -342,6 +357,48 @@ void main() {
     },
   );
 
+  testWidgets(
+    'photo survives picker lock but upload requires fresh PIN and explicit save',
+    (t) async {
+      await start(t, 'en');
+      await submit(t, phone);
+      await submit(t, code);
+      await submit(t, pin);
+      await authorize(t);
+      Future<void> tap(String label) async {
+        await t.ensureVisible(find.text(label));
+        await t.pumpAndSettle();
+        await t.tap(find.text(label));
+        await t.pumpAndSettle();
+      }
+
+      const photo = MethodChannel('ke.shop.ideal_invention/photo');
+      final wait = Completer<Uint8List>();
+      final messenger = t.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(photo, (_) => wait.future);
+      addTearDown(() => messenger.setMockMethodCallHandler(photo, null));
+      await tap('Shops');
+      await tap('Duka');
+      await tap('Product photo');
+      final before = requests.length;
+      await t.ensureVisible(find.text('Choose photo'));
+      await t.tap(find.text('Choose photo'));
+      await t.pump();
+      await resume(t);
+      wait.complete(markedJpeg());
+      await t.pumpAndSettle();
+      expect(find.text('Save photo'), findsNothing);
+      await authorize(t);
+      await tap('Shops');
+      await tap('Duka');
+      expect(requests, hasLength(before));
+      await tap('Save photo');
+      expect(requests, hasLength(before + 1));
+      expect(requests.last.bodyBytes, markedJpeg());
+      expect(find.text('Milk'), findsOneWidget);
+      expect(find.text('Save photo'), findsNothing);
+    },
+  );
   testWidgets('background lock drops a product edit draft', (t) async {
     await start(t, 'en');
     await submit(t, phone);

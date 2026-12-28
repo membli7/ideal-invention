@@ -5,7 +5,8 @@ import '../accounts/login_challenge.dart';
 import '../shell/format.dart';
 import '../shell/shop_page.dart';
 import 'csv_panel.dart';
-import 'csv_workspace.dart';
+import 'photo_panel.dart';
+import 'catalog_workspace.dart';
 import 'product_editor.dart';
 import 'product_page.dart';
 import 'product_query.dart';
@@ -19,14 +20,14 @@ class ProductBrowser extends StatefulWidget {
     required this.name,
     required this.load,
     required this.write,
-    this.imports,
+    this.workspace,
     required this.onBack,
     required this.onDenied,
   });
   final String shopId, name;
   final ProductLoader load;
   final ProductWriter write;
-  final CsvWorkspace? imports;
+  final CatalogWorkspace? workspace;
   final VoidCallback onBack;
   final ValueChanged<AuthFailure> onDenied;
 
@@ -36,6 +37,7 @@ class ProductBrowser extends StatefulWidget {
 
 class _ProductBrowserState extends State<ProductBrowser> {
   final _input = TextEditingController();
+  ProductSummary? _photo;
   bool _barcode = false;
   bool _busy = false;
   ({ProductSummary? row, bool archive})? _editor;
@@ -71,13 +73,13 @@ class _ProductBrowserState extends State<ProductBrowser> {
     try {
       final page = await widget.load(query);
       if (!mounted) return;
-      if (!page.canManage) widget.imports?.clear(widget.shopId);
+      if (!page.canManage) widget.workspace?.clear(widget.shopId);
       setState(() => _page = page);
     } on Exception catch (error) {
       if (!mounted) return;
       if (error is AuthFailure &&
           const {401, 403, 404}.contains(error.status)) {
-        widget.imports?.clear(widget.shopId);
+        widget.workspace?.clear(widget.shopId);
         widget.onDenied(error);
       } else {
         setState(() => _error = error);
@@ -120,7 +122,33 @@ class _ProductBrowserState extends State<ProductBrowser> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
-    final imports = widget.imports;
+    final photos = widget.workspace?.photos;
+    final imports = widget.workspace?.csv;
+    final photo = _photo ?? photos?.forShop(widget.shopId);
+    if (photo != null &&
+        photos != null &&
+        _page != null &&
+        !_applied.archived) {
+      return PhotoPanel(
+        shop: widget.shopId,
+        name: widget.name,
+        product: photo,
+        workspace: photos,
+        canManage: _page!.canManage,
+        onClose: (reload) {
+          _photo = null;
+          if (reload) {
+            _reload();
+          } else {
+            setState(() {});
+          }
+        },
+        onDenied: (failure) {
+          widget.workspace?.clear(widget.shopId);
+          widget.onDenied(failure);
+        },
+      );
+    }
     final draft = imports?.forShop(widget.shopId);
     if (draft != null && _page?.canManage == true && !_applied.archived) {
       void close() {
@@ -285,17 +313,27 @@ class _ProductBrowserState extends State<ProductBrowser> {
                               ],
                             ),
                             if (item.barcode.isNotEmpty) Text(item.barcode),
-                            if (page.canManage && !_applied.archived)
+                            if (!_applied.archived)
                               Wrap(
                                 children: [
-                                  TextButton(
-                                    onPressed: () => _edit(item),
-                                    child: Text(l.editProduct),
-                                  ),
-                                  TextButton(
-                                    onPressed: () => _edit(item, archive: true),
-                                    child: Text(l.archiveProduct),
-                                  ),
+                                  if (photos != null)
+                                    TextButton.icon(
+                                      onPressed: () =>
+                                          setState(() => _photo = item),
+                                      icon: const Icon(Icons.photo_outlined),
+                                      label: Text(l.productPhoto),
+                                    ),
+                                  if (page.canManage)
+                                    TextButton(
+                                      onPressed: () => _edit(item),
+                                      child: Text(l.editProduct),
+                                    ),
+                                  if (page.canManage)
+                                    TextButton(
+                                      onPressed: () =>
+                                          _edit(item, archive: true),
+                                      child: Text(l.archiveProduct),
+                                    ),
                                 ],
                               ),
                           ],

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -10,6 +11,7 @@ import 'package:ideal_invention/main.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'support/csv.dart';
+import 'support/jpeg.dart';
 import 'support/products.dart';
 
 void main() {
@@ -63,6 +65,9 @@ void main() {
     Uri.parse('https://shop.example.test'),
     MockClient((r) async {
       final path = r.url.path;
+      if (path ==
+          '/shops/${current["id"]}/products/12345678-1234-4234-8234-123456789abc/photo')
+        return shops(r);
       if (path.startsWith('/shops/${current["id"]}/products/import/'))
         return shops(r);
       if (path == '/shops/${other["id"]}/products' ||
@@ -465,6 +470,49 @@ void main() {
     expect(find.text('Import CSV'), findsOneWidget);
   });
 
+  testWidgets(
+    'drop photo selection after ownership change before showing the product',
+    (t) async {
+      signedIn = true;
+      bool owner = true;
+      const photo = MethodChannel('ke.shop.ideal_invention/photo');
+      final messenger = t.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(photo, (_) async => markedJpeg());
+      addTearDown(() => messenger.setMockMethodCallHandler(photo, null));
+      shops = (r) async {
+        expect(r.method, 'GET');
+        if (r.url.path == '/shops') return page('Demo');
+        if (r.url.path.endsWith('/photo')) return http.Response('', 404);
+        return productList(owner: owner, hint: owner ? '1' : null);
+      };
+      await start(t);
+      Future<void> open() async {
+        await tap(t, 'Shops');
+        await tap(t, 'Demo');
+        await tap(t, 'Product photo');
+      }
+
+      Future<void> resume() async {
+        t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+        await t.pump();
+        t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+        await t.pumpAndSettle();
+        await open();
+      }
+
+      await open();
+      await tap(t, 'Choose photo');
+      expect(find.text('Save photo'), findsOneWidget);
+      owner = false;
+      await resume();
+      expect(find.text('Choose photo'), findsNothing);
+      expect(find.byType(Image), findsNothing);
+      owner = true;
+      await resume();
+      expect(find.text('Choose photo'), findsOneWidget);
+      expect(find.text('Save photo'), findsNothing);
+    },
+  );
   testWidgets('changing language keeps a pending code and sends nothing', (
     t,
   ) async {

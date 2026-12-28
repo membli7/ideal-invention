@@ -2,12 +2,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../accounts/login_challenge.dart';
-import '../catalog/csv_workspace.dart';
+import '../catalog/catalog_workspace.dart';
 import '../catalog/product_browser.dart';
 import 'shop_page.dart';
 
 import '../catalog/product_editor.dart';
-export '../catalog/csv_workspace.dart' show CsvWorkspace;
+export '../catalog/catalog_workspace.dart' show CatalogWorkspace;
 export '../catalog/product_browser.dart' show ProductLoader;
 export '../catalog/product_editor.dart' show ProductWriter;
 
@@ -20,14 +20,14 @@ class ShopDirectory extends StatefulWidget {
     required this.load,
     required this.products,
     required this.write,
-    required this.imports,
+    required this.workspace,
     required this.onBack,
   });
 
   final ShopLoader load;
   final ProductLoader products;
   final ProductWriter write;
-  final CsvWorkspace imports;
+  final CatalogWorkspace workspace;
   final VoidCallback onBack;
 
   @override
@@ -76,7 +76,7 @@ class _ShopDirectoryState extends State<ShopDirectory> {
         name: page.names[index],
         load: widget.products,
         write: widget.write,
-        imports: widget.imports,
+        workspace: widget.workspace,
         onBack: () => setState(() => _selected = null),
         onDenied: (failure) => setState(() {
           _selected = null;

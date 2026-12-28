@@ -18,7 +18,7 @@ class _BrowserLoginState extends State<BrowserLogin>
     with WidgetsBindingObserver {
   BrowserAuthApi? _api;
   String? _currentDevice;
-  CsvWorkspace? _imports;
+  CatalogWorkspace? _workspace;
   List<SessionDevice>? _devices;
   bool _showShops = false;
   bool _checking = false;
@@ -46,7 +46,7 @@ class _BrowserLoginState extends State<BrowserLogin>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _imports?.clear();
+    _workspace?.clear();
     _api?.close();
     super.dispose();
   }
@@ -82,16 +82,18 @@ class _BrowserLoginState extends State<BrowserLogin>
           ? null
           : devices.singleWhere((d) => d.current).id;
       if (logout || current != _currentDevice) {
-        _imports?.clear();
+        _workspace?.clear();
         _currentDevice = current;
-        _imports = current == null ? null : CsvWorkspace(api.imports);
+        _workspace = current == null
+            ? null
+            : CatalogWorkspace(api.imports, api.photo, api.writePhoto);
       }
       _devices = devices;
       _logoutFailed = logout && devices.isNotEmpty;
       _revokeFailed = revoke != null && devices.any((d) => d.id == revoke.id);
     } on AuthFailure {
-      _imports?.clear();
-      _imports = null;
+      _workspace?.clear();
+      _workspace = null;
       _currentDevice = null;
       _devices = null;
     } finally {
@@ -135,7 +137,7 @@ class _BrowserLoginState extends State<BrowserLogin>
         load: _api!.shops,
         products: _api!.products,
         write: _api!.writeProduct,
-        imports: _imports!,
+        workspace: _workspace!,
         onBack: _check,
       );
     }

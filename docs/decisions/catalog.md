@@ -157,3 +157,15 @@ on the single reader thread. Web checks JPEG frame dimensions before
 and exports pixels from a [canvas](https://developer.mozilla.org/en-US/docs/Web/API/HTMLCanvasElement/toBlob).
 Browser support for actual selection and orientation still needs a pilot
 device matrix. The emulator regression uses a generated JPEG.
+
+## Photo access in the catalog
+
+Load a photo only when the shopkeeper opens that product’s photo screen.
+Attendants can view active product photos. Owners can choose and preview
+a replacement. A picker return never initiates a write. Retain one pending
+photo in memory across the Android PIN gate or a browser session refresh.
+Reopen the same shop after unlocking. Require fresh owner access before
+redisplaying a pending selection. The server checks the original product
+version on save. A stale version requires catalog reload. Clear selections
+on account or device change, logout or loss of shop permission. After
+process loss check the latest photo before trying another upload.
