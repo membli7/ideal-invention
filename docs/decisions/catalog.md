@@ -180,7 +180,8 @@ digit including leading zeros. A UPC-A symbol reads as the equivalent
 catalog identifiers. Use typed entry for other codes.
 
 Sample horizontal and vertical scan lines, accept either direction and
-require two lines to agree. Only high-contrast, roughly aligned symbols
+require two lines to agree. Discard the frame if any sampled line
+reveals a competing valid code. Only high-contrast, roughly aligned symbols
 are targeted. Confirm the digits before use. Real-world recognition
 rates, lighting, focus and performance on low-end hardware are unverified.
 

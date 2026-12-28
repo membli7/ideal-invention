@@ -2238,3 +2238,33 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   price, reorder quantity and one audit event. No Docker or Redis here.
 - Next check hosted jobs on 4ccad0e and this step, including merged
   permissions and process restart. Close T5 only after that evidence.
+
+## 2026-12-28 · T5 · Ignore frames with competing labels
+
+- A valid code must appear on two sampled lines with no second valid
+  code detected anywhere on those lines or the other sampled lines.
+  flutter test --no-pub test/ean_reader_test.dart initially returned
+  the first label when two were visible. Reproduced early selection
+  in isolated Chromium using a temporary Flutter target and a 640×480
+  canvas video stream showing two stacked labels before switching to
+  one. After the change, python3 mixed.py observed the expected EAN-13
+  only after the change to one label, no audio and closed video tracks.
+  These are synthetic frames. Unsampled labels can still be missed.
+- Reviewed the reader, per-line deduplication, tests and decision.
+  flutter test --no-pub with ean_reader, scan_panel and product_scan
+  passed all 14. Analyzer clean. Clean staged make check passed 214
+  Flutter tests, web build, three manifest tests, 43 Python tests with
+  307 subtests, lint, type, deploy and security checks. No migrations.
+- Measured the unchanged server with scratch-only Apache-2.0 coverage
+  7.18.1 from a hash-verified wheel. coverage run -a with pytest, the
+  account tests and restricted role suite passed. coverage report
+  measured 1545/1596 statements (97%) across accounts, audit, catalog,
+  config and shops excluding tests and migrations. shops/permissions.py
+  hit 20/20. The separately isolated JPEG worker counts as uncovered
+  even though its input/output tests ran.
+- Scratch dart probe_upc.dart exercised 17 module widths and ten
+  subpixel offsets for a synthetic UPC-A. Correct zero-prefixed digits
+  in 168/170. Two misses at 2.4 pixels per module, no incorrect result.
+  Reposition the label or type the code. No physical recognition claim.
+- Hosted check passed on 4ccad0e. Next verify both Android jobs and
+  fb04545's service checks plus this revision before closing T5.

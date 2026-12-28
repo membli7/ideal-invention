@@ -84,4 +84,20 @@ void main() {
       }
     },
   );
+
+  test('competing labels must never choose a product by scan order', () {
+    final a = scan(long), b = scan(short);
+    expect(readEan(Uint8List.fromList([...a, ...b])), isNull);
+    expect(readEan(Uint8List.fromList([...b, ...a])), isNull);
+    final frame = Uint8List(a.length * 120)..fillRange(0, a.length * 120, 235);
+    void put(int y, Uint8List line) =>
+        frame.setRange(y * a.length, y * a.length + line.length, line);
+    put(60, a);
+    expect(scanFrame(frame, a.length, 120, a.length, 1), isNull);
+    put(50, a);
+    expect(scanFrame(frame, a.length, 120, a.length, 1), '4006381333931');
+    put(70, b);
+    put(80, b);
+    expect(scanFrame(frame, a.length, 120, a.length, 1), isNull);
+  });
 }

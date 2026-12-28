@@ -70,14 +70,17 @@ String? _candidate(List<int> runs, int start, int half) {
 
 /// One high-contrast scan line. Require quiet space at each end, normal
 /// and centre guards, valid digit parity and a correct GS1 check digit.
-String? readEan(Uint8List line) {
-  if (line.length < 120 || line.length > 4096) return null;
+String? readEan(Uint8List line) => _labels(line).singleOrNull;
+
+Set<String> _labels(Uint8List line) {
+  final labels = <String>{};
+  if (line.length < 120 || line.length > 4096) return labels;
   int low = 255, high = 0;
   for (final v in line) {
     if (v < low) low = v;
     if (v > high) high = v;
   }
-  if (high - low < 40) return null;
+  if (high - low < 40) return labels;
   final threshold = (low + high) ~/ 2;
   final counts = <int>[0];
   for (final v in line) {
@@ -89,10 +92,11 @@ String? readEan(Uint8List line) {
   for (final runs in [counts, counts.reversed.toList()]) {
     for (int i = 1; i + 43 < runs.length; i += 2) {
       final code = _candidate(runs, i, 6) ?? _candidate(runs, i, 4);
-      if (code != null) return code;
+      if (code != null) labels.add(code);
+      if (labels.length > 1) return labels;
     }
   }
-  return null;
+  return labels;
 }
 
 /// Sample across both axes to accommodate landscape camera sensors.
@@ -112,7 +116,9 @@ String? scanFrame(
       stride < width * step ||
       pixels.length < stride * (height - 1) + width * step)
     return null;
-  final seen = <String>{};
+  // Do not choose between competing labels by scan order.
+  String? candidate;
+  int matches = 0;
   for (final vertical in [false, true]) {
     final length = vertical ? height : width;
     final across = vertical ? width : height;
@@ -125,9 +131,13 @@ String? scanFrame(
       for (int i = 0; i < length; i++) {
         line[i] = pixels[base + i * (vertical ? stride : step)];
       }
-      final value = readEan(line);
-      if (value != null && !seen.add(value)) return value;
+      final labels = _labels(line);
+      if (labels.isEmpty) continue;
+      if (labels.length > 1) return null;
+      candidate ??= labels.single;
+      if (labels.single != candidate) return null;
+      matches++;
     }
   }
-  return null;
+  return matches >= 2 ? candidate : null;
 }
