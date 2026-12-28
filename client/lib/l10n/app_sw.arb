@@ -296,5 +296,94 @@
   "reloadCatalog": "Pakia orodha tena",
   "@reloadCatalog": {
     "description": "needs-review"
+  },
+  "importCsv": "Ingiza CSV",
+  "@importCsv": {
+    "description": "needs-review"
+  },
+  "chooseCsv": "Chagua CSV",
+  "@chooseCsv": {
+    "description": "needs-review"
+  },
+  "previewCsv": "Hakiki",
+  "@previewCsv": {
+    "description": "needs-review"
+  },
+  "csvLimits": "CSV ya UTF-8 · Hadi KiB 128 na bidhaa 200",
+  "@csvLimits": {
+    "description": "needs-review"
+  },
+  "csvHeader": "Tumia vichwa hivi kwa mpangilio huu",
+  "@csvHeader": {
+    "description": "needs-review"
+  },
+  "csvSelected": "Faili imechaguliwa. Hakiki ili kuituma kwa duka hili kwa ukaguzi.",
+  "@csvSelected": {
+    "description": "needs-review"
+  },
+  "csvReview": "Kagua kila mstari kabla ya kuthibitisha.",
+  "@csvReview": {
+    "description": "needs-review"
+  },
+  "csvErrors": "Rekebisha mistari iliyoonyeshwa na uchague faili tena.",
+  "@csvErrors": {
+    "description": "needs-review"
+  },
+  "csvInvalid": "Kagua umbizo, vichwa na usimbaji wa faili.",
+  "@csvInvalid": {
+    "description": "needs-review"
+  },
+  "csvTooLarge": "Kikomo ni KiB 128 au bidhaa 200.",
+  "@csvTooLarge": {
+    "description": "needs-review"
+  },
+  "csvThrottle": "Umetuma faili nyingi. Jaribu tena baadaye.",
+  "@csvThrottle": {
+    "description": "needs-review"
+  },
+  "csvUnavailable": "Hakikisho limeshindikana. Jaribu tena.",
+  "@csvUnavailable": {
+    "description": "needs-review"
+  },
+  "csvLine": "Mstari {number}",
+  "@csvLine": {
+    "description": "needs-review",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "csvBadColumns": "Inahitaji safu wima sita.",
+  "@csvBadColumns": {
+    "description": "needs-review"
+  },
+  "csvBadLabel": "Kagua majina, kipimo na msimbo pau.",
+  "@csvBadLabel": {
+    "description": "needs-review"
+  },
+  "csvBadPrice": "Bei ya kuuza si sahihi.",
+  "@csvBadPrice": {
+    "description": "needs-review"
+  },
+  "csvBadLevel": "Kiwango cha kuagiza tena si sahihi.",
+  "@csvBadLevel": {
+    "description": "needs-review"
+  },
+  "csvDuplicate": "Msimbo pau umerudiwa katika faili hii.",
+  "@csvDuplicate": {
+    "description": "needs-review"
+  },
+  "csvTaken": "Msimbo pau unatumika tayari.",
+  "@csvTaken": {
+    "description": "needs-review"
+  },
+  "csvUnlock": "Ikiwa programu itafungwa, ifungue na urudi kwenye duka hili ili kuendelea.",
+  "@csvUnlock": {
+    "description": "needs-review"
+  },
+  "csvColumns": "name_en,name_sw,unit,barcode,sell_price_kes,reorder_level",
+  "@csvColumns": {
+    "description": "needs-review"
   }
 }

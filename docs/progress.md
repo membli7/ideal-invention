@@ -1939,3 +1939,19 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
 - Next test the bilingual CSV review panel, denial and stable retries,
   then connect selection to each authenticated shop without bypassing
   the PIN on return. No schema changes.
+
+## 2026-12-28 · T5 review CSV before saving
+
+- Main 8ffbcd1. Require explicit preview, exact prices and quantities,
+  blocking row errors and retry with unchanged IDs. Hosted check passed
+  on cf042dd, Android pending. Both jobs pending on 8ffbcd1.
+- flutter test --no-pub test/csv_panel_test.dart failed on missing
+  draft and panel. With --coverage and test/csv_picker_test.dart all
+  10 passed. flutter analyze passed. Reviewed disposal, denial, conflict,
+  delayed selection, and both languages at 320 by 568. Swahili needs-review.
+- Clean staged make check passed 170 Flutter tests, web compilation,
+  36 server tests with 293 subtests, lint, typing, deploy and security
+  checks. Recheck docs, whitespace and secrets after this entry.
+  No schema changes. No physical picker test.
+- Next connect the panel to the signed-in owner catalog and test
+  fresh authorization and Android PIN lock on return.

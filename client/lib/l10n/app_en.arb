@@ -86,5 +86,33 @@
   "productConflict": "There is a conflict. Reload and check the latest product details and barcode.",
   "productUnconfirmed": "Save unconfirmed. Retry the same request or reload and check before entering it again.",
   "saveProduct": "Save",
-  "reloadCatalog": "Reload catalog"
+  "reloadCatalog": "Reload catalog",
+  "importCsv": "Import CSV",
+  "chooseCsv": "Choose CSV",
+  "previewCsv": "Preview",
+  "csvLimits": "UTF-8 CSV · Up to 128 KiB and 200 products",
+  "csvHeader": "Use this header in order",
+  "csvSelected": "File selected. Preview sends it to this shop for validation.",
+  "csvReview": "Review every line before confirming.",
+  "csvErrors": "Correct the marked lines and select the file again.",
+  "csvInvalid": "Check the file format, header and encoding.",
+  "csvTooLarge": "The limit is 128 KiB or 200 products.",
+  "csvThrottle": "Too many uploads. Try again later.",
+  "csvUnavailable": "Preview failed. Try again.",
+  "csvLine": "Line {number}",
+  "@csvLine": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "csvBadColumns": "Expected six columns.",
+  "csvBadLabel": "Check names, unit and barcode.",
+  "csvBadPrice": "Invalid selling price.",
+  "csvBadLevel": "Invalid reorder level.",
+  "csvDuplicate": "Barcode repeated in this file.",
+  "csvTaken": "Barcode already in use.",
+  "csvUnlock": "If the picker locks the app, unlock and reopen this shop to continue.",
+  "csvColumns": "name_en,name_sw,unit,barcode,sell_price_kes,reorder_level"
 }
