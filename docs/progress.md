@@ -2069,3 +2069,22 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   then implement photo selection, orientation, private display and camera
   barcode scanning. T5 remains open. Physical picker and fluent Swahili
   checks remain unverified.
+
+## 2026-12-28 · T5 authenticated photo uploads in Flutter
+
+- Read AGENTS.md, task.md and progress. Matched main db8465f and
+  snapshot e362801. Both hosted jobs succeeded on runs 52217410994,
+  52217780074 and 52218058802. Daybreak reported credits_exhausted.
+- Require same product, version, UUID and JPEG on explicit retry,
+  bounded receipts, CSRF and lock checks on both transports.
+  flutter test --no-pub test/photo_write_test.dart failed on missing
+  PhotoWrite. With --coverage plus catalog_imports, product_photo and
+  both auth API suites, 40 passed. flutter analyze passed.
+- Reviewed credential and media headers, invalid paths, lock after
+  bootstrap, immutable bytes, duplicate submission and ambiguous replies.
+  Clean staged make check passed 187 Flutter tests, web build, 43 server
+  tests with 307 subtests, 108 typed files, lint, deploy and scanners.
+  Recheck docs, whitespace and secrets with this entry. No schema change.
+- Next implement bounded local JPEG selection, orientation and metadata
+  removal. Then add private display, owner confirmation and scanning.
+  Mock transport only. Hosted CI pending.

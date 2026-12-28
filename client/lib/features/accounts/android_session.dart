@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import '../catalog/catalog_imports.dart';
+import '../catalog/photo_write.dart';
 import '../catalog/product_page.dart';
 import '../catalog/product_photo.dart';
 import '../catalog/product_query.dart';
@@ -129,6 +130,10 @@ final class AndroidSession implements LocalLock, PhoneLogin {
 
   Future<ShopPage> shops(String? cursor) =>
       _withSession((tokens, _) => _api.shops(tokens, cursor));
+
+  Future<void> writePhoto(PhotoWrite write) => _withSession(
+    (tokens, active) => _api.writePhoto(tokens, write, active: active),
+  );
 
   Future<Uint8List> photo(ProductPhoto query) => _withSession(
     (tokens, active) => _api.photo(tokens, query, active: active),

@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 
 import '../catalog/catalog_imports.dart';
+import '../catalog/photo_write.dart';
 import '../catalog/product_page.dart';
 import '../catalog/product_photo.dart';
 import '../catalog/product_query.dart';
@@ -84,6 +85,28 @@ final class AndroidAuthApi {
     } on FormatException {
       throw const AuthFailure();
     }
+  }
+
+  Future<void> writePhoto(
+    AndroidTokens current,
+    PhotoWrite write, {
+    required bool Function() active,
+  }) async {
+    if (_ended || !active()) throw const AuthFailure();
+    final reply = await _post(
+      write.path,
+      const {},
+      201,
+      bearer: current.access,
+      photo: write,
+      active: () => !_ended && active(),
+    );
+    if (_ended ||
+        !active() ||
+        reply.headers['content-type']?.split(';').first.trim() !=
+            'application/json')
+      throw const AuthFailure();
+    write.confirm(reply.bodyBytes);
   }
 
   Future<Uint8List> photo(
@@ -176,6 +199,7 @@ final class AndroidAuthApi {
     int expected, {
     String? bearer,
     CatalogUpload? upload,
+    PhotoWrite? photo,
     bool Function()? active,
   }) async {
     try {
@@ -200,9 +224,10 @@ final class AndroidAuthApi {
           'cookie': 'csrftoken=${cookie.value}',
           'x-csrftoken': cookie.value,
           'content-type': upload?.media ?? 'application/json',
+          if (photo != null) ...photo.headers,
           if (bearer != null) 'authorization': 'Bearer $bearer',
         },
-        body: upload?.bytes ?? utf8.encode(jsonEncode(data)),
+        body: photo?.bytes ?? upload?.bytes ?? utf8.encode(jsonEncode(data)),
         limit: upload?.limit ?? 1024,
       );
     } on AuthFailure {

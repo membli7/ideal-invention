@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../catalog/catalog_imports.dart';
+import '../catalog/photo_write.dart';
 import '../catalog/product_page.dart';
 import '../catalog/product_photo.dart';
 import '../catalog/product_query.dart';
@@ -75,6 +76,12 @@ final class BrowserAuthApi implements PhoneLogin {
       jsonLimit: 1024,
     );
     write.confirm(bytes);
+  });
+
+  Future<void> writePhoto(PhotoWrite write) => _exclusive(() async {
+    await _send('/auth/csrf', 204);
+    final reply = await _send(write.path, 201, photo: write, jsonLimit: 1024);
+    write.confirm(reply);
   });
 
   Future<Uint8List> photo(ProductPhoto query) =>
@@ -162,19 +169,22 @@ final class BrowserAuthApi implements PhoneLogin {
     int status, {
     Map<String, String>? data,
     CatalogUpload? upload,
+    PhotoWrite? photo,
     int jsonLimit = 0,
   }) async {
     if (_closed) throw const AuthFailure();
     final abort = Completer<void>();
     final req = http.AbortableRequest(
-      data == null && upload == null ? 'GET' : 'POST',
+      data == null && upload == null && photo == null ? 'GET' : 'POST',
       _origin.resolve(path),
       abortTrigger: abort.future,
     )..followRedirects = false;
-    if (data != null || upload != null) {
+    if (data != null || upload != null || photo != null) {
       req.headers['x-csrftoken'] = _csrf();
       req.headers['content-type'] = upload?.media ?? 'application/json';
-      req.bodyBytes = upload?.bytes ?? utf8.encode(jsonEncode(data));
+      if (photo != null) req.headers.addAll(photo.headers);
+      req.bodyBytes =
+          photo?.bytes ?? upload?.bytes ?? utf8.encode(jsonEncode(data));
     }
     Future<List<int>> receive() async {
       final result = await _client.send(req);
