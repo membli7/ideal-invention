@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../accounts/login_challenge.dart';
+import '../purchases/stock_panel.dart';
 import '../shell/format.dart';
 import '../shell/shop_page.dart';
 import 'csv_panel.dart';
@@ -43,6 +44,7 @@ class _ProductBrowserState extends State<ProductBrowser> {
   final _input = TextEditingController();
   ProductSummary? _photo;
   bool _barcode = false;
+  bool _stock = false;
   BarcodeCamera? _scanning;
   bool _busy = false;
   ({ProductSummary? row, bool archive})? _editor;
@@ -139,6 +141,24 @@ class _ProductBrowserState extends State<ProductBrowser> {
       );
     }
     final l = AppLocalizations.of(context)!;
+    final stock = widget.workspace?.stock;
+    if (_stock && stock != null && _page != null) {
+      return StockPanel(
+        key: ValueKey((widget.shopId, _page!.canManage)),
+        shop: widget.shopId,
+        name: widget.name,
+        owner: _page!.canManage,
+        load: stock,
+        onBack: () {
+          _stock = false;
+          _reload();
+        },
+        onDenied: (failure) {
+          widget.workspace?.clear(widget.shopId);
+          widget.onDenied(failure);
+        },
+      );
+    }
     final photos = widget.workspace?.photos;
     final imports = widget.workspace?.csv;
     final photo = _photo ?? photos?.forShop(widget.shopId);
@@ -213,6 +233,16 @@ class _ProductBrowserState extends State<ProductBrowser> {
           onPressed: widget.onBack,
         ),
         title: Text(widget.name, overflow: TextOverflow.ellipsis),
+        actions: [
+          if (stock != null && page != null && !busy)
+            TextButton(
+              onPressed: () {
+                FocusScope.of(context).unfocus();
+                setState(() => _stock = true);
+              },
+              child: Text(l.stockTitle),
+            ),
+        ],
       ),
       body: SafeArea(
         child: Align(

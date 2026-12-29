@@ -130,5 +130,15 @@
   "enterManually": "Enter manually",
   "scanGuide": "Centre the EAN-8 or EAN-13 bars in the camera. Frames stay on this device.",
   "scanUnavailable": "Scanning stopped. You can type the barcode.",
-  "scanReview": "Check the digits against the label."
+  "scanReview": "Check the digits against the label.",
+  "stockTitle": "Stock",
+  "lowStock": "Low stock",
+  "allStock": "All stock",
+  "negativeStock": "Negative stock",
+  "unknownValue": "Value unknown",
+  "emptyStock": "No matching stock",
+  "loadingStock": "Loading stock…",
+  "stockError": "Could not load stock.",
+  "refreshStock": "Refresh stock",
+  "stockValue": "Stock value"
 }

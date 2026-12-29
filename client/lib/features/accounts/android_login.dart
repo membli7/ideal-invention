@@ -80,6 +80,7 @@ class _AndroidLoginState extends State<AndroidLogin>
         session.imports,
         session.photo,
         session.writePhoto,
+        stock: session.stock,
       );
       if (!_eraseFailed) _stored = _probe(session);
     } on FormatException {

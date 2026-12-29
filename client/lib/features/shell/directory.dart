@@ -72,6 +72,7 @@ class _ShopDirectoryState extends State<ShopDirectory> {
     final index = _selected;
     if (index != null && page != null) {
       return ProductBrowser(
+        key: ValueKey(page.ids[index]),
         shopId: page.ids[index],
         name: page.names[index],
         load: widget.products,

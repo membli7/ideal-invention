@@ -11,6 +11,7 @@ import '../catalog/product_page.dart';
 import '../catalog/product_photo.dart';
 import '../catalog/product_query.dart';
 import '../catalog/product_write.dart';
+import '../purchases/stock_page.dart';
 import '../shell/shop_page.dart';
 import 'android_vault.dart';
 import 'login_challenge.dart';
@@ -119,6 +120,13 @@ final class AndroidAuthApi {
     access: current.access,
     active: () => !_ended && active(),
   );
+
+  Future<StockPage> stock(AndroidTokens current, StockQuery query) async {
+    if (_ended) throw const AuthFailure();
+    final page = await query.read(_client, _origin, access: current.access);
+    if (_ended) throw const AuthFailure();
+    return page;
+  }
 
   Future<ProductPage> products(
     AndroidTokens current,

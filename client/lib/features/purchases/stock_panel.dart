@@ -1,0 +1,189 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../l10n/generated/app_localizations.dart';
+import '../accounts/login_challenge.dart';
+import '../shell/cents.dart';
+import '../shell/read_page.dart';
+import 'stock_page.dart';
+
+/// Keep the page in the signed-in widget tree. Never cache owner values.
+class StockPanel extends StatefulWidget {
+  const StockPanel({
+    super.key,
+    required this.shop,
+    required this.name,
+    required this.owner,
+    required this.load,
+    required this.onBack,
+    required this.onDenied,
+  });
+
+  final String shop, name;
+  final bool owner;
+  final Future<StockPage> Function(StockQuery) load;
+  final VoidCallback onBack;
+  final ValueChanged<AuthFailure> onDenied;
+
+  @override
+  State<StockPanel> createState() => _StockPanelState();
+}
+
+class _StockPanelState extends State<StockPanel> {
+  StockPage? _page;
+  String? _cursor;
+  bool _low = false;
+  bool _busy = false;
+  Exception? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _open(null);
+  }
+
+  Future<void> _open(String? cursor, {bool? low}) async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _page = null;
+      _error = null;
+      _cursor = cursor;
+      _low = low ?? _low;
+    });
+    try {
+      final page = await widget.load(
+        StockQuery(widget.shop, owner: widget.owner, low: _low, cursor: cursor),
+      );
+      if (mounted) setState(() => _page = page);
+    } on Exception catch (error) {
+      if (!mounted) return;
+      // A different role projection invalidates the old catalog permissions.
+      if (error is AuthFailure &&
+          const {null, 401, 403, 404}.contains(error.status)) {
+        widget.onDenied(error);
+        return;
+      }
+      setState(() => _error = error);
+    } finally {
+      _busy = false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final labels = AppLocalizations.of(context)!;
+    final page = _page;
+    return Scaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+          icon: const Icon(Icons.arrow_back),
+          onPressed: _busy ? null : widget.onBack,
+        ),
+        title: Text(widget.name, overflow: TextOverflow.ellipsis),
+      ),
+      body: SafeArea(
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: ListView(
+              key: ValueKey((_cursor, _low)),
+              padding: const EdgeInsets.all(16),
+              children: [
+                Text(
+                  _low ? labels.lowStock : labels.stockTitle,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                if (widget.owner)
+                  FilledButton.tonal(
+                    onPressed: _busy ? null : () => _open(null, low: !_low),
+                    child: Text(_low ? labels.allStock : labels.lowStock),
+                  ),
+                const SizedBox(height: 12),
+                if (_busy) ...[
+                  const LinearProgressIndicator(),
+                  Text(labels.loadingStock),
+                ] else if (page == null) ...[
+                  Text(
+                    _error is ShopOffline
+                        ? labels.shopOffline
+                        : labels.stockError,
+                  ),
+                  FilledButton(
+                    onPressed: () => _open(_cursor),
+                    child: Text(labels.retryLogin),
+                  ),
+                ] else ...[
+                  if (page.stock.isEmpty) Text(labels.emptyStock),
+                  for (final item in page.stock)
+                    _StockCard(item: item, owner: widget.owner),
+                  if (page.next != null)
+                    FilledButton(
+                      onPressed: () => _open(page.next),
+                      child: Text(labels.nextShops),
+                    ),
+                  TextButton.icon(
+                    onPressed: () => _open(null),
+                    icon: const Icon(Icons.refresh),
+                    label: Text(
+                      _cursor == null ? labels.refreshStock : labels.firstShops,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _StockCard extends StatelessWidget {
+  const _StockCard({required this.item, required this.owner});
+  final StockItem item;
+  final bool owner;
+
+  @override
+  Widget build(BuildContext context) {
+    final labels = AppLocalizations.of(context)!;
+    final value = item.valueCents;
+    final quantity = item.quantityThousandths;
+    final digits = quantity.abs().toString().padLeft(4, '0');
+    final point = digits.length - 3;
+    final whole = digits.substring(0, point);
+    final fraction = digits.substring(point);
+    final sign = quantity < 0 ? '-' : '';
+    final theme = Theme.of(context);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              labels.localeName == 'sw' ? item.nameSw : item.nameEn,
+              style: theme.textTheme.titleMedium,
+            ),
+            Text('$sign$whole.$fraction ${item.unit}'),
+            if (quantity < 0)
+              Text(
+                labels.negativeStock,
+                style: TextStyle(color: theme.colorScheme.error),
+              ),
+            if (owner) ...[
+              const SizedBox(height: 8),
+              Text(labels.stockValue),
+              Text(
+                value == null
+                    ? labels.unknownValue
+                    : labels.kesAmount(formatStockCents(value)),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}

@@ -86,7 +86,12 @@ class _BrowserLoginState extends State<BrowserLogin>
         _currentDevice = current;
         _workspace = current == null
             ? null
-            : CatalogWorkspace(api.imports, api.photo, api.writePhoto);
+            : CatalogWorkspace(
+                api.imports,
+                api.photo,
+                api.writePhoto,
+                stock: api.stock,
+              );
       }
       _devices = devices;
       _logoutFailed = logout && devices.isNotEmpty;

@@ -72,6 +72,7 @@ void main() {
         return shops(r);
       if (path == '/shops/${other["id"]}/products' ||
           path == '/shops' ||
+          path == '/shops/${current["id"]}/stock' ||
           path == '/shops/${current["id"]}/products' ||
           path ==
               '/shops/${current["id"]}/products/12345678-1234-4234-8234-123456789abc/edit')
@@ -117,6 +118,18 @@ void main() {
     }),
     () => 'csrftoken=${"a" * 32}',
   );
+  Future<void> settle(WidgetTester t) async {
+    // Web streams can schedule work outside the test clock. Give the browser
+    // event loop a turn before pumpAndSettle advances the request timeout.
+    if (kIsWeb) {
+      for (var i = 0; i < 10; i++) {
+        await t.pump();
+        await t.runAsync(() => Future<void>.delayed(Duration.zero));
+      }
+    }
+    await t.pumpAndSettle();
+  }
+
   Future<void> start(WidgetTester t, [bool sw = false]) async {
     t.view.physicalSize = const Size(320, 568);
     t.view.devicePixelRatio = 1;
@@ -126,14 +139,14 @@ void main() {
     await t.pumpWidget(
       ShopApp(locale: Locale(sw ? 'sw' : 'en'), browserFactory: create),
     );
-    await t.pumpAndSettle();
+    await settle(t);
   }
 
   Future<void> tap(WidgetTester t, String title) async {
     final target = find.text(title);
     await t.ensureVisible(target);
     await t.tap(target);
-    await t.pumpAndSettle();
+    await settle(t);
   }
 
   Future<void> submit(WidgetTester t, String value) async {
@@ -144,6 +157,143 @@ void main() {
   }
 
   for (final sw in [false, true]) {
+    for (final owner in [true, false]) {
+      testWidgets('stock, paging and revocation sw=$sw owner=$owner', (
+        t,
+      ) async {
+        signedIn = true;
+        var denied = false;
+        final seen = <Map<String, String>>[];
+        shops = (r) async {
+          if (r.url.path == '/shops') return page('Demo');
+          if (r.url.path.endsWith('/products')) {
+            return productList(owner: owner, hint: owner ? '1' : null);
+          }
+          expect(r.method, 'GET');
+          expect(r.headers.containsKey('authorization'), isFalse);
+          if (denied) return http.Response('', 404);
+          final query = r.url.queryParameters;
+          seen.add(query);
+          final low = query.containsKey('low');
+          final more = query.containsKey('cursor');
+          return http.Response(
+            jsonEncode({
+              'stock': [
+                if (!more)
+                  {
+                    'id': '12345678-1234-4234-8234-123456789def',
+                    'name_en': 'Tea',
+                    'name_sw': 'Chai',
+                    'sell_price_cents': '150',
+                    'unit': 'kg',
+                    'quantity_thousandths': low ? '1500' : '-125',
+                    'negative': !low,
+                    if (owner) ...{
+                      'sequence': '1',
+                      'value_cents': low ? '9223372036854775807' : null,
+                      'reorder_thousandths': '1500',
+                    },
+                  },
+              ],
+              'next': more ? null : 'more',
+            }),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        };
+        await start(t, sw);
+        await tap(t, sw ? 'Maduka' : 'Shops');
+        await tap(t, 'Demo');
+        await tap(t, sw ? 'Bidhaa zilizopo' : 'Stock');
+        expect(seen.single, isEmpty);
+        expect(find.text(sw ? 'Chai' : 'Tea'), findsOneWidget);
+        expect(find.text('-0.125 kg'), findsOneWidget);
+        expect(find.text(sw ? 'Salio hasi' : 'Negative stock'), findsOneWidget);
+        expect(
+          find.text(sw ? 'Thamani haijulikani' : 'Value unknown'),
+          owner ? findsOneWidget : findsNothing,
+        );
+        final lowTitle = sw ? 'Bidhaa chache' : 'Low stock';
+        expect(find.text(lowTitle), owner ? findsOneWidget : findsNothing);
+        if (owner) {
+          await tap(t, lowTitle);
+          expect(find.text('1.500 kg'), findsOneWidget);
+          expect(find.text('KES 92,233,720,368,547,758.07'), findsOneWidget);
+        }
+        await tap(t, sw ? 'Ukurasa unaofuata' : 'Next page');
+        expect(seen.last, {'cursor': 'more', if (owner) 'low': '1'});
+        expect(
+          find.text(sw ? 'Hakuna bidhaa' : 'No matching stock'),
+          findsOneWidget,
+        );
+        expect(find.textContaining('KES'), findsNothing);
+        denied = true;
+        await tap(t, sw ? 'Ukurasa wa kwanza' : 'First page');
+        expect(find.text('Demo'), findsNothing);
+        expect(find.textContaining('KES'), findsNothing);
+        expect(t.takeException(), isNull);
+      });
+    }
+
+    testWidgets(
+      'stock drops old values while refreshing and on role loss sw=$sw',
+      (t) async {
+        signedIn = true;
+        final waiting = Completer<http.Response>();
+        int requests = 0;
+        http.Response balances(bool owner) => http.Response(
+          jsonEncode({
+            'stock': [
+              {
+                'id': '12345678-1234-4234-8234-123456789def',
+                'name_en': 'Tea',
+                'name_sw': 'Chai',
+                'sell_price_cents': '150',
+                'unit': 'kg',
+                'quantity_thousandths': '1000',
+                'negative': false,
+                if (owner) ...{
+                  'sequence': '2',
+                  'value_cents': '121',
+                  'reorder_thousandths': '0',
+                },
+              },
+            ],
+            'next': null,
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+        shops = (r) async {
+          if (r.url.path == '/shops') return page('Demo');
+          if (r.url.path.endsWith('/products')) {
+            return productList(owner: true, hint: '1');
+          }
+          requests++;
+          if (requests == 2) return waiting.future;
+          return balances(requests == 1);
+        };
+        await start(t, sw);
+        await tap(t, sw ? 'Maduka' : 'Shops');
+        await tap(t, 'Demo');
+        await tap(t, sw ? 'Bidhaa zilizopo' : 'Stock');
+        expect(find.text('KES 1.21'), findsOneWidget);
+        final refresh = find.text(sw ? 'Onyesha bidhaa upya' : 'Refresh stock');
+        await t.ensureVisible(refresh);
+        await t.tap(refresh);
+        await t.pump();
+        expect(find.text('KES 1.21'), findsNothing);
+        expect(find.byType(LinearProgressIndicator), findsOneWidget);
+        waiting.completeError(http.ClientException('offline'));
+        await settle(t);
+        expect(find.text('KES 1.21'), findsNothing);
+        await tap(t, sw ? 'Jaribu tena' : 'Try again');
+        expect(requests, 3);
+        expect(find.text('Demo'), findsNothing);
+        expect(find.textContaining('KES'), findsNothing);
+      },
+    );
+
     testWidgets('open shop, search by name and exact barcode, go back sw=$sw', (
       t,
     ) async {

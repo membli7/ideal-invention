@@ -449,5 +449,45 @@
   "scanReview": "Linganisha tarakimu na lebo.",
   "@scanReview": {
     "description": "needs-review"
+  },
+  "stockTitle": "Bidhaa zilizopo",
+  "@stockTitle": {
+    "description": "needs-review"
+  },
+  "lowStock": "Bidhaa chache",
+  "@lowStock": {
+    "description": "needs-review"
+  },
+  "allStock": "Bidhaa zote",
+  "@allStock": {
+    "description": "needs-review"
+  },
+  "negativeStock": "Salio hasi",
+  "@negativeStock": {
+    "description": "needs-review"
+  },
+  "unknownValue": "Thamani haijulikani",
+  "@unknownValue": {
+    "description": "needs-review"
+  },
+  "emptyStock": "Hakuna bidhaa",
+  "@emptyStock": {
+    "description": "needs-review"
+  },
+  "loadingStock": "Inapakia bidhaa…",
+  "@loadingStock": {
+    "description": "needs-review"
+  },
+  "stockError": "Imeshindwa kupakia bidhaa.",
+  "@stockError": {
+    "description": "needs-review"
+  },
+  "refreshStock": "Onyesha bidhaa upya",
+  "@refreshStock": {
+    "description": "needs-review"
+  },
+  "stockValue": "Thamani ya bidhaa",
+  "@stockValue": {
+    "description": "needs-review"
   }
 }

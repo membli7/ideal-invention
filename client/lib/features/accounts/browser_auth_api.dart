@@ -10,6 +10,7 @@ import '../catalog/product_page.dart';
 import '../catalog/product_photo.dart';
 import '../catalog/product_query.dart';
 import '../catalog/product_write.dart';
+import '../purchases/stock_page.dart';
 import '../shell/shop_page.dart';
 import 'browser_cookie_stub.dart'
     if (dart.library.js_interop) 'browser_cookie_web.dart';
@@ -86,6 +87,12 @@ final class BrowserAuthApi implements PhoneLogin {
 
   Future<Uint8List> photo(ProductPhoto query) =>
       _exclusive(() => query.read(_client, _origin, active: () => !_closed));
+
+  Future<StockPage> stock(StockQuery query) => _exclusive(() async {
+    final page = await query.read(_client, _origin);
+    if (_closed) throw const AuthFailure();
+    return page;
+  });
 
   Future<ProductPage> products(ProductQuery query) => _exclusive(() async {
     final page = await query.read(_client, _origin);

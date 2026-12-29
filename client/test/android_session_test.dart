@@ -13,6 +13,8 @@ import 'package:ideal_invention/features/catalog/product_query.dart';
 
 import 'package:ideal_invention/features/catalog/product_write.dart';
 
+import 'package:ideal_invention/features/purchases/stock_page.dart';
+
 import 'support/restart.dart';
 import 'support/session_round_trip.dart';
 
@@ -43,6 +45,10 @@ void main() {
             r.url.path ==
                 '/shops/12345678-1234-4234-8234-123456789abc/products')
           return reply(r);
+        if (r.method == 'GET' &&
+            r.url.path == '/shops/12345678-1234-4234-8234-123456789abc/stock') {
+          return reply(r);
+        }
         if (r.method == 'GET') bootstrap?.call();
         if (r.method == 'GET')
           return http.Response(
@@ -179,6 +185,46 @@ void main() {
     reply = (_) async => fail('unexpected request');
     await expectLater(session.shops(null), throwsA(isA<AuthFailure>()));
   });
+
+  test(
+    'stock reads require an open PIN and discard replies after locking',
+    () async {
+      final failure = throwsA(isA<AuthFailure>());
+      await expectLater(
+        session.stock(
+          const StockQuery('12345678-1234-4234-8234-123456789abc', owner: true),
+        ),
+        failure,
+      );
+      await login();
+      final started = Completer<void>();
+      final response = Completer<http.Response>();
+      reply = (r) {
+        expect(r.headers['authorization'], 'Bearer ${'a' * 43}');
+        started.complete();
+        return response.future;
+      };
+      final reading = session.stock(
+        const StockQuery('12345678-1234-4234-8234-123456789abc', owner: true),
+      );
+      await started.future;
+      session.lock();
+      response.complete(
+        http.Response(
+          jsonEncode({'stock': [], 'next': null}),
+          200,
+          headers: {'content-type': 'application/json'},
+        ),
+      );
+      await expectLater(reading, failure);
+      await expectLater(
+        session.stock(
+          const StockQuery('12345678-1234-4234-8234-123456789abc', owner: true),
+        ),
+        failure,
+      );
+    },
+  );
 
   test(
     'product reads require an open PIN and discard replies after locking',

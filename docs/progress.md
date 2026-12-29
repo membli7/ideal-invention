@@ -2615,3 +2615,30 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   First test localized owner and attendant stock views, low filtering,
   negative and unknown indicators, pagination and clearing cached
   owner values after shop or role changes. T6 remains open.
+
+## 2026-12-29 · T6 · Bilingual stock and low-stock screens
+
+- Recovered main e7c6888 at tree 0bccd0e. Confirmed both hosted jobs on
+  52491889917 passed. Checked the SHA of draft a7bc4cb, then applied its
+  tests alone. flutter test --no-pub test/browser_login_test.dart
+  test/android_session_test.dart --name stock reproduced the missing
+  Android method and six missing browser controls. All seven passed
+  after wiring the session and panel into the selected shop.
+- Installed a temporary Chromium headless shell from signed Debian
+  package metadata. Kept the browser sandbox on and network isolated.
+  The first Chromium test exposed a simulated request timeout. Traced
+  it to advancing the fake clock before web stream completion. Let the
+  browser event loop run during test setup and navigation. No production
+  timeouts changed. flutter test --no-pub --platform chrome
+  test/browser_login_test.dart test/stock_read_test.dart --name
+  'stock|wrong role|low pages' passed all 11 cases with mocked HTTP.
+- Reviewed both role projections, PIN lock during a read, revocation,
+  shop keys, refresh and offline errors, exact signed quantities, full
+  64-bit values, unknown cost and low-stock pagination. No new endpoint
+  or migration. Clean staged make check passed 52 tests, 391 subtests,
+  226 Flutter tests, web build, formatting, lint, types, deploy checks
+  and required scanners. Daybreak returned credits_exhausted.
+- Real-device layout, live session interaction and fluent Swahili review
+  remain unverified. Hosted jobs pending. Next verify exact owner stock
+  adjustments with stale sequence rejection and idempotent retries.
+  T6 remains open.

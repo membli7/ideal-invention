@@ -5,10 +5,16 @@ String formatCents(int cents) {
   if (web && (cents < -9007199254740991 || cents > 9007199254740991)) {
     throw RangeError('Unsafe web integer');
   }
+  return _display(cents.toString());
+}
+
+String formatStockCents(BigInt cents) => _display(cents.toString());
+
+String _display(String raw) {
   // Both supported locales group thousands with commas. Split the digits
   // directly so even the minimum signed integer needs no absolute value.
-  final negative = cents < 0;
-  final digits = cents.toString().substring(negative ? 1 : 0).padLeft(3, '0');
+  final negative = raw.startsWith('-');
+  final digits = raw.substring(negative ? 1 : 0).padLeft(3, '0');
   final point = digits.length - 2;
   final amount = StringBuffer(negative ? '-' : '');
   for (var i = 0; i < point; i++) {
