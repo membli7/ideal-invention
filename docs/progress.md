@@ -2508,3 +2508,25 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   0fafa31 repeated the offline failure. Hosted verification of the
   runner change is pending. Next test reasoned stock adjustments,
   weighted losses and stale count rejection. HTTP and client still open.
+
+## 2026-12-29 · T6 · Stock losses and physical counts
+
+- Verified 785c60f on main. Hosted 52487854187 passed both jobs and
+  APK permission inspection. First reproduced the missing adjustment
+  calculator, action and service. Reviewed the append-only movement
+  constraint, forced role policies, cost validation, replay and stale
+  count handling. A count gain has unknown value until priced.
+- Clean staged make check passed 52 tests with 323 subtests, 214 Flutter
+  tests, web build, deployment, typing, lint and mandatory scanners.
+  Fresh PostgreSQL migrate, makemigrations --check --dry-run, test
+  accounts (59) and restricted tests (123) passed. Scratch coverage
+  measured 99% on purchases plus shops/permissions.py excluding
+  migrations and check modules.
+- Upgraded a populated purchases 0006 database and applied 0.250
+  expiry against 1.250 worth 599 cents. Verified 1.000 worth 479
+  cents and 34 upgrade checks. Both owner and attendant paths covered
+  a 0.500 shortfall from a 101-cent delivery and retained 51 cents,
+  then restored the prior negative quantity and unknown value.
+- Hosted jobs pending. Next verify active stock pages, negative flags,
+  exact thresholds and prevention of cost or reorder-level disclosure.
+  No automatic revenue estimates or ledger postings in this step.

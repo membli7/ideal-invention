@@ -97,3 +97,23 @@ def receive(before: Stock, quantity: Decimal, cost_cents: int) -> Receipt:
     return Receipt(
         before, Stock(_quantity(closing), value), _quantity(covered), reconcile
     )
+
+
+def adjust(before: Stock, reason: str, quantity: Decimal) -> Stock:
+    """A count replaces the quantity. Losses remove the stated quantity."""
+    opening = _units(before.quantity)
+    amount = _units(quantity)
+    if reason == "count" and amount >= 0:
+        closing = amount
+    elif reason in ("damage", "theft", "expiry") and amount > 0:
+        closing = opening - amount
+    else:
+        raise ValueError
+    if closing == opening:
+        return before
+    if closing == 0:
+        return Stock(Decimal(0), 0)
+    if closing < 0 or closing > opening or before.value_cents is None:
+        return Stock(_quantity(closing), None)
+    removed = _allocate(before.value_cents, opening - closing, opening)
+    return Stock(_quantity(closing), before.value_cents - removed)

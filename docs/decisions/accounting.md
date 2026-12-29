@@ -91,3 +91,23 @@ lock the shop's products, retain the full line cost, before and after
 balances and reconciliation details, and link a reversal to the
 specific unreversed movement. Equality of balances alone cannot prove
 the movement is current. Restore the original values on reversal.
+
+## T6 · Stock adjustments
+
+An owner supplies the current product unit, expected stock sequence
+(zero before any movement), a fresh UUIDv4 and a reason. A stale sequence
+conflicts even if quantity happens to match. Preserve the original
+movement and append the adjustment and its audit in one transaction.
+
+Damage, theft and expiry specify a positive quantity removed. Allocate
+loss once from the original ratio, half up, leaving the remaining cents
+on hand. Removing 0.500 from 1.000 worth 101 cents leaves 50 cents.
+A shortfall below zero leaves the balance unvalued and needs
+reconciliation. Never invent a price for missing stock.
+
+A count specifies the physical closing quantity, including zero.
+Keep an unchanged count as an observation. For a lower count, use
+the same allocation to value remaining units. An increase with no
+price evidence makes total value unknown. Zero units always carry
+zero cents. Count differences are observations for later estimation,
+never automatically booked revenue, cash, or a classified loss.

@@ -210,20 +210,52 @@ class StockMovement(models.Model):
     )
     reconcile_cents: models.BigIntegerField[int, int] = models.BigIntegerField()
 
+    adjusted_by_id: uuid.UUID | None
+    adjusted_by: models.ForeignKey[Membership | None, Membership | None] = (
+        models.ForeignKey(Membership, null=True, on_delete=models.PROTECT)
+    )
+    adjusted_at: models.DateTimeField[datetime | None, datetime | None] = (
+        models.DateTimeField(null=True)
+    )
+    reason: models.CharField[str | None, str | None] = models.CharField(
+        max_length=8, null=True
+    )
+
     class Meta:
         constraints = (
             models.CheckConstraint(
-                condition=models.Q(
-                    receipt__isnull=False,
-                    line__isnull=False,
-                    reversal__isnull=True,
-                    reverses__isnull=True,
+                condition=(
+                    models.Q(
+                        adjusted_by__isnull=True,
+                        adjusted_at__isnull=True,
+                        reason__isnull=True,
+                    )
+                    & (
+                        models.Q(
+                            receipt__isnull=False,
+                            line__isnull=False,
+                            reversal__isnull=True,
+                            reverses__isnull=True,
+                        )
+                        | models.Q(
+                            receipt__isnull=True,
+                            line__isnull=True,
+                            reversal__isnull=False,
+                            reverses__isnull=False,
+                        )
+                    )
                 )
                 | models.Q(
                     receipt__isnull=True,
                     line__isnull=True,
-                    reversal__isnull=False,
-                    reverses__isnull=False,
+                    reversal__isnull=True,
+                    reverses__isnull=True,
+                    adjusted_by__isnull=False,
+                    adjusted_at__isnull=False,
+                    reason__isnull=False,
+                    reason__in=("damage", "theft", "expiry", "count"),
+                    shortfall=0,
+                    reconcile_cents=0,
                 ),
                 name="movement_origin",
             ),
