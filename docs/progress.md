@@ -2712,3 +2712,22 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
 - Next test exact whole-line costs, supplier scope, unique products
   and separate replay-safe purchase, receipt and reversal requests.
   Keep T6 open for the receiving workflow.
+
+## 2026-12-29 · T6 · Separate purchase and delivery requests
+
+- Verified 452f6c6. flutter test --no-pub test/purchase_request_test.dart
+  failed before the order module existed. Then nine tests passed with
+  suppliers_test.dart and adjustment_test.dart. Repeated all three
+  purchase tests with --platform chrome in sandboxed Chromium.
+- Reviewed the diff against orders.py and post_web.py. Quantities are
+  thousandths and costs are whole-line cents. BigInt totals stay exact.
+  The client rejects duplicate products and cross-shop data, bounds
+  requests, and checks each distinct immutable operation's response
+  ID. Browser and Android transport tests used mocked HTTP.
+- Clean make check passed 53 tests with 400 subtests and 241 Flutter
+  tests, web build, lint, types and mandatory security scans. No schema
+  or endpoint change. Physical phone, hosted jobs on this revision and
+  live end-to-end receipt flow unverified.
+- Next connect the owner purchase form to stock and supplier lookup.
+  Show a multi-line review, separate delivery and reversal confirmations
+  and retry the original payload after lost replies. T6 remains open.

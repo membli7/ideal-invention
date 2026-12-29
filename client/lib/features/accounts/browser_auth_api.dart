@@ -12,6 +12,7 @@ import '../catalog/product_query.dart';
 import '../catalog/product_write.dart';
 import '../purchases/adjustment.dart';
 import '../purchases/confirmation.dart';
+import '../purchases/order.dart';
 import '../purchases/stock_page.dart';
 import '../purchases/suppliers.dart';
 import '../shell/shop_page.dart';
@@ -74,10 +75,13 @@ final class BrowserAuthApi implements PhoneLogin {
   Future<void> adjust(Adjustment write) =>
       _create(write.path, write.data, write.id);
 
+  Future<void> order(OrderRequest write) =>
+      _create(write.path, write.data, write.id);
+
   Future<void> createSupplier(SupplierWrite write) =>
       _create(write.path, write.data, write.id);
 
-  Future<void> _create(String path, Map<String, String> data, String id) =>
+  Future<void> _create(String path, Map<String, Object> data, String id) =>
       _exclusive(() async {
         await _send('/auth/csrf', 204);
         final bytes = await _send(path, 201, data: data, jsonLimit: 1024);
@@ -196,7 +200,7 @@ final class BrowserAuthApi implements PhoneLogin {
   Future<List<int>> _send(
     String path,
     int status, {
-    Map<String, String>? data,
+    Map<String, Object>? data,
     CatalogUpload? upload,
     PhotoWrite? photo,
     int jsonLimit = 0,

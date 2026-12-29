@@ -8,6 +8,7 @@ import '../catalog/product_photo.dart';
 import '../catalog/product_query.dart';
 import '../catalog/product_write.dart';
 import '../purchases/adjustment.dart';
+import '../purchases/order.dart';
 import '../purchases/stock_page.dart';
 import '../purchases/suppliers.dart';
 import '../shell/shop_page.dart';
@@ -155,6 +156,10 @@ final class AndroidSession implements LocalLock, PhoneLogin {
     (upload) => _withSession(
       (tokens, active) => _api.upload(tokens, upload, active: active),
     ),
+  );
+
+  Future<void> order(OrderRequest write) => _withSession(
+    (tokens, active) => _api.order(tokens, write, active: active),
   );
 
   Future<void> createSupplier(SupplierWrite write) => _withSession(

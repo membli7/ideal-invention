@@ -13,6 +13,7 @@ import '../catalog/product_query.dart';
 import '../catalog/product_write.dart';
 import '../purchases/adjustment.dart';
 import '../purchases/confirmation.dart';
+import '../purchases/order.dart';
 import '../purchases/stock_page.dart';
 import '../purchases/suppliers.dart';
 import '../shell/shop_page.dart';
@@ -72,6 +73,12 @@ final class AndroidAuthApi {
     required bool Function() active,
   }) => _create(current, write.path, write.data, write.id, active);
 
+  Future<void> order(
+    AndroidTokens current,
+    OrderRequest write, {
+    required bool Function() active,
+  }) => _create(current, write.path, write.data, write.id, active);
+
   Future<void> createSupplier(
     AndroidTokens current,
     SupplierWrite write, {
@@ -81,7 +88,7 @@ final class AndroidAuthApi {
   Future<void> _create(
     AndroidTokens current,
     String path,
-    Map<String, String> data,
+    Map<String, Object> data,
     String id,
     bool Function() active,
   ) async {
@@ -251,7 +258,7 @@ final class AndroidAuthApi {
 
   Future<http.Response> _post(
     String path,
-    Map<String, String> data,
+    Map<String, Object> data,
     int expected, {
     String? bearer,
     CatalogUpload? upload,

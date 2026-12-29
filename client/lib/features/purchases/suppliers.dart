@@ -19,8 +19,8 @@ bool _name(String text) =>
     !_unsafe.hasMatch(text);
 
 final class Supplier {
-  const Supplier._(this.id, this.name);
-  final String id, name;
+  const Supplier._(this.shopId, this.id, this.name);
+  final String shopId, id, name;
 }
 
 final class SupplierPage {
@@ -65,7 +65,7 @@ final class SupplierQuery {
                     _id.hasMatch(id) &&
                     _name(name) &&
                     seen.add(id)) {
-              items.add(Supplier._(id, name));
+              items.add(Supplier._(shop, id, name));
             } else {
               throw const AuthFailure();
             }
