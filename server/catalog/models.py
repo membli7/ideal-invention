@@ -46,6 +46,9 @@ class Product(ProductFields):
     class Meta:
         constraints = (
             models.UniqueConstraint(
+                fields=("shop", "id", "unit"), name="catalog_stock_unit"
+            ),
+            models.UniqueConstraint(
                 fields=("shop", "barcode"), name="catalog_shop_barcode"
             ),
             models.CheckConstraint(

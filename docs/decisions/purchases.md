@@ -40,3 +40,28 @@ count leave no room for later additions. A deferred database check
 requires a complete set of lines and the exact total before committing
 the creation audit. Recheck the active product and unit under lock when
 receiving, since an unreceived order does not freeze the catalog.
+
+## Owner receipt
+
+Receive a complete order in a single shop transaction. Recheck the
+membership and the exact request ID, order and actor for a replay.
+Only the owner path exists so far. No API until assignment and
+corrections are covered. No payments or ledger postings yet.
+
+Take a [transaction advisory lock](https://www.postgresql.org/docs/19/functions-admin.html#FUNCTIONS-ADVISORY-LOCKS)
+per shop before reading any current balances. Use this same lock for
+every future stock writer, with PostgreSQL read committed isolation.
+This trades per-shop write parallelism for a deterministic sequence
+across products. The low 63 bits of the shop UUID are only a lock
+key. A collision can delay another transaction. Access decisions use
+the full UUID. The stock sequence and previous snapshot are checked
+independently of the lock.
+
+Use server-side line costs, never a client balance. Store each original
+line link, sequence, before and after quantities and values, shortfall
+and residual in an append-only movement. Check active product and unit
+again at receipt. A composite foreign key protects the unit after the
+first movement. Product label and price updates remain possible.
+Require a complete set of movements before the receipt and audit event
+can commit. A duplicate request after product archive returns the
+original ID without repeating the receipt.

@@ -4,7 +4,7 @@ from collections.abc import Mapping
 from uuid import UUID
 
 from django.db import IntegrityError
-from psycopg.errors import CheckViolation, UniqueViolation
+from psycopg.errors import CheckViolation, RestrictViolation, UniqueViolation
 
 from accounts.models import User
 from shops.creation import RequestConflict
@@ -96,9 +96,10 @@ def change_product(
         except IntegrityError as exc:
             cause = exc.__cause__
             if isinstance(
-                cause, (CheckViolation, UniqueViolation)
+                cause, (CheckViolation, RestrictViolation, UniqueViolation)
             ) and cause.diag.constraint_name in (
                 "catalog_current_version",
+                "movement_product_unit",
                 "catalog_shop_barcode",
             ):
                 raise RequestConflict from None

@@ -115,3 +115,85 @@ class PurchaseLine(models.Model):
                 name="purchase_line_bounds",
             ),
         )
+
+
+class StockReceipt(models.Model):
+    id: models.UUIDField[uuid.UUID, uuid.UUID] = models.UUIDField(
+        primary_key=True, editable=False
+    )
+    shop_id: uuid.UUID
+    actor_id: uuid.UUID
+    purchase_id: uuid.UUID
+    shop: models.ForeignKey[Shop, Shop] = models.ForeignKey(
+        Shop, on_delete=models.PROTECT
+    )
+    actor: models.ForeignKey[Membership, Membership] = models.ForeignKey(
+        Membership, on_delete=models.PROTECT
+    )
+    purchase: models.OneToOneField[Purchase, Purchase] = models.OneToOneField(
+        Purchase, on_delete=models.PROTECT
+    )
+    received_at: models.DateTimeField[datetime, datetime] = models.DateTimeField(
+        auto_now_add=True
+    )
+
+
+class StockMovement(models.Model):
+    id: models.UUIDField[uuid.UUID, uuid.UUID] = models.UUIDField(
+        primary_key=True, default=uuid.uuid4, editable=False
+    )
+    shop_id: uuid.UUID
+    product_id: uuid.UUID
+    receipt_id: uuid.UUID
+    line_id: uuid.UUID
+    shop: models.ForeignKey[Shop, Shop] = models.ForeignKey(
+        Shop, on_delete=models.PROTECT
+    )
+    product: models.ForeignKey[Product, Product] = models.ForeignKey(
+        Product, on_delete=models.PROTECT
+    )
+    receipt: models.ForeignKey[StockReceipt, StockReceipt] = models.ForeignKey(
+        StockReceipt, on_delete=models.PROTECT
+    )
+    line: models.OneToOneField[PurchaseLine, PurchaseLine] = models.OneToOneField(
+        PurchaseLine, on_delete=models.PROTECT
+    )
+    unit: models.CharField[str, str] = models.CharField(max_length=32)
+    sequence: models.PositiveBigIntegerField[int, int] = (
+        models.PositiveBigIntegerField()
+    )
+    before_quantity: models.DecimalField[Decimal, Decimal] = models.DecimalField(
+        max_digits=16, decimal_places=3
+    )
+    before_cents: models.BigIntegerField[int | None, int | None] = (
+        models.BigIntegerField(null=True)
+    )
+    after_quantity: models.DecimalField[Decimal, Decimal] = models.DecimalField(
+        max_digits=16, decimal_places=3
+    )
+    after_cents: models.BigIntegerField[int | None, int | None] = (
+        models.BigIntegerField(null=True)
+    )
+    shortfall: models.DecimalField[Decimal, Decimal] = models.DecimalField(
+        max_digits=16, decimal_places=3
+    )
+    reconcile_cents: models.BigIntegerField[int, int] = models.BigIntegerField()
+
+    class Meta:
+        constraints = (
+            models.UniqueConstraint(
+                fields=("shop", "product", "sequence"), name="stock_sequence"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(
+                    sequence__gte=1,
+                    before_quantity__range=(-MAX_QUANTITY, MAX_QUANTITY),
+                    after_quantity__range=(-MAX_QUANTITY, MAX_QUANTITY),
+                    before_cents__gte=0,
+                    after_cents__gte=0,
+                    shortfall__range=(Decimal(0), MAX_QUANTITY),
+                    reconcile_cents__gte=0,
+                ),
+                name="stock_bounds",
+            ),
+        )

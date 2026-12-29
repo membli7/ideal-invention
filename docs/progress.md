@@ -2399,3 +2399,27 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   checks. Hosted Android still pending. Next apply an order once under
   concurrent delivery, preserve stock snapshots and freeze posted units.
   Attendant assignment, endpoints and the client remain open.
+
+## 2026-12-29 · T6 · Atomic owner receipt
+
+- Verified f079221 on main. Added failing restricted tests before
+  StockMovement existed. Implemented whole-order receipt, one immutable
+  movement per line, scoped locking, snapshots, history and unit
+  protection. The unit change test exposed PostgreSQL RestrictViolation.
+  Mapped that named constraint to a conflict and verified ordinary
+  product edits still pass. Reviewed RLS, grants and rollback.
+- Clean staged make check passed 49 tests with 322 subtests, 214 Flutter
+  tests, web build, lint, typing, deploy and required scans. Disposable
+  PostgreSQL makemigrations --check --dry-run found no drift. Fresh
+  migrate, test accounts (59) and restricted suite (102) passed.
+  Scratch coverage report measured 99% over purchases and
+  shops/permissions.py excluding migrations and check modules.
+- Upgraded from populated purchases 0002 with an existing order and ran
+  30 post-upgrade checks. A seeded 10-worker run sent 100 orders three
+  times in shuffled order. Verified 100 contiguous movements, 100 receipt
+  audits and final 85.400 units worth 561349 cents. No live data.
+- Hosted run 52447125166 passed both jobs including Android and APK
+  inspection. The earlier Android retry remains pending. Next test
+  append-only reversal with original movement identity and exact value
+  restoration. Still missing attendant assignment, adjustments, low
+  stock, receipt endpoints and client work. Ledger follows in T7.

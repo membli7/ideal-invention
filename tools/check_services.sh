@@ -50,7 +50,7 @@ docker compose exec -T postgres psql -U postgres -X -v ON_ERROR_STOP=1 \
     cd server
     export POSTGRES_HOST=127.0.0.1 POSTGRES_DB=shop_scope_test POSTGRES_USER=shop_app
     export DJANGO_SETTINGS_MODULE=config.settings
-    .venv/bin/python -c 'import django, unittest; django.setup(); unittest.main(module=None, argv=["runtime","shops.runtime_checks","shops.http_checks","shops.creation_checks","shops.create_http_checks","audit.http_checks","shops.staff_checks","shops.change_checks","shops.staff_post_checks","catalog.runtime_checks","catalog.creation_checks","catalog.http_checks","catalog.search_checks","catalog.change_checks","catalog.change_http_checks","catalog.preview_checks","catalog.confirm_checks","catalog.photo_checks","catalog.photo_http_checks","purchases.supplier_checks","purchases.supplier_http_checks","purchases.order_checks"], verbosity=2)'
+    .venv/bin/python -c 'import django, unittest; django.setup(); unittest.main(module=None, argv=["runtime","shops.runtime_checks","shops.http_checks","shops.creation_checks","shops.create_http_checks","audit.http_checks","shops.staff_checks","shops.change_checks","shops.staff_post_checks","catalog.runtime_checks","catalog.creation_checks","catalog.http_checks","catalog.search_checks","catalog.change_checks","catalog.change_http_checks","catalog.preview_checks","catalog.confirm_checks","catalog.photo_checks","catalog.photo_http_checks","purchases.supplier_checks","purchases.supplier_http_checks","purchases.order_checks","purchases.receiving_checks"], verbosity=2)'
 )
 cd server
 log=$(mktemp)
