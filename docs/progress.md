@@ -2695,3 +2695,20 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   endpoint or migration. Hosted checks pending. Next connect the
   supplier directory to stock, test search and paging for both roles,
   and confirm only an owner can add suppliers. T6 is still open.
+
+## 2026-12-29 · T6 · Bilingual supplier directory
+
+- Verified 9956077. flutter test --no-pub test/browser_login_test.dart
+  --name 'supplier|stock' initially failed four supplier cases. All 12
+  passed after implementation on the VM and with --platform chrome in
+  sandboxed Chromium. Reviewed the diff for search, paging, retries
+  with a fixed request ID, owner-only creation, and read-only attendant
+  access. Swahili remains marked needs-review.
+- Clean make check passed 53 tests with 400 subtests, 238 Flutter tests,
+  web build, lint, typing and mandatory security scans. No migrations.
+  Hosted check and Android passed on b596c80. The b438003 check passed
+  but Android could not unpack the NDK. Retried that job unchanged.
+  Current hosted jobs and physical device behavior remain unverified.
+- Next test exact whole-line costs, supplier scope, unique products
+  and separate replay-safe purchase, receipt and reversal requests.
+  Keep T6 open for the receiving workflow.

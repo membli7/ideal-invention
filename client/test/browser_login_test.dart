@@ -73,6 +73,7 @@ void main() {
       if (path == '/shops/${other["id"]}/products' ||
           path == '/shops' ||
           path == '/shops/${current["id"]}/stock' ||
+          path == '/shops/${current["id"]}/suppliers' ||
           path == '/shops/${current["id"]}/adjustments' ||
           path == '/shops/${current["id"]}/products' ||
           path ==
@@ -242,6 +243,82 @@ void main() {
       expect(writes.length, 3);
       expect(t.takeException(), isNull);
     });
+    for (final owner in [true, false]) {
+      testWidgets('supplier access, search and retry sw=$sw owner=$owner', (
+        t,
+      ) async {
+        signedIn = true;
+        final writes = <String>[];
+        final queries = <Map<String, String>>[];
+        shops = (r) async {
+          if (r.url.path == '/shops') return page('Demo');
+          if (r.url.path.endsWith('/products'))
+            return productList(owner: owner, hint: owner ? '1' : null);
+          if (r.url.path.endsWith('/stock'))
+            return http.Response(
+              jsonEncode({'stock': [], 'next': null}),
+              200,
+              headers: {'content-type': 'application/json'},
+            );
+          expect(r.url.path.endsWith('/suppliers'), isTrue);
+          if (r.method == 'POST') {
+            expect(owner, isTrue);
+            writes.add(r.body);
+            if (writes.length == 1) throw http.ClientException('lost');
+            return http.Response(
+              jsonEncode({'id': jsonDecode(r.body)['request_id']}),
+              201,
+              headers: {'content-type': 'application/json'},
+            );
+          }
+          queries.add(r.url.queryParameters);
+          final q = queries.last;
+          return http.Response(
+            jsonEncode({
+              'suppliers': [
+                if (q['cursor'] == null)
+                  {
+                    'id': '12345678-1234-4234-8234-123456789def',
+                    'name': writes.isEmpty ? 'Kahawa' : 'Chai',
+                  },
+              ],
+              'next': q.containsKey('q') && !q.containsKey('cursor')
+                  ? 'more'
+                  : null,
+            }),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        };
+        await start(t, sw);
+        await tap(t, sw ? 'Maduka' : 'Shops');
+        await tap(t, 'Demo');
+        await tap(t, sw ? 'Bidhaa zilizopo' : 'Stock');
+        await tap(t, sw ? 'Wasambazaji' : 'Suppliers');
+        expect(find.text('Kahawa'), findsOneWidget);
+        await t.enterText(find.byType(TextField), ' Kah ');
+        await tap(t, sw ? 'Tafuta' : 'Search');
+        expect(queries.last, {'q': 'Kah'});
+        await tap(t, sw ? 'Ukurasa unaofuata' : 'Next page');
+        expect(queries.last, {'q': 'Kah', 'cursor': 'more'});
+        expect(find.text('Kahawa'), findsNothing);
+        final add = sw ? 'Ongeza msambazaji' : 'Add supplier';
+        expect(find.text(add), owner ? findsOneWidget : findsNothing);
+        if (owner) {
+          await tap(t, add);
+          await t.enterText(find.byType(TextField), 'Chai');
+          await tap(t, sw ? 'Hifadhi' : 'Save');
+          expect(writes.length, 1);
+          expect(t.widget<TextField>(find.byType(TextField)).enabled, isFalse);
+          await tap(t, sw ? 'Jaribu tena' : 'Try again');
+          expect(writes.length, 2);
+          expect(writes.last, writes.first);
+          expect(queries.last, isEmpty);
+          expect(find.text('Chai'), findsOneWidget);
+        }
+        expect(t.takeException(), isNull);
+      });
+    }
     for (final owner in [true, false]) {
       testWidgets('stock, paging and revocation sw=$sw owner=$owner', (
         t,

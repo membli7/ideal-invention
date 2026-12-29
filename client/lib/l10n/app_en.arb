@@ -155,5 +155,14 @@
   "stockFormat": "Use up to 3 decimal places. Only a count can be zero.",
   "stockConflict": "Stock has changed. Refresh and check the quantity before trying again.",
   "stockUncertain": "Save unconfirmed. Retry the same adjustment or refresh and check the stock.",
-  "stockGain": "The value of additional units is unknown."
+  "stockGain": "The value of additional units is unknown.",
+  "suppliersTitle": "Suppliers",
+  "addSupplier": "Add supplier",
+  "supplierName": "Supplier name",
+  "loadingSuppliers": "Loading suppliers…",
+  "emptySuppliers": "No suppliers found.",
+  "invalidSupplier": "Enter a name of 1 to 120 characters.",
+  "supplierError": "Could not load suppliers.",
+  "reloadSuppliers": "Refresh suppliers",
+  "supplierConflict": "The request conflicts with an earlier save. Refresh and check the list."
 }

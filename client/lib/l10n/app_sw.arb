@@ -549,5 +549,41 @@
   "stockGain": "Thamani ya bidhaa zilizoongezeka haijulikani.",
   "@stockGain": {
     "description": "needs-review"
+  },
+  "suppliersTitle": "Wasambazaji",
+  "@suppliersTitle": {
+    "description": "needs-review"
+  },
+  "addSupplier": "Ongeza msambazaji",
+  "@addSupplier": {
+    "description": "needs-review"
+  },
+  "supplierName": "Jina la msambazaji",
+  "@supplierName": {
+    "description": "needs-review"
+  },
+  "loadingSuppliers": "Inapakia wasambazaji…",
+  "@loadingSuppliers": {
+    "description": "needs-review"
+  },
+  "emptySuppliers": "Hakuna wasambazaji.",
+  "@emptySuppliers": {
+    "description": "needs-review"
+  },
+  "invalidSupplier": "Weka jina lenye herufi 1 hadi 120.",
+  "@invalidSupplier": {
+    "description": "needs-review"
+  },
+  "supplierError": "Imeshindwa kupakia wasambazaji.",
+  "@supplierError": {
+    "description": "needs-review"
+  },
+  "reloadSuppliers": "Onyesha wasambazaji upya",
+  "@reloadSuppliers": {
+    "description": "needs-review"
+  },
+  "supplierConflict": "Ombi linakinzana na rekodi ya awali. Onyesha orodha upya na uhakiki.",
+  "@supplierConflict": {
+    "description": "needs-review"
   }
 }

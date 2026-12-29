@@ -2,6 +2,7 @@ import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/generated/app_localizations.dart';
+import '../purchases/suppliers.dart';
 import '../shell/directory.dart';
 import 'android_auth_api.dart';
 import 'android_session.dart';
@@ -82,6 +83,7 @@ class _AndroidLoginState extends State<AndroidLogin>
         session.writePhoto,
         stock: session.stock,
         adjust: session.adjust,
+        suppliers: SupplierDirectory(session.suppliers, session.createSupplier),
       );
       if (!_eraseFailed) _stored = _probe(session);
     } on FormatException {

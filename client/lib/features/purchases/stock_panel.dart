@@ -8,6 +8,8 @@ import 'adjustment.dart';
 import 'adjustment_panel.dart';
 import 'quantity.dart';
 import 'stock_page.dart';
+import 'supplier_panel.dart';
+import 'suppliers.dart';
 
 /// Keep the page in the signed-in widget tree. Never cache owner values.
 class StockPanel extends StatefulWidget {
@@ -18,6 +20,7 @@ class StockPanel extends StatefulWidget {
     required this.owner,
     required this.load,
     required this.adjust,
+    required this.suppliers,
     required this.onBack,
     required this.onDenied,
   });
@@ -26,6 +29,7 @@ class StockPanel extends StatefulWidget {
   final bool owner;
   final Future<StockPage> Function(StockQuery) load;
   final Future<void> Function(Adjustment)? adjust;
+  final SupplierDirectory? suppliers;
   final VoidCallback onBack;
   final ValueChanged<AuthFailure> onDenied;
 
@@ -34,6 +38,7 @@ class StockPanel extends StatefulWidget {
 }
 
 class _StockPanelState extends State<StockPanel> {
+  bool _showSuppliers = false;
   StockItem? _selected;
   StockPage? _page;
   String? _cursor;
@@ -78,6 +83,19 @@ class _StockPanelState extends State<StockPanel> {
   @override
   Widget build(BuildContext context) {
     final labels = AppLocalizations.of(context)!;
+    final directory = widget.suppliers;
+    if (_showSuppliers && directory != null) {
+      return SupplierPanel(
+        shop: widget.shop,
+        owner: widget.owner,
+        directory: directory,
+        onBack: () {
+          setState(() => _showSuppliers = false);
+          _open(null);
+        },
+        onDenied: widget.onDenied,
+      );
+    }
     final selected = _selected;
     final adjust = widget.owner ? widget.adjust : null;
     if (selected != null && adjust != null) {
@@ -100,6 +118,16 @@ class _StockPanelState extends State<StockPanel> {
           onPressed: _busy ? null : widget.onBack,
         ),
         title: Text(widget.name, overflow: TextOverflow.ellipsis),
+        actions: [
+          if (directory != null && page != null && !_busy)
+            TextButton(
+              onPressed: () => setState(() {
+                _page = null;
+                _showSuppliers = true;
+              }),
+              child: Text(labels.suppliersTitle),
+            ),
+        ],
       ),
       body: SafeArea(
         child: Align(
