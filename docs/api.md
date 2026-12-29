@@ -358,3 +358,26 @@ filter by a private reorder threshold. The database exposes only a
 scoped quantity projection to them. Invalid filters or cursors return
 400, missing credentials 401, forbidden filters 403 and inaccessible
 shops 404. Responses must not be cached.
+
+## T6 · Purchase and stock writes
+
+POST JSON below `/shops/{shop_id}/` with an authenticated principal and CSRF
+protection. Include a fresh canonical UUIDv4 string `request_id` for each operation.
+Reuse the same key and payload after a transport failure. Success and exact retries
+return 201 with only `{"id":"<request_id>"}`. No price is echoed.
+
+| Path | Role | Additional fields |
+| --- | --- | --- |
+| `purchases` | Owner | `supplier_id` (empty string if absent), `lines` (1–100 distinct products, each with `product_id`, `unit`, `quantity_thousandths`, `cost_cents` per unit) |
+| `delivery-assignments` | Owner | `purchase_id`, `recipient_id` (active attendant membership) |
+| `receipts-of-stock` | Owner | `purchase_id` |
+| `receipts-of-stock` | Assigned attendant | `assignment_id`, `quantities` mapping every assigned product UUID to the exact quantity in thousandths |
+| `receipt-reversals` | Owner | `receipt_id` |
+| `adjustments` | Owner | `product_id`, `unit`, current stock `sequence`, `reason`, `quantity_thousandths` (absolute for count, loss magnitude for damage, theft or expiry) |
+
+Use unsigned decimal digit strings for numeric fields. Query parameters, extra fields,
+duplicate keys and malformed input return 400. Conflicts including stale changes
+return 409. Refresh before deciding on a new operation. Requests above 65,536 bytes
+for purchases, 8,192 for receipts or 2,048 for other writes return 413. Unsupported
+media types return 415. Authentication, role and visibility failures use 401, 403
+or 404 without disclosing another shop's records.

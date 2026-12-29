@@ -7,6 +7,7 @@ from catalog.change_web import archive_product, edit_product
 from catalog.photo_web import product_photo
 from catalog.preview_web import confirm_products, preview_products
 from catalog.web import products
+from purchases import post_web
 from purchases.web import stock, suppliers
 from shops.web import audit_history, memberships, shops
 
@@ -24,6 +25,11 @@ urlpatterns = [
     path("shops/<uuid:shop_id>/products/import/confirm", confirm_products),
     path("shops/<uuid:shop_id>/products", products),
     path("shops/<uuid:shop_id>/suppliers", suppliers),
+    path("shops/<uuid:shop_id>/purchases", post_web.purchases),
+    path("shops/<uuid:shop_id>/delivery-assignments", post_web.assignments),
+    path("shops/<uuid:shop_id>/receipts-of-stock", post_web.receipts),
+    path("shops/<uuid:shop_id>/receipt-reversals", post_web.reversals),
+    path("shops/<uuid:shop_id>/adjustments", post_web.adjustments),
     path("shops/<uuid:shop_id>/stock", stock),
     path("shops/<uuid:shop_id>/products/import/preview", preview_products),
     path("shops/<uuid:shop_id>/products/<uuid:product_id>/photo", product_photo),

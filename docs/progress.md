@@ -2551,3 +2551,23 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   2 and 479 cents. Passed 29 upgrade checks. Hosted verification pending.
   Next expose strict purchase, assignment, receiving, reversal and
   adjustment writes and verify both authentication paths.
+
+## 2026-12-29 · T6 · Purchase and stock writes
+
+- Verified c9d0a1e on main. Nine HTTP assertions failed before adding
+  five POST routes and permission matrix entries. Reviewed strict JSON,
+  byte limits, unknown and duplicate fields, no price responses, CSRF,
+  revoked sessions, idempotency and role checks. Both native bearer
+  and browser cookie authentication exercised.
+- Corrected a mypy error in a malformed-input fixture and reran clean
+  make check. Passed 52 tests with 382 subtests, 214 Flutter tests,
+  web build, deploy checks, typing, lint and mandatory scans.
+  Disposable PostgreSQL makemigrations --check --dry-run, migrate,
+  test accounts (59) and restricted suite (132) passed. Coverage 99%
+  on purchases plus shops/permissions.py excluding checks and migrations.
+  No schema change.
+- Hosted Android on 785c60f failed at DDS startup before verification.
+  The runner refused to replace an installation. Retried the job on a
+  clean emulator. Hosted verification pending. Next let each attendant
+  discover their assigned items and their own confirmation status
+  without access to prices or another member's deliveries.
