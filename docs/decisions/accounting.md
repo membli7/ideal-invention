@@ -67,3 +67,27 @@ For current shop activity and recent sign-ins, display UTC timestamps
 at Nairobi UTC+03:00 with the device language override. Recheck the
 time zone data if rules change. Historical imports and report boundaries
 require server-side Africa/Nairobi conversion, including historical offsets.
+
+## T6 · Receiving stock
+
+Each received line carries its total cost in integer cents, after any
+line rounding. Validate quantities at most three places and use the
+catalog quantity bound. Use signed bigint limits for stored cents.
+For a positive balance, add the line cost to its carrying value and
+add the quantities. A missing opening value keeps the result unknown.
+A known free lot is distinct from an unpriced one.
+
+When a receipt covers negative stock, flag the covered quantity even
+if the line is free. Allocate the receipt cost to the units left over,
+rounded half up once. Keep the residual cents for reconciliation of
+the earlier shortfall. For example, receiving one unit costing 101
+cents against a shortage of 0.500 leaves 0.500 worth 51 cents and
+50 cents to reconcile. Never change the original sale. Nonpositive
+balances have no current average. Preserve any last valid cost
+snapshot separately when posting movements.
+
+Receipt calculations are pure. The posting service must authorize and
+lock the shop's products, retain the full line cost, before and after
+balances and reconciliation details, and link a reversal to the
+specific unreversed movement. Equality of balances alone cannot prove
+the movement is current. Restore the original values on reversal.

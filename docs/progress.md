@@ -2315,3 +2315,24 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
 - Next verify this commit's hosted services, integration suite and the
   final apkanalyzer result. If blocked, inspect the exact names before
   changing any more manifest entries. No release or device claims.
+
+## 2026-12-29 · T5 verified and T6 receipt valuation
+
+- Reconciled main at 5aee0d4 after scratch maintenance and restored
+  the uncommitted T6 step from the prior session. Hosted run 52359031623
+  passed both jobs including seven Android tests, merged APK permission
+  checks and restricted database checks. T5 acceptance tests passed.
+  Real devices, picker prompts and human Swahili review remain unverified.
+- T6 covers exact weighted receipt values, shortfall reconciliation,
+  unknown cost and snapshot restoration in isolation. Repeated
+  python -m pytest -q tests/test_valuation.py before implementation
+  (missing purchases), then six tests plus three subtests passed.
+  Prior Bandit B101 findings resolved with unittest assertions.
+  A separate seeded comparison against Decimal half-up at precision
+  80 passed 20,000 receipt, allocation and reversal cases.
+- Reviewed bounds and snapshot limits. Clean staged make check passed
+  49 Python tests with 310 subtests, 214 Flutter tests, web build,
+  typing, lint, deploy and mandatory security scans. Daybreak returned
+  credits_exhausted. No paid scan. No schema or API in this step.
+  Balance equality alone cannot authorize a reversal. Next verify
+  scoped suppliers, then transactional receiving and movement identity.

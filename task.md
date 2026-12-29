@@ -109,7 +109,7 @@ Tests: missing translation key fails the build; widget tests in both languages; 
 
 ### Phase 2: Stock
 **T5. Products**
-- [ ] Add, edit, archive, search, photo, barcode scan, CSV import with preview and row errors.
+- [x] Add, edit, archive, search, photo, barcode scan, CSV import with preview and row errors.
 Tests: duplicates, bad prices, oversized file, spreadsheet formula injection on export.
 
 **T6. Purchases and stock movements**

@@ -1,0 +1,99 @@
+"""Exact receipt valuation. Purchase prices are extended line costs in KES cents."""
+
+from dataclasses import dataclass
+from decimal import Decimal
+
+from catalog.models import MAX_QUANTITY
+
+
+def _units(quantity: Decimal) -> int:
+    if (
+        not isinstance(quantity, Decimal)
+        or not quantity.is_finite()
+        or quantity.copy_abs() > MAX_QUANTITY
+    ):
+        raise ValueError
+    exponent = quantity.as_tuple().exponent
+    if not isinstance(exponent, int) or exponent < -3:
+        raise ValueError
+    if quantity.is_zero():
+        return 0
+    numerator, denominator = quantity.as_integer_ratio()
+    return numerator * 1000 // denominator
+
+
+def _quantity(units: int) -> Decimal:
+    return Decimal(f"{units}e-3")
+
+
+def _check_cents(value: int) -> None:
+    if type(value) is not int or not 0 <= value < 2**63:
+        raise ValueError
+
+
+def _allocate(value: int, part: int, total: int) -> int:
+    quotient, remainder = divmod(value * part, total)
+    return quotient + int(2 * remainder >= total)
+
+
+@dataclass(frozen=True)
+class Stock:
+    quantity: Decimal
+    value_cents: int | None
+
+    def __post_init__(self) -> None:
+        units = _units(self.quantity)
+        if self.value_cents is not None:
+            _check_cents(self.value_cents)
+        if units < 0 and self.value_cents is not None:
+            raise ValueError
+        if units == 0 and self.value_cents != 0:
+            raise ValueError
+        object.__setattr__(self, "quantity", _quantity(units))
+
+    def cost_for(self, quantity: Decimal) -> int | None:
+        """Allocate at the current ratio. Nonpositive stock has no current ratio."""
+        part = _units(quantity)
+        if part <= 0:
+            raise ValueError
+        total = _units(self.quantity)
+        if self.value_cents is None or total <= 0:
+            return None
+        cost = _allocate(self.value_cents, part, total)
+        _check_cents(cost)
+        return cost
+
+
+@dataclass(frozen=True)
+class Receipt:
+    before: Stock
+    after: Stock
+    shortfall: Decimal
+    reconcile_cents: int
+
+    def reverse(self, current: Stock) -> Stock:
+        """Restore a matching snapshot. Check movement ID separately at posting."""
+        if current != self.after:
+            raise ValueError
+        return self.before
+
+
+def receive(before: Stock, quantity: Decimal, cost_cents: int) -> Receipt:
+    added = _units(quantity)
+    if added <= 0:
+        raise ValueError
+    _check_cents(cost_cents)
+    opening = _units(before.quantity)
+    closing = opening + added
+    covered = min(added, max(0, -opening))
+    if covered:
+        # Value only the units left on hand. Keep the residual for reconciliation.
+        retained = _allocate(cost_cents, added - covered, added)
+        value = retained if closing >= 0 else None
+        reconcile = cost_cents - retained
+    else:
+        value = None if before.value_cents is None else before.value_cents + cost_cents
+        reconcile = 0
+    return Receipt(
+        before, Stock(_quantity(closing), value), _quantity(covered), reconcile
+    )
