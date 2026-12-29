@@ -44,6 +44,11 @@ class AuditEvent(models.Model):
                     action="CREATE_SHOP", reason="CREATED", subject_id__isnull=True
                 )
                 | models.Q(
+                    action="MANAGE_SUPPLIERS",
+                    reason="CREATED",
+                    subject_id__isnull=False,
+                )
+                | models.Q(
                     action="MANAGE_PRODUCTS",
                     reason__in=("CREATED", "EDITED", "ARCHIVED"),
                     subject_id__isnull=False,

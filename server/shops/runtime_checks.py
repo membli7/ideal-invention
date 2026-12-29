@@ -28,7 +28,7 @@ class RuntimeTests(TestCase):
     def test_runtime_cannot_bypass_row_security(self) -> None:
         tables = {
             model._meta.db_table
-            for app in ("shops", "audit", "catalog")
+            for app in ("shops", "audit", "catalog", "purchases")
             for model in apps.get_app_config(app).get_models()
         }
         self.assertEqual(
@@ -38,6 +38,7 @@ class RuntimeTests(TestCase):
                 "catalog_product",
                 "catalog_productchange",
                 "catalog_productphoto",
+                "purchases_supplier",
                 "shops_membership",
                 "shops_shopcreation",
                 "shops_staffchange",

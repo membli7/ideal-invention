@@ -2336,3 +2336,23 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   credits_exhausted. No paid scan. No schema or API in this step.
   Balance equality alone cannot authorize a reversal. Next verify
   scoped suppliers, then transactional receiving and movement identity.
+
+## 2026-12-29 · T6 · Supplier creation and access
+
+- Verified 30d0127 on main. Require owner creation, scoped member
+  reads, atomic audit and a single supplier even on concurrent retries.
+  Permission and service tests first failed on the missing action/model.
+  Reviewed forced RLS, grants and trigger. No supplier edits, deletes
+  or access to costs. See decisions/purchases.md.
+- Clean staged make check passed (49 tests, 311 subtests, 214 Flutter
+  tests, web build, typing, lint, deploy checks and required scanners).
+  Disposable PostgreSQL 19 with SCRAM on isolated loopback passed
+  manage.py makemigrations --check --dry-run, test accounts (59),
+  migrate and the restricted unittest suite (85). Upgraded a populated
+  audit 0007/catalog 0004 database, replayed a product and checked its
+  version, price, quantity threshold, barcode and single audit event.
+  All 17 supplier and role checks passed after upgrade.
+- Scratch coverage run over pytest and restricted tests measured 99%
+  for purchases and shops/permissions.py together, excluding migrations
+  and check modules. Hosted jobs pending. No receiving or HTTP access
+  yet. Next test scoped supplier GET pagination and owner POST.
