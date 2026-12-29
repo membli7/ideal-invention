@@ -14,7 +14,7 @@ from catalog.photo_web import product_photo
 from catalog.preview_web import confirm_products, preview_products
 from catalog.web import products
 from config.urls import health
-from purchases.web import suppliers
+from purchases.web import stock, suppliers
 from shops.web import audit_history, memberships, shops
 
 
@@ -43,6 +43,7 @@ MATRIX = (
     Endpoint("shops/<uuid:shop_id>/products/import/confirm", confirm_products, "POST"),
     Endpoint("shops/<uuid:shop_id>/products", products, "GET, POST"),
     Endpoint("shops/<uuid:shop_id>/suppliers", suppliers, "GET, POST"),
+    Endpoint("shops/<uuid:shop_id>/stock", stock, "GET"),
     Endpoint(
         "shops/<uuid:shop_id>/products/<uuid:product_id>/photo",
         product_photo,

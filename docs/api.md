@@ -337,3 +337,24 @@ credentials and CSRF protections as product creation. The body limit
 is 2,048 bytes. Creation and identical retries return 201 with id
 equal to request_id. Conflicting reuse returns 409. Missing credentials
 return 401, an attendant write 403 and a shop outside scope 404.
+
+## T6 · Stock on hand and low stock
+
+GET /shops/{shop_id}/stock lists active products in UUID order. The
+response contains stock (up to 50 rows) and next (signed cursor or
+null). Keep the same low filter, shop, membership and role for every
+page. Restart pagination after changes.
+
+Both roles receive id, name_en, name_sw, unit, sell_price_cents,
+quantity_thousandths and a negative flag. Owners also receive sequence,
+reorder_thousandths and value_cents (total carrying value or null
+when unknown). Numeric fields use decimal strings. No movements means
+zero quantity, value and sequence. A positive quantity of unknown
+value must never display as free.
+
+For owners, low=1 includes quantities at or below the reorder level.
+Omit low or use low=0 for all active products. Attendants cannot
+filter by a private reorder threshold. The database exposes only a
+scoped quantity projection to them. Invalid filters or cursors return
+400, missing credentials 401, forbidden filters 403 and inaccessible
+shops 404. Responses must not be cached.

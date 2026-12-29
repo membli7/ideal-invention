@@ -9,6 +9,7 @@ from accounts.principal import principal
 from shops.creation import RequestConflict
 from shops.scope import ShopNotVisible
 
+from .stock import stock_page
 from .suppliers import create_supplier, list_suppliers
 
 
@@ -43,5 +44,33 @@ def suppliers(request: HttpRequest, shop_id: UUID) -> HttpResponse:
         return HttpResponse(status=403)
     except RequestConflict:
         return HttpResponse(status=409)
+    except ValueError:
+        return HttpResponse(status=400)
+
+
+@never_cache
+@require_http_methods(["GET"])
+def stock(request: HttpRequest, shop_id: UUID) -> HttpResponse:
+    user = principal(request)
+    if user is None:
+        return HttpResponse(status=401, headers={"WWW-Authenticate": "Bearer"})
+    params = request.GET
+    if (
+        request.read(1)
+        or params.keys() - {"low", "cursor"}
+        or any(len(v) != 1 for _, v in params.lists())
+        or params.get("low", "0") not in {"0", "1"}
+    ):
+        return HttpResponse(status=400)
+    try:
+        return JsonResponse(
+            stock_page(
+                user, shop_id, low=params.get("low") == "1", cursor=params.get("cursor")
+            )
+        )
+    except ShopNotVisible:
+        return HttpResponse(status=404)
+    except PermissionError:
+        return HttpResponse(status=403)
     except ValueError:
         return HttpResponse(status=400)

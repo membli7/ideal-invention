@@ -2530,3 +2530,24 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
 - Hosted jobs pending. Next verify active stock pages, negative flags,
   exact thresholds and prevention of cost or reorder-level disclosure.
   No automatic revenue estimates or ledger postings in this step.
+
+## 2026-12-29 · T6 · Stock and low-stock API
+
+- Verified 1f3571c on main. Three HTTP tests first failed at the
+  missing endpoint. Added GET stock and its permission matrix entry.
+  Low means at or below reorder level for active products. Unknown
+  values remain null. Only owners see costs and reorder thresholds.
+  Reviewed bounded pages, signed cursors, session and role checks,
+  database function permissions and exact string serialization.
+- Clean staged make check passed 52 tests and 332 subtests, 214 Flutter
+  tests, web build, deployment checks, lint, typing and required scans.
+  Disposable PostgreSQL makemigrations --check --dry-run, migrate,
+  test accounts (59) and restricted suite (127) passed. Direct quantity
+  projection denied out-of-scope and archived items. Scratch coverage
+  was 99% on purchases plus shops/permissions.py without migrations
+  and check modules.
+- Upgraded purchases 0007 with an existing attendant receipt and loss.
+  Both roles saw the same 1000 thousandths, only the owner saw sequence
+  2 and 479 cents. Passed 29 upgrade checks. Hosted verification pending.
+  Next expose strict purchase, assignment, receiving, reversal and
+  adjustment writes and verify both authentication paths.
