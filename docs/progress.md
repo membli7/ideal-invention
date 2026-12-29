@@ -2376,3 +2376,26 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   DDS startup. Requested a retry of only that job. Android pending.
   No release. Next validate owner-priced purchase lines and prevent
   any partial or cross-shop order before implementing receipt.
+
+## 2026-12-29 · T6 · Owner-priced purchases
+
+- Verified e9c70bc on main. First ran the permission test (missing
+  MANAGE_PURCHASES) and loaded the restricted tests (missing Purchase).
+  Added shop-scoped immutable orders, supplier and product validation,
+  exact extended costs, server totals and atomic creation history.
+  Reviewed the forced policies, deferred check and position constraints.
+  An order alone cannot increase inventory or change cash.
+- After correcting Ruff migration and context-manager findings,
+  clean staged make check passed 49 tests with 322 subtests, 214
+  Flutter tests, web build, deploy, lint, typing and mandatory scans.
+  Disposable PostgreSQL manage.py makemigrations --check --dry-run,
+  test accounts (59), migrate and restricted suite (96) passed. Tests
+  include concurrency, direct write denial, incorrect total rollback
+  and exact totals above the web integer limit. Scratch coverage report
+  measured 99% for purchases plus shops/permissions.py, excluding
+  migrations and check modules.
+- Migrated populated purchases 0001 and audit 0008 to current, replayed
+  product and supplier with one audit each and passed 24 post-upgrade
+  checks. Hosted Android still pending. Next apply an order once under
+  concurrent delivery, preserve stock snapshots and freeze posted units.
+  Attendant assignment, endpoints and the client remain open.
