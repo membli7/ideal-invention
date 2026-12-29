@@ -2591,3 +2591,27 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   No schema change. Hosted checks pending. Daybreak credits unavailable.
 - Next implement Flutter stock reads for both roles. Preserve unknown
   values, signed thousandths and exact cents on Android and web.
+
+## 2026-12-29 · T6 · Flutter stock reads
+
+- Verified 952e258 on main. Hosted check and Android jobs passed on
+  d906b26 through c9d0a1e, including the 785c60f Android rerun.
+  Later hosted results pending. Database schema and server unchanged
+  since the 134 restricted tests in the previous step.
+- flutter test --no-pub test/stock_read_test.dart initially failed
+  because the reader was missing. All five cases now pass. Reviewed
+  authenticated HTTPS, owner-only low filters, exact field sets, signed
+  quantities, unknown values, response bounds and pagination. Use
+  BigInt for accumulated cents and a decimal string for the sequence.
+- Clean make check passed 52 tests with 391 subtests, 219 Flutter tests,
+  web build, formatting, analysis, typing, deploy checks and required
+  scanners. The optional flutter test --platform chrome could not
+  launch Chromium because the installed launcher has no executable.
+  A scratch dart compile js -O2 probe run under Node passed the same
+  reader at signed 64-bit maximum value, beyond-safe-integer sequence,
+  negative quantity, unknown cost and overflow rejection. Browser and
+  device stock interactions remain unverified. Daybreak unavailable.
+- Next wire StockQuery into the selected shop on Android and web.
+  First test localized owner and attendant stock views, low filtering,
+  negative and unknown indicators, pagination and clearing cached
+  owner values after shop or role changes. T6 remains open.
