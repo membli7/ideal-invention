@@ -9,6 +9,7 @@ import '../catalog/product_query.dart';
 import '../catalog/product_write.dart';
 import '../purchases/adjustment.dart';
 import '../purchases/stock_page.dart';
+import '../purchases/suppliers.dart';
 import '../shell/shop_page.dart';
 import 'android_auth_api.dart';
 import 'android_vault.dart';
@@ -141,6 +142,9 @@ final class AndroidSession implements LocalLock, PhoneLogin {
     (tokens, active) => _api.photo(tokens, query, active: active),
   );
 
+  Future<SupplierPage> suppliers(SupplierQuery query) =>
+      _withSession((tokens, _) => _api.suppliers(tokens, query));
+
   Future<StockPage> stock(StockQuery query) =>
       _withSession((tokens, _) => _api.stock(tokens, query));
 
@@ -151,6 +155,10 @@ final class AndroidSession implements LocalLock, PhoneLogin {
     (upload) => _withSession(
       (tokens, active) => _api.upload(tokens, upload, active: active),
     ),
+  );
+
+  Future<void> createSupplier(SupplierWrite write) => _withSession(
+    (tokens, active) => _api.createSupplier(tokens, write, active: active),
   );
 
   Future<void> adjust(Adjustment write) => _withSession(

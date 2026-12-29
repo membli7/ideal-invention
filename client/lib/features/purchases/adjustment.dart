@@ -1,8 +1,5 @@
-import 'dart:convert';
-
 import 'package:uuid/uuid.dart';
 
-import '../accounts/login_challenge.dart';
 import 'stock_page.dart';
 
 enum AdjustmentReason { count, damage, theft, expiry }
@@ -50,13 +47,5 @@ final class Adjustment {
         'reason': reason.name,
       },
     );
-  }
-
-  void confirm(List<int> bytes) {
-    if (bytes.length > 1024) throw const AuthFailure();
-    final Object? value = jsonDecode(utf8.decode(bytes));
-    if (value case {'id': String key} when value.length == 1 && key == id)
-      return;
-    throw const AuthFailure();
   }
 }

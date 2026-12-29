@@ -11,7 +11,9 @@ import '../catalog/product_photo.dart';
 import '../catalog/product_query.dart';
 import '../catalog/product_write.dart';
 import '../purchases/adjustment.dart';
+import '../purchases/confirmation.dart';
 import '../purchases/stock_page.dart';
+import '../purchases/suppliers.dart';
 import '../shell/shop_page.dart';
 import 'browser_cookie_stub.dart'
     if (dart.library.js_interop) 'browser_cookie_web.dart';
@@ -69,16 +71,18 @@ final class BrowserAuthApi implements PhoneLogin {
     }),
   );
 
-  Future<void> adjust(Adjustment write) => _exclusive(() async {
-    await _send('/auth/csrf', 204);
-    final bytes = await _send(
-      write.path,
-      201,
-      data: write.data,
-      jsonLimit: 1024,
-    );
-    write.confirm(bytes);
-  });
+  Future<void> adjust(Adjustment write) =>
+      _create(write.path, write.data, write.id);
+
+  Future<void> createSupplier(SupplierWrite write) =>
+      _create(write.path, write.data, write.id);
+
+  Future<void> _create(String path, Map<String, String> data, String id) =>
+      _exclusive(() async {
+        await _send('/auth/csrf', 204);
+        final bytes = await _send(path, 201, data: data, jsonLimit: 1024);
+        confirmCreation(id, bytes);
+      });
 
   Future<void> writeProduct(ProductWrite write) => _exclusive(() async {
     await _send('/auth/csrf', 204);
@@ -99,6 +103,12 @@ final class BrowserAuthApi implements PhoneLogin {
 
   Future<Uint8List> photo(ProductPhoto query) =>
       _exclusive(() => query.read(_client, _origin, active: () => !_closed));
+
+  Future<SupplierPage> suppliers(SupplierQuery query) => _exclusive(() async {
+    final page = await query.read(_client, _origin);
+    if (_closed) throw const AuthFailure();
+    return page;
+  });
 
   Future<StockPage> stock(StockQuery query) => _exclusive(() async {
     final page = await query.read(_client, _origin);

@@ -2681,3 +2681,17 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   its sibling finished. Hosted jobs and physical phone UI unverified.
 - Next verify authenticated supplier paging, search and owner creation.
   Keep the same ID after an uncertain result. T6 remains open.
+
+## 2026-12-29 · T6 · Supplier requests
+
+- Verified b438003 on main. flutter test --no-pub test/suppliers_test.dart
+  failed at the missing supplier module. Re-ran with adjustment_test.dart
+  after sharing response ID validation and the authenticated create
+  transport. Six tests passed. Reviewed CSRF, session closure, request
+  replay, strict page bounds and fields, cursor handling, unsafe names
+  and exact search term encoding. Supplier names and IDs only.
+- Clean make check passed 53 tests with 400 subtests, 234 Flutter
+  tests, web build, typing, analysis, lint and required scans. No new
+  endpoint or migration. Hosted checks pending. Next connect the
+  supplier directory to stock, test search and paging for both roles,
+  and confirm only an owner can add suppliers. T6 is still open.

@@ -12,7 +12,9 @@ import '../catalog/product_photo.dart';
 import '../catalog/product_query.dart';
 import '../catalog/product_write.dart';
 import '../purchases/adjustment.dart';
+import '../purchases/confirmation.dart';
 import '../purchases/stock_page.dart';
+import '../purchases/suppliers.dart';
 import '../shell/shop_page.dart';
 import 'android_vault.dart';
 import 'login_challenge.dart';
@@ -68,11 +70,25 @@ final class AndroidAuthApi {
     AndroidTokens current,
     Adjustment write, {
     required bool Function() active,
-  }) async {
+  }) => _create(current, write.path, write.data, write.id, active);
+
+  Future<void> createSupplier(
+    AndroidTokens current,
+    SupplierWrite write, {
+    required bool Function() active,
+  }) => _create(current, write.path, write.data, write.id, active);
+
+  Future<void> _create(
+    AndroidTokens current,
+    String path,
+    Map<String, String> data,
+    String id,
+    bool Function() active,
+  ) async {
     if (_ended || !active()) throw const AuthFailure();
     final reply = await _post(
-      write.path,
-      write.data,
+      path,
+      data,
       201,
       bearer: current.access,
       active: () => !_ended && active(),
@@ -82,11 +98,7 @@ final class AndroidAuthApi {
         reply.headers['content-type']?.split(';').first.trim() !=
             'application/json')
       throw const AuthFailure();
-    try {
-      write.confirm(reply.bodyBytes);
-    } on FormatException {
-      throw const AuthFailure();
-    }
+    confirmCreation(id, reply.bodyBytes);
   }
 
   Future<void> writeProduct(
@@ -146,6 +158,16 @@ final class AndroidAuthApi {
     access: current.access,
     active: () => !_ended && active(),
   );
+
+  Future<SupplierPage> suppliers(
+    AndroidTokens current,
+    SupplierQuery query,
+  ) async {
+    if (_ended) throw const AuthFailure();
+    final page = await query.read(_client, _origin, access: current.access);
+    if (_ended) throw const AuthFailure();
+    return page;
+  }
 
   Future<StockPage> stock(AndroidTokens current, StockQuery query) async {
     if (_ended) throw const AuthFailure();
