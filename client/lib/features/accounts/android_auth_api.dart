@@ -11,6 +11,7 @@ import '../catalog/product_page.dart';
 import '../catalog/product_photo.dart';
 import '../catalog/product_query.dart';
 import '../catalog/product_write.dart';
+import '../purchases/adjustment.dart';
 import '../purchases/stock_page.dart';
 import '../shell/shop_page.dart';
 import 'android_vault.dart';
@@ -61,6 +62,31 @@ final class AndroidAuthApi {
             'application/json')
       throw const AuthFailure();
     return reply.bodyBytes;
+  }
+
+  Future<void> adjust(
+    AndroidTokens current,
+    Adjustment write, {
+    required bool Function() active,
+  }) async {
+    if (_ended || !active()) throw const AuthFailure();
+    final reply = await _post(
+      write.path,
+      write.data,
+      201,
+      bearer: current.access,
+      active: () => !_ended && active(),
+    );
+    if (_ended ||
+        !active() ||
+        reply.headers['content-type']?.split(';').first.trim() !=
+            'application/json')
+      throw const AuthFailure();
+    try {
+      write.confirm(reply.bodyBytes);
+    } on FormatException {
+      throw const AuthFailure();
+    }
   }
 
   Future<void> writeProduct(

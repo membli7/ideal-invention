@@ -39,6 +39,7 @@ String _label(Object? raw, int max) {
 
 final class StockItem {
   const StockItem._(
+    this.shopId,
     this.id,
     this.nameEn,
     this.nameSw,
@@ -49,14 +50,14 @@ final class StockItem {
     this.reorderThousandths,
     this.valueCents,
   );
-  final String id, nameEn, nameSw, unit;
+  final String shopId, id, nameEn, nameSw, unit;
   final int sellPriceCents, quantityThousandths;
   final String? sequence;
   final int? reorderThousandths;
   // A sum of line costs can exceed JavaScript's exact integer range.
   final BigInt? valueCents;
 
-  static StockItem _parse(Object? row, bool owner) {
+  static StockItem _parse(Object? row, bool owner, String shopId) {
     if (row
         case {
           'id': String id,
@@ -87,6 +88,7 @@ final class StockItem {
           throw const AuthFailure();
       }
       return StockItem._(
+        shopId,
         id,
         _label(en, 120),
         _label(sw, 120),
@@ -143,7 +145,7 @@ final class StockQuery {
           final items = <StockItem>[];
           final ids = <String>{};
           for (final row in rows) {
-            final item = StockItem._parse(row, owner);
+            final item = StockItem._parse(row, owner, shopId);
             if (!ids.add(item.id) ||
                 (low && item.quantityThousandths > item.reorderThousandths!))
               throw const AuthFailure();

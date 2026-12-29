@@ -375,7 +375,10 @@ return 201 with only `{"id":"<request_id>"}`. No price is echoed.
 | `receipt-reversals` | Owner | `receipt_id` |
 | `adjustments` | Owner | `product_id`, `unit`, current stock `sequence`, `reason`, `quantity_thousandths` (absolute for count, loss magnitude for damage, theft or expiry) |
 
-Use unsigned decimal digit strings for numeric fields. Query parameters, extra fields,
+Use unsigned decimal digit strings for numeric fields. Send the current stock
+sequence unchanged, without converting it to a floating point number. Its maximum
+accepted input is 9223372036854775806 so the next movement fits a signed bigint.
+This range applies only to the sequence. Query parameters, extra fields,
 duplicate keys and malformed input return 400. Conflicts including stale changes
 return 409. Refresh before deciding on a new operation. Requests above 65,536 bytes
 for purchases, 8,192 for receipts or 2,048 for other writes return 413. Unsupported

@@ -2642,3 +2642,23 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   remain unverified. Hosted jobs pending. Next verify exact owner stock
   adjustments with stale sequence rejection and idempotent retries.
   T6 remains open.
+
+## 2026-12-29 · T6 · Exact adjustment requests
+
+- Verified 136c2c8 on main. pytest -q tests/test_adjustment_request.py
+  reproduced rejection of 9223372036854775806 by the 16-digit quantity
+  parser. Parse the sequence separately as canonical ASCII decimal
+  with room for the next database increment. The regression passed
+  with nine invalid-sequence subtests. Quantity limits unchanged.
+- flutter test --no-pub test/adjustment_test.dart initially failed at
+  the missing request type. All three tests passed. Reviewed the shop
+  binding, session checks, CSRF, immutable UUID on retry, exact string
+  conversion, loss versus absolute count, and response ID matching.
+- Clean staged make check passed 53 tests with 400 subtests, 229 Flutter
+  tests, web build, lint, typing, deployment checks and all mandatory
+  scans. No schema change. Hosted service checks pending. Android job
+  162746056318 could not unpack the emulator archive before any test
+  executed. Retry when the sibling job finishes. No change to SDK pins.
+- Next verify owner-only adjustment review and confirmation in both
+  languages. Keep the same payload after an ambiguous response and
+  require a fresh read on a conflict. T6 remains open.

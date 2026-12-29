@@ -10,6 +10,7 @@ import '../catalog/product_page.dart';
 import '../catalog/product_photo.dart';
 import '../catalog/product_query.dart';
 import '../catalog/product_write.dart';
+import '../purchases/adjustment.dart';
 import '../purchases/stock_page.dart';
 import '../shell/shop_page.dart';
 import 'browser_cookie_stub.dart'
@@ -67,6 +68,17 @@ final class BrowserAuthApi implements PhoneLogin {
       );
     }),
   );
+
+  Future<void> adjust(Adjustment write) => _exclusive(() async {
+    await _send('/auth/csrf', 204);
+    final bytes = await _send(
+      write.path,
+      201,
+      data: write.data,
+      jsonLimit: 1024,
+    );
+    write.confirm(bytes);
+  });
 
   Future<void> writeProduct(ProductWrite write) => _exclusive(() async {
     await _send('/auth/csrf', 204);

@@ -1,6 +1,7 @@
 """Strict bounded JSON at the stock write boundary. Never return prices here."""
 
 import json
+import re
 from collections.abc import Callable
 from decimal import Decimal
 from typing import Never
@@ -146,6 +147,14 @@ def _adjust(user: User, shop: UUID, key: UUID, data: Payload) -> UUID:
     reason = data["reason"]
     if not isinstance(unit, str) or not isinstance(reason, str):
         raise InvalidPayload
+    # Unlike quantity, the sequence is a database bigint. Reserve its
+    # final value for the increment performed when posting the movement.
+    raw = data["sequence"]
+    if not isinstance(raw, str) or not re.fullmatch(r"0|[1-9][0-9]{0,18}", raw):
+        raise ValueError
+    sequence = int(raw)
+    if sequence >= 2**63 - 1:
+        raise ValueError
     thousandths = parse_digits(data["quantity_thousandths"])
     return adjust_stock(
         user,
@@ -153,7 +162,7 @@ def _adjust(user: User, shop: UUID, key: UUID, data: Payload) -> UUID:
         key,
         _uuid(data["product_id"]),
         unit,
-        parse_digits(data["sequence"]),
+        sequence,
         reason,
         Decimal(f"{thousandths}e-3"),
     )
