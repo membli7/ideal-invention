@@ -73,6 +73,7 @@ void main() {
       if (path == '/shops/${other["id"]}/products' ||
           path == '/shops' ||
           path == '/shops/${current["id"]}/stock' ||
+          path == '/shops/${current["id"]}/adjustments' ||
           path == '/shops/${current["id"]}/products' ||
           path ==
               '/shops/${current["id"]}/products/12345678-1234-4234-8234-123456789abc/edit')
@@ -157,6 +158,90 @@ void main() {
   }
 
   for (final sw in [false, true]) {
+    testWidgets('stock adjustment review, replay and stale count sw=$sw', (
+      t,
+    ) async {
+      signedIn = true;
+      final writes = <Map<String, dynamic>>[];
+      int stocks = 0;
+      shops = (r) async {
+        if (r.url.path == '/shops') return page('Demo');
+        if (r.url.path.endsWith('/products'))
+          return productList(owner: true, hint: '1');
+        if (r.url.path.endsWith('/adjustments')) {
+          expect(r.method, 'POST');
+          expect(r.headers['x-csrftoken'], 'a' * 32);
+          writes.add(jsonDecode(r.body) as Map<String, dynamic>);
+          if (writes.length == 1) throw http.ClientException('lost');
+          if (writes.length == 3) return http.Response('', 409);
+          return http.Response(
+            jsonEncode({'id': writes.last['request_id']}),
+            201,
+            headers: {'content-type': 'application/json'},
+          );
+        }
+        stocks++;
+        return http.Response(
+          jsonEncode({
+            'stock': [
+              {
+                'id': '12345678-1234-4234-8234-123456789def',
+                'name_en': 'Tea',
+                'name_sw': 'Chai',
+                'unit': 'kg',
+                'sell_price_cents': '150',
+                'quantity_thousandths': stocks == 1 ? '1250' : '1000',
+                'negative': false,
+                'sequence': stocks.toString(),
+                'value_cents': '200',
+                'reorder_thousandths': '0',
+              },
+            ],
+            'next': null,
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      };
+      await start(t, sw);
+      await tap(t, sw ? 'Maduka' : 'Shops');
+      await tap(t, 'Demo');
+      await tap(t, sw ? 'Bidhaa zilizopo' : 'Stock');
+      final adjust = sw ? 'Rekebisha idadi' : 'Adjust stock';
+      final review = sw ? 'Kagua' : 'Review';
+      final confirm = sw ? 'Thibitisha' : 'Confirm';
+      await tap(t, adjust);
+      await tap(t, sw ? 'Uharibifu' : 'Damage');
+      await t.enterText(find.byType(TextField), '0');
+      await tap(t, review);
+      expect(writes, isEmpty);
+      expect(find.text(confirm), findsNothing);
+      await t.enterText(find.byType(TextField), '0.250');
+      await tap(t, review);
+      expect(find.text('1.000 kg'), findsOneWidget);
+      expect(writes, isEmpty);
+      await tap(t, confirm);
+      expect(writes.single['reason'], 'damage');
+      expect(writes.single['quantity_thousandths'], '250');
+      expect(find.byType(TextField), findsNothing);
+      await tap(t, sw ? 'Jaribu tena' : 'Try again');
+      expect(writes.length, 2);
+      expect(writes.last, writes.first);
+      expect(stocks, 2);
+      await tap(t, adjust);
+      await tap(t, sw ? 'Hesabu' : 'Count');
+      await t.enterText(find.byType(TextField), '0');
+      await tap(t, review);
+      await tap(t, confirm);
+      expect(writes.last['reason'], 'count');
+      expect(writes.last['sequence'], '2');
+      expect(writes.last['quantity_thousandths'], '0');
+      expect(find.text(confirm), findsNothing);
+      await tap(t, sw ? 'Onyesha bidhaa upya' : 'Refresh stock');
+      expect(stocks, 3);
+      expect(writes.length, 3);
+      expect(t.takeException(), isNull);
+    });
     for (final owner in [true, false]) {
       testWidgets('stock, paging and revocation sw=$sw owner=$owner', (
         t,
@@ -211,6 +296,10 @@ void main() {
         expect(find.text(sw ? 'Salio hasi' : 'Negative stock'), findsOneWidget);
         expect(
           find.text(sw ? 'Thamani haijulikani' : 'Value unknown'),
+          owner ? findsOneWidget : findsNothing,
+        );
+        expect(
+          find.text(sw ? 'Rekebisha idadi' : 'Adjust stock'),
           owner ? findsOneWidget : findsNothing,
         );
         final lowTitle = sw ? 'Bidhaa chache' : 'Low stock';

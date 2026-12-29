@@ -4,6 +4,9 @@ import '../../l10n/generated/app_localizations.dart';
 import '../accounts/login_challenge.dart';
 import '../shell/cents.dart';
 import '../shell/read_page.dart';
+import 'adjustment.dart';
+import 'adjustment_panel.dart';
+import 'quantity.dart';
 import 'stock_page.dart';
 
 /// Keep the page in the signed-in widget tree. Never cache owner values.
@@ -14,6 +17,7 @@ class StockPanel extends StatefulWidget {
     required this.name,
     required this.owner,
     required this.load,
+    required this.adjust,
     required this.onBack,
     required this.onDenied,
   });
@@ -21,6 +25,7 @@ class StockPanel extends StatefulWidget {
   final String shop, name;
   final bool owner;
   final Future<StockPage> Function(StockQuery) load;
+  final Future<void> Function(Adjustment)? adjust;
   final VoidCallback onBack;
   final ValueChanged<AuthFailure> onDenied;
 
@@ -29,6 +34,7 @@ class StockPanel extends StatefulWidget {
 }
 
 class _StockPanelState extends State<StockPanel> {
+  StockItem? _selected;
   StockPage? _page;
   String? _cursor;
   bool _low = false;
@@ -72,6 +78,19 @@ class _StockPanelState extends State<StockPanel> {
   @override
   Widget build(BuildContext context) {
     final labels = AppLocalizations.of(context)!;
+    final selected = _selected;
+    final adjust = widget.owner ? widget.adjust : null;
+    if (selected != null && adjust != null) {
+      return AdjustmentPanel(
+        item: selected,
+        write: adjust,
+        onDenied: widget.onDenied,
+        onClose: (reload) {
+          setState(() => _selected = null);
+          if (reload) _open(null);
+        },
+      );
+    }
     final page = _page;
     return Scaffold(
       appBar: AppBar(
@@ -117,7 +136,13 @@ class _StockPanelState extends State<StockPanel> {
                 ] else ...[
                   if (page.stock.isEmpty) Text(labels.emptyStock),
                   for (final item in page.stock)
-                    _StockCard(item: item, owner: widget.owner),
+                    _StockCard(
+                      item: item,
+                      owner: widget.owner,
+                      onEdit: adjust == null
+                          ? null
+                          : () => setState(() => _selected = item),
+                    ),
                   if (page.next != null)
                     FilledButton(
                       onPressed: () => _open(page.next),
@@ -141,7 +166,12 @@ class _StockPanelState extends State<StockPanel> {
 }
 
 class _StockCard extends StatelessWidget {
-  const _StockCard({required this.item, required this.owner});
+  const _StockCard({
+    required this.item,
+    required this.owner,
+    required this.onEdit,
+  });
+  final VoidCallback? onEdit;
   final StockItem item;
   final bool owner;
 
@@ -150,11 +180,6 @@ class _StockCard extends StatelessWidget {
     final labels = AppLocalizations.of(context)!;
     final value = item.valueCents;
     final quantity = item.quantityThousandths;
-    final digits = quantity.abs().toString().padLeft(4, '0');
-    final point = digits.length - 3;
-    final whole = digits.substring(0, point);
-    final fraction = digits.substring(point);
-    final sign = quantity < 0 ? '-' : '';
     final theme = Theme.of(context);
     return Card(
       child: Padding(
@@ -166,7 +191,7 @@ class _StockCard extends StatelessWidget {
               labels.localeName == 'sw' ? item.nameSw : item.nameEn,
               style: theme.textTheme.titleMedium,
             ),
-            Text('$sign$whole.$fraction ${item.unit}'),
+            Text(showQuantity(quantity, item.unit)),
             if (quantity < 0)
               Text(
                 labels.negativeStock,
@@ -180,6 +205,8 @@ class _StockCard extends StatelessWidget {
                     ? labels.unknownValue
                     : labels.kesAmount(formatStockCents(value)),
               ),
+              if (onEdit != null)
+                TextButton(onPressed: onEdit, child: Text(labels.adjustStock)),
             ],
           ],
         ),

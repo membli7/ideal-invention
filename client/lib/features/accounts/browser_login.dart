@@ -91,6 +91,7 @@ class _BrowserLoginState extends State<BrowserLogin>
                 api.photo,
                 api.writePhoto,
                 stock: api.stock,
+                adjust: api.adjust,
               );
       }
       _devices = devices;

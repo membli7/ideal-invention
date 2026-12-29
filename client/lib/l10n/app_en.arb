@@ -140,5 +140,20 @@
   "loadingStock": "Loading stock…",
   "stockError": "Could not load stock.",
   "refreshStock": "Refresh stock",
-  "stockValue": "Stock value"
+  "stockValue": "Stock value",
+  "adjustStock": "Adjust stock",
+  "adjustCount": "Count",
+  "adjustDamage": "Damage",
+  "adjustExpiry": "Expiry",
+  "adjustTheft": "Theft",
+  "adjustReason": "Reason for adjustment",
+  "countedStock": "Total counted",
+  "stockLoss": "Quantity lost",
+  "stockBefore": "Current quantity",
+  "stockAfter": "New quantity",
+  "reviewStock": "Review",
+  "stockFormat": "Use up to 3 decimal places. Only a count can be zero.",
+  "stockConflict": "Stock has changed. Refresh and check the quantity before trying again.",
+  "stockUncertain": "Save unconfirmed. Retry the same adjustment or refresh and check the stock.",
+  "stockGain": "The value of additional units is unknown."
 }

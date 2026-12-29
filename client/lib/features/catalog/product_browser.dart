@@ -149,6 +149,7 @@ class _ProductBrowserState extends State<ProductBrowser> {
         name: widget.name,
         owner: _page!.canManage,
         load: stock,
+        adjust: widget.workspace?.adjust,
         onBack: () {
           _stock = false;
           _reload();

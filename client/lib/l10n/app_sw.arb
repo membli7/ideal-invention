@@ -489,5 +489,65 @@
   "stockValue": "Thamani ya bidhaa",
   "@stockValue": {
     "description": "needs-review"
+  },
+  "adjustStock": "Rekebisha idadi",
+  "@adjustStock": {
+    "description": "needs-review"
+  },
+  "adjustCount": "Hesabu",
+  "@adjustCount": {
+    "description": "needs-review"
+  },
+  "adjustDamage": "Uharibifu",
+  "@adjustDamage": {
+    "description": "needs-review"
+  },
+  "adjustExpiry": "Kuisha muda",
+  "@adjustExpiry": {
+    "description": "needs-review"
+  },
+  "adjustTheft": "Wizi",
+  "@adjustTheft": {
+    "description": "needs-review"
+  },
+  "adjustReason": "Sababu ya mabadiliko",
+  "@adjustReason": {
+    "description": "needs-review"
+  },
+  "countedStock": "Jumla iliyohesabiwa",
+  "@countedStock": {
+    "description": "needs-review"
+  },
+  "stockLoss": "Kiasi kilichopotea",
+  "@stockLoss": {
+    "description": "needs-review"
+  },
+  "stockBefore": "Kiasi cha sasa",
+  "@stockBefore": {
+    "description": "needs-review"
+  },
+  "stockAfter": "Kiasi kipya",
+  "@stockAfter": {
+    "description": "needs-review"
+  },
+  "reviewStock": "Kagua",
+  "@reviewStock": {
+    "description": "needs-review"
+  },
+  "stockFormat": "Tumia hadi tarakimu 3 baada ya nukta. Hesabu pekee inaweza kuwa sifuri.",
+  "@stockFormat": {
+    "description": "needs-review"
+  },
+  "stockConflict": "Idadi imebadilika. Onyesha bidhaa upya na uhakiki kiasi kabla ya kujaribu tena.",
+  "@stockConflict": {
+    "description": "needs-review"
+  },
+  "stockUncertain": "Hifadhi haijathibitishwa. Jaribu ombi lilelile tena au onyesha bidhaa upya na uhakiki kiasi.",
+  "@stockUncertain": {
+    "description": "needs-review"
+  },
+  "stockGain": "Thamani ya bidhaa zilizoongezeka haijulikani.",
+  "@stockGain": {
+    "description": "needs-review"
   }
 }

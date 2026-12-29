@@ -2662,3 +2662,22 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
 - Next verify owner-only adjustment review and confirmation in both
   languages. Keep the same payload after an ambiguous response and
   require a fresh read on a conflict. T6 remains open.
+
+## 2026-12-29 · T6 · Review counts and stock losses
+
+- Verified b596c80 on main. flutter test --no-pub
+  test/browser_login_test.dart --name stock failed four cases before
+  adding owner controls. Then all eight passed on the VM and again
+  with --platform chrome using sandboxed Chromium and mocked requests.
+- Owners select count, damage, expiry or theft and review old and new
+  quantities before submission. Reviewed separation of owner actions,
+  stale conflicts, immutable retries, ambiguous replies, PIN boundaries,
+  unknown value warnings and signed quantities on 320 by 568 screens.
+  Swahili is marked needs-review.
+- Clean make check passed 53 tests with 400 subtests, 231 Flutter
+  tests, build/web, deployment, typing, lint and required scans.
+  No schema change. GitHub check on 136c2c8 passed. Android emulator
+  setup failed there and the individual retry was accepted after
+  its sibling finished. Hosted jobs and physical phone UI unverified.
+- Next verify authenticated supplier paging, search and owner creation.
+  Keep the same ID after an uncertain result. T6 remains open.
