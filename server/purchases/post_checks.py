@@ -218,3 +218,86 @@ class PurchaseHttpTests(SimpleTestCase):
             },
         )
         self.assertEqual((response.status_code, response.content), (415, b""))
+
+    def deliveries(self, token: str, query: str = "") -> _MonkeyPatchedWSGIResponse:
+        return self.client.get(
+            self.base + "deliveries" + query,
+            secure=True,
+            headers={"Authorization": "Bearer " + token},
+        )
+
+    def test_personal_delivery_list_only_quantities_and_own_confirmation(self) -> None:
+        self.assertEqual(
+            self.post("purchases", self.purchase, self.token).status_code, 201
+        )
+        self.assertEqual(
+            self.post("delivery-assignments", self.assign, self.token).status_code, 201
+        )
+        entry = {
+            "id": self.assign["request_id"],
+            "items": [
+                {
+                    "product_id": self.product,
+                    "unit": "kg",
+                    "quantity_thousandths": "1500",
+                }
+            ],
+            "confirmed_by_me": False,
+        }
+        expected = {"deliveries": [entry], "next": None}
+        reply = self.deliveries(self.bearer)
+        self.assertEqual(reply.status_code, 200)
+        self.assertIn("no-store", reply["Cache-Control"])
+        self.assertEqual(reply.json(), expected)
+        self.assertEqual(
+            self.post("receipts-of-stock", self.confirm, self.bearer).status_code, 201
+        )
+        # The extended cost for 1.500 kg is 121 cents in total.
+        stock = self.client.get(
+            self.base + "stock",
+            secure=True,
+            headers={"Authorization": "Bearer " + self.token},
+        ).json()["stock"]
+        self.assertEqual(len(stock), 1)
+        self.assertEqual(stock[0]["quantity_thousandths"], "1500")
+        self.assertEqual(stock[0]["value_cents"], "121")
+        entry["confirmed_by_me"] = True
+        self.assertEqual(self.deliveries(self.bearer).json(), expected)
+        self.assertEqual(self.deliveries(self.token).status_code, 403)
+        self.assertEqual(self.deliveries(self.outside).status_code, 404)
+        change_staff(self.owner, self.shop, uuid4(), self.other.pk, True)
+        empty: dict[str, object] = {"deliveries": [], "next": None}
+        self.assertEqual(self.deliveries(self.outside).json(), empty)
+        change_staff(self.owner, self.shop, uuid4(), self.staff.pk, False)
+        self.assertEqual(self.deliveries(self.bearer).status_code, 404)
+        change_staff(self.owner, self.shop, uuid4(), self.staff.pk, True)
+        self.assertEqual(self.deliveries(self.bearer).json(), empty)
+
+    def test_delivery_cursor_bound_to_membership_and_rejects_bad_input(self) -> None:
+        from unittest.mock import patch
+
+        for suffix in ("?cursor=no", "?cursor=", "?cursor=a&cursor=b", "?all=1"):
+            self.assertEqual(self.deliveries(self.bearer, suffix).status_code, 400)
+        keys = sorted([fresh(), fresh()])
+        for key in keys:
+            order = {**self.purchase, "request_id": fresh()}
+            assignment = {
+                **self.assign,
+                "purchase_id": order["request_id"],
+                "request_id": key,
+            }
+            self.assertEqual(self.post("purchases", order, self.token).status_code, 201)
+            self.assertEqual(
+                self.post("delivery-assignments", assignment, self.token).status_code,
+                201,
+            )
+        with patch("purchases.assignments.PAGE_SIZE", 1):
+            first = self.deliveries(self.bearer).json()
+            self.assertEqual([row["id"] for row in first["deliveries"]], keys[:1])
+            query = "?cursor=" + first["next"]
+            second = self.deliveries(self.bearer, query).json()
+            self.assertEqual([row["id"] for row in second["deliveries"]], keys[1:])
+            self.assertIsNone(second["next"])
+            change_staff(self.owner, self.shop, uuid4(), self.other.pk, True)
+            self.assertEqual(self.deliveries(self.outside, query).status_code, 400)
+            self.assertEqual(self.deliveries(self.bearer, query + "0").status_code, 400)

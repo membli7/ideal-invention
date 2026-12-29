@@ -368,7 +368,7 @@ return 201 with only `{"id":"<request_id>"}`. No price is echoed.
 
 | Path | Role | Additional fields |
 | --- | --- | --- |
-| `purchases` | Owner | `supplier_id` (empty string if absent), `lines` (1–100 distinct products, each with `product_id`, `unit`, `quantity_thousandths`, `cost_cents` per unit) |
+| `purchases` | Owner | `supplier_id` (empty string if absent), `lines` (1–100 distinct products, each with `product_id`, `unit`, `quantity_thousandths`, `cost_cents` for the whole line) |
 | `delivery-assignments` | Owner | `purchase_id`, `recipient_id` (active attendant membership) |
 | `receipts-of-stock` | Owner | `purchase_id` |
 | `receipts-of-stock` | Assigned attendant | `assignment_id`, `quantities` mapping every assigned product UUID to the exact quantity in thousandths |
@@ -381,3 +381,15 @@ return 409. Refresh before deciding on a new operation. Requests above 65,536 by
 for purchases, 8,192 for receipts or 2,048 for other writes return 413. Unsupported
 media types return 415. Authentication, role and visibility failures use 401, 403
 or 404 without disclosing another shop's records.
+
+## T6 · Attendant delivery history
+
+GET `/shops/{shop_id}/deliveries` returns up to ten assignments for the
+authenticated attendant and their current membership version, in UUID order.
+Only the optional signed `cursor` parameter is accepted. Use `next` until null.
+Each entry in `deliveries` includes `id` (the assignment ID), `items` with
+`product_id`, `unit` and `quantity_thousandths`, and `confirmed_by_me`.
+This flag records the attendant's own historical submission. The owner may
+have received or reversed a delivery separately. Always rely on the server
+to recheck eligibility before accepting a receipt. No costs, purchase IDs,
+supplier details or staff identities are returned.

@@ -2571,3 +2571,23 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   clean emulator. Hosted verification pending. Next let each attendant
   discover their assigned items and their own confirmation status
   without access to prices or another member's deliveries.
+
+## 2026-12-29 · T6 · Attendant delivery history
+
+- Verified 2eea84f on main. Both new HTTP tests initially failed
+  with 404. Added a bounded personal delivery list with signed cursors
+  and a permission matrix entry. Reviewed access-version scoping,
+  cross-shop, other staff, cache controls and the quantity-only fields.
+  Confirmation history records the attendant's submission only. Owner
+  receipts and reversals remain authoritative.
+- A wording assertion caught an incorrect cost description in the API
+  guide. Corrected it and checked the owner stock response after an
+  attendant received 1.500 kg costing 121 cents for the entire line.
+- Final clean make check passed 52 tests with 391 subtests, 214 Flutter
+  tests, web build, deploy checks, typing, lint and required scans.
+  Disposable PostgreSQL makemigrations --check --dry-run, migrate,
+  test accounts (59) and restricted tests (134) passed. Coverage 99%
+  on purchases plus shops/permissions.py excluding checks and migrations.
+  No schema change. Hosted checks pending. Daybreak credits unavailable.
+- Next implement Flutter stock reads for both roles. Preserve unknown
+  values, signed thousandths and exact cents on Android and web.
