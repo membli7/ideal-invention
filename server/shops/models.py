@@ -38,6 +38,9 @@ class Membership(models.Model):
     user: models.ForeignKey[User, User] = models.ForeignKey(
         User, on_delete=models.PROTECT
     )
+    access_version: models.PositiveBigIntegerField[int, int] = (
+        models.PositiveBigIntegerField(db_default=1, default=1)
+    )
     role: models.CharField[str, str] = models.CharField(max_length=9, choices=Role)
     is_active: models.BooleanField[bool, bool] = models.BooleanField(default=True)
 

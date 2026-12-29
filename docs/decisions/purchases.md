@@ -82,3 +82,18 @@ The database checks each inverse against the original and requires
 the full count before committing the audit event. Repeating the same
 request cannot reverse twice or change the target. To record a corrected
 delivery, create a new order with its own identity.
+
+## Assigned deliveries
+
+An owner assigns one unreceived order to one active attendant in
+the same shop. Use staff-management scope to check the recipient
+and the same transaction lock as receiving. Replays must match the
+original shop, owner, order, recipient and membership access version.
+
+Create an immutable, quantity-only copy of the expected lines in the
+assignment transaction. The attendant reads only the product IDs,
+units and expected thousandths through the service. Never expose the
+priced order, value history or other attendants' assignments. Revoking
+a membership advances its access version. Reinstatement cannot revive
+old assignments. For a revoked assignment the owner may still receive
+the goods. Reassignment is outside this first workflow.

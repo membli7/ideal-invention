@@ -45,6 +45,11 @@ class AuditEvent(models.Model):
                 )
                 | models.Q(
                     action="MANAGE_PURCHASES",
+                    reason="ASSIGNED",
+                    subject_id__isnull=False,
+                )
+                | models.Q(
+                    action="MANAGE_PURCHASES",
                     reason="REVERSED",
                     subject_id__isnull=False,
                 )

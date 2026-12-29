@@ -243,3 +243,59 @@ class StockMovement(models.Model):
                 name="stock_bounds",
             ),
         )
+
+
+class DeliveryAssignment(models.Model):
+    id: models.UUIDField[uuid.UUID, uuid.UUID] = models.UUIDField(
+        primary_key=True, editable=False
+    )
+    shop_id: uuid.UUID
+    actor_id: uuid.UUID
+    recipient_id: uuid.UUID
+    purchase_id: uuid.UUID
+    shop: models.ForeignKey[Shop, Shop] = models.ForeignKey(
+        Shop, on_delete=models.PROTECT
+    )
+    actor: models.ForeignKey[Membership, Membership] = models.ForeignKey(
+        Membership, on_delete=models.PROTECT, related_name="+"
+    )
+    recipient: models.ForeignKey[Membership, Membership] = models.ForeignKey(
+        Membership, on_delete=models.PROTECT
+    )
+    access_version: models.PositiveBigIntegerField[int, int] = (
+        models.PositiveBigIntegerField()
+    )
+    purchase: models.OneToOneField[Purchase, Purchase] = models.OneToOneField(
+        Purchase, on_delete=models.PROTECT
+    )
+
+
+class DeliveryItem(models.Model):
+    """Only product and quantity information may cross the pricing boundary."""
+
+    id: models.UUIDField[uuid.UUID, uuid.UUID] = models.UUIDField(
+        primary_key=True, editable=False
+    )
+    shop_id: uuid.UUID
+    assignment_id: uuid.UUID
+    product_id: uuid.UUID
+    shop: models.ForeignKey[Shop, Shop] = models.ForeignKey(
+        Shop, on_delete=models.PROTECT
+    )
+    assignment: models.ForeignKey[DeliveryAssignment, DeliveryAssignment] = (
+        models.ForeignKey(DeliveryAssignment, on_delete=models.PROTECT)
+    )
+    product: models.ForeignKey[Product, Product] = models.ForeignKey(
+        Product, on_delete=models.PROTECT
+    )
+    unit: models.CharField[str, str] = models.CharField(max_length=32)
+    quantity: models.DecimalField[Decimal, Decimal] = models.DecimalField(
+        max_digits=16, decimal_places=3
+    )
+
+    class Meta:
+        constraints = (
+            models.UniqueConstraint(
+                fields=("assignment", "product"), name="delivery_product"
+            ),
+        )

@@ -2467,3 +2467,23 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   required scanners. No schema change. Emulator behavior awaits hosted
   verification. Daybreak returned credits_exhausted. Next test scoped
   assignment and the quantity-only view for attendants.
+
+## 2026-12-29 · T6 · Assign deliveries without showing costs
+
+- Verified d906b26 on main. First loaded the restricted tests and
+  reproduced missing DeliveryAssignment. Owners can now assign an
+  unreceived order to an active attendant. Verified the immutable
+  projection, idempotent replay, audit, direct write denial, wrong
+  shop and recipient, revocation and reactivation. Reviewed forced
+  row policies, grants and access-version trigger.
+- Clean staged make check passed 49 tests and 322 subtests, 214 Flutter
+  tests, web build, deployment checks, required scans, typing and lint.
+  Disposable PostgreSQL 19 makemigrations --check --dry-run found no
+  drift. Fresh migrate, test accounts (59), restricted tests (111)
+  passed. Scratch coverage report over purchases and shops/permissions.py
+  excluding migrations and check modules measured 99%.
+- Seeded an order under purchases 0004 with the previous server,
+  migrated, replayed with one audit event and assigned it. Verified
+  1250 thousandths and no cost in the output. Passed 21 upgrade checks.
+  Hosted checks still pending. Next confirm exact quantities once under
+  concurrent owner and attendant submissions. No HTTP or UI here.
