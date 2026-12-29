@@ -2449,3 +2449,21 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   quantity-only attendant receiving. Deny other attendants, revoked
   members, mismatched quantities and any disclosure of costs. Then
   cover adjustments, low-stock lists, remaining endpoints and client.
+
+## 2026-12-29 · T6 · Android verification recovery
+
+- Restored main 0fafa31 after scratch cleanup. Confirmed hosted
+  52448790314 passed both jobs. The older 52446743737 Android retry
+  was cancelled. In 52449268777 the server passed but adb reported
+  offline after a zero-test photo launch failure. Retried only that job.
+- python3 tools/test_android_runner.py reproduced the missed retry,
+  then passed all four tests. After that specific startup failure only,
+  wait up to 30 seconds for the same emulator before rechecking that
+  it is empty. Reviewed the diff for fail-closed behavior on existing
+  installations, unavailable devices, test failures and partial suites.
+  No extra test attempts or removals. See the [adb manual](https://android.googlesource.com/platform/packages/modules/adb/+/HEAD/docs/user/adb.1.md).
+- Clean staged make check passed 49 Python tests and 322 subtests,
+  214 Flutter tests, web build, deployment checks, lint, types and
+  required scanners. No schema change. Emulator behavior awaits hosted
+  verification. Daybreak returned credits_exhausted. Next test scoped
+  assignment and the quantity-only view for attendants.

@@ -46,6 +46,8 @@ for suite in integration_test/android_vault_test.dart integration_test/product_p
         # installation. Replay both restart stages from a clean device.
         grep -Fxq "Failed to load \"$PWD/$suite\": Failed to start Dart Development Service" "$log" || exit 1
         grep -Eq '(^|[^0-9])0 tests passed, 1 failed[.]$' "$log" || exit 1
+        # DDS can exit before adb reconnects. Bound the wait on the same serial.
+        timeout 30s adb -s "$serial" wait-for-device
         require_empty
         echo "Retrying one clean integration launch after DDS startup failed." >&2
         run_group "$suite"
