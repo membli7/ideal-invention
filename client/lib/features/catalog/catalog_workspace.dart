@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import '../purchases/adjustment.dart';
+import '../purchases/order.dart';
 import '../purchases/stock_page.dart';
 import '../purchases/suppliers.dart';
 import 'catalog_imports.dart';
@@ -17,12 +18,14 @@ final class CatalogWorkspace {
     Future<void> Function(PhotoWrite) write, {
     this.stock,
     this.adjust,
+    this.order,
     this.suppliers,
   }) : csv = CsvWorkspace(imports),
        photos = PhotoWorkspace(read: read, write: write);
   final Future<StockPage> Function(StockQuery)? stock;
   final Future<void> Function(Adjustment)? adjust;
   final SupplierDirectory? suppliers;
+  final Future<void> Function(OrderRequest)? order;
   final CsvWorkspace csv;
   final PhotoWorkspace photos;
   void clear([String? shop]) {

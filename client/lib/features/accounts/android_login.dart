@@ -83,6 +83,7 @@ class _AndroidLoginState extends State<AndroidLogin>
         session.writePhoto,
         stock: session.stock,
         adjust: session.adjust,
+        order: session.order,
         suppliers: SupplierDirectory(session.suppliers, session.createSupplier),
       );
       if (!_eraseFailed) _stored = _probe(session);

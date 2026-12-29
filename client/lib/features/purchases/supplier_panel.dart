@@ -10,12 +10,14 @@ class SupplierPanel extends StatefulWidget {
     super.key,
     required this.shop,
     required this.owner,
+    this.pick,
     required this.directory,
     required this.onBack,
     required this.onDenied,
   });
   final String shop;
   final bool owner;
+  final ValueChanged<Supplier>? pick;
   final SupplierDirectory directory;
   final VoidCallback onBack;
   final ValueChanged<AuthFailure> onDenied;
@@ -211,7 +213,14 @@ class _SupplierPanelState extends State<SupplierPanel> {
                   ] else ...[
                     if (page.items.isEmpty) Text(l.emptySuppliers),
                     for (final row in page.items)
-                      Card(child: ListTile(title: Text(row.name))),
+                      Card(
+                        child: ListTile(
+                          title: Text(row.name),
+                          onTap: widget.pick == null
+                              ? null
+                              : () => widget.pick!(row),
+                        ),
+                      ),
                     if (page.next != null)
                       FilledButton(
                         onPressed: () => _load(page.next),

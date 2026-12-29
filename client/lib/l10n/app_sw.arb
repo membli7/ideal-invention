@@ -585,5 +585,85 @@
   "supplierConflict": "Ombi linakinzana na rekodi ya awali. Onyesha orodha upya na uhakiki.",
   "@supplierConflict": {
     "description": "needs-review"
+  },
+  "newPurchase": "Ununuzi mpya",
+  "@newPurchase": {
+    "description": "needs-review"
+  },
+  "pickSupplier": "Chagua msambazaji",
+  "@pickSupplier": {
+    "description": "needs-review"
+  },
+  "addPurchaseLine": "Ongeza bidhaa nyingine",
+  "@addPurchaseLine": {
+    "description": "needs-review"
+  },
+  "purchaseQuantity": "Kiasi",
+  "@purchaseQuantity": {
+    "description": "needs-review"
+  },
+  "purchaseCost": "Gharama ya jumla ya bidhaa hii (KES)",
+  "@purchaseCost": {
+    "description": "needs-review"
+  },
+  "addLine": "Ongeza",
+  "@addLine": {
+    "description": "needs-review"
+  },
+  "removeLine": "Ondoa",
+  "@removeLine": {
+    "description": "needs-review"
+  },
+  "badLine": "Weka kiasi chanya chenye hadi desimali 3 na gharama ya jumla yenye hadi desimali 2. Ongeza kila bidhaa mara moja tu.",
+  "@badLine": {
+    "description": "needs-review"
+  },
+  "orderTotal": "Gharama ya jumla",
+  "@orderTotal": {
+    "description": "needs-review"
+  },
+  "orderReview": "Uhifadhi ununuzi huu? Idadi ya bidhaa hubadilika unapothibitisha kupokea bidhaa.",
+  "@orderReview": {
+    "description": "needs-review"
+  },
+  "orderSaved": "Ununuzi umehifadhiwa. Idadi ya bidhaa haijabadilika.",
+  "@orderSaved": {
+    "description": "needs-review"
+  },
+  "orderReceive": "Pokea bidhaa",
+  "@orderReceive": {
+    "description": "needs-review"
+  },
+  "orderReceiveReview": "Umepokea bidhaa zote kwa kiasi kilichoonyeshwa? Thibitisha ili kuziongeza kwenye bidhaa zilizopo.",
+  "@orderReceiveReview": {
+    "description": "needs-review"
+  },
+  "orderReceived": "Bidhaa zimepokelewa na kuongezwa kwenye bidhaa zilizopo.",
+  "@orderReceived": {
+    "description": "needs-review"
+  },
+  "orderReverse": "Tengua upokeaji",
+  "@orderReverse": {
+    "description": "needs-review"
+  },
+  "orderReverseReview": "Utengue upokeaji huu wote na kurejesha idadi na thamani ya awali?",
+  "@orderReverseReview": {
+    "description": "needs-review"
+  },
+  "orderReversed": "Upokeaji umetenguliwa.",
+  "@orderReversed": {
+    "description": "needs-review"
+  },
+  "backStock": "Rudi kwenye bidhaa",
+  "@backStock": {
+    "description": "needs-review"
+  },
+  "orderRejected": "Ombi limekataliwa. Kagua bidhaa zilizopo kabla ya kujaribu tena.",
+  "@orderRejected": {
+    "description": "needs-review"
+  },
+  "orderUnknown": "Bado hakuna uthibitisho. Jaribu ombi hili tena kabla ya kuingiza taarifa upya.",
+  "@orderUnknown": {
+    "description": "needs-review"
   }
 }

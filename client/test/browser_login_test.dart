@@ -74,6 +74,9 @@ void main() {
           path == '/shops' ||
           path == '/shops/${current["id"]}/stock' ||
           path == '/shops/${current["id"]}/suppliers' ||
+          path == '/shops/${current["id"]}/purchases' ||
+          path == '/shops/${current["id"]}/receipts-of-stock' ||
+          path == '/shops/${current["id"]}/receipt-reversals' ||
           path == '/shops/${current["id"]}/adjustments' ||
           path == '/shops/${current["id"]}/products' ||
           path ==
@@ -147,6 +150,7 @@ void main() {
   Future<void> tap(WidgetTester t, String title) async {
     final target = find.text(title);
     await t.ensureVisible(target);
+    await t.pump();
     await t.tap(target);
     await settle(t);
   }
@@ -159,6 +163,112 @@ void main() {
   }
 
   for (final sw in [false, true]) {
+    testWidgets('purchase review, receipt and reversal sw=$sw', (t) async {
+      signedIn = true;
+      Future<void> action(String label) async {
+        await t.scrollUntilVisible(
+          find.text(label),
+          180,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tap(t, label);
+      }
+
+      final posts = <String>[];
+      final paths = <String>[];
+      http.Response reply(Object value, [int status = 200]) =>
+          http.Response.bytes(
+            utf8.encode(jsonEncode(value)),
+            status,
+            headers: {'content-type': 'application/json'},
+          );
+      shops = (r) async {
+        final path = r.url.pathSegments.last;
+        if (path == 'shops') return page('Demo');
+        if (path == 'products') return productList(owner: true, hint: '1');
+        if (path == 'suppliers')
+          return reply({
+            'suppliers': [
+              {'id': other['id'], 'name': 'Kahawa'},
+            ],
+            'next': null,
+          });
+        if (path == 'stock')
+          return reply({
+            'stock': [
+              for (final product in [current, other])
+                {
+                  'id': product['id'],
+                  'name_en': product == current ? 'Tea' : 'Rice',
+                  'name_sw': product == current ? 'Chai' : 'Mchele',
+                  'unit': 'kg',
+                  'sell_price_cents': '150',
+                  'quantity_thousandths': '1250',
+                  'negative': false,
+                  'sequence': '1',
+                  'value_cents': '200',
+                  'reorder_thousandths': '0',
+                },
+            ],
+            'next': null,
+          });
+        expect(r.method, 'POST');
+        paths.add(path);
+        posts.add(r.body);
+        if (posts.length.isOdd) throw http.ClientException('lost');
+        return reply({'id': jsonDecode(r.body)['request_id']}, 201);
+      };
+      await start(t, sw);
+      await tap(t, sw ? 'Maduka' : 'Shops');
+      await tap(t, 'Demo');
+      await tap(t, sw ? 'Bidhaa zilizopo' : 'Stock');
+      await tap(t, sw ? 'Ununuzi mpya' : 'New purchase');
+      await tap(t, sw ? 'Chagua msambazaji' : 'Choose supplier');
+      await tap(t, 'Kahawa');
+      for (final first in [true, false]) {
+        await tap(t, sw ? 'Ongeza bidhaa nyingine' : 'Add item');
+        await tap(t, first ? (sw ? 'Chai' : 'Tea') : (sw ? 'Mchele' : 'Rice'));
+        await t.enterText(find.byType(TextField).first, first ? '1.555' : '2');
+        if (first) {
+          await t.enterText(find.byType(TextField).last, '1.321');
+          await tap(t, sw ? 'Ongeza' : 'Add');
+          expect(find.byType(TextField), findsNWidgets(2));
+        }
+        await t.enterText(find.byType(TextField).last, first ? '1.32' : '3');
+        await tap(t, sw ? 'Ongeza' : 'Add');
+      }
+      await action(sw ? 'Kagua' : 'Review');
+      expect(find.text('KES 4.32'), findsOneWidget);
+      expect(posts, isEmpty);
+      for (final path in [
+        'purchases',
+        'receipts-of-stock',
+        'receipt-reversals',
+      ]) {
+        if (path == 'receipts-of-stock')
+          await action(sw ? 'Pokea bidhaa' : 'Receive goods');
+        if (path == 'receipt-reversals')
+          await action(sw ? 'Tengua upokeaji' : 'Reverse receipt');
+        expect(posts.length.isEven, isTrue);
+        await action(sw ? 'Thibitisha' : 'Confirm');
+        expect(paths.last, path);
+        expect(posts.length.isOdd, isTrue);
+        await action(sw ? 'Jaribu tena' : 'Try again');
+        expect(posts[posts.length - 2], posts.last);
+      }
+      expect(posts, hasLength(6));
+      final purchase = jsonDecode(posts.first);
+      expect(purchase['supplier_id'], other['id']);
+      expect(purchase['lines'][0]['quantity_thousandths'], '1555');
+      expect(jsonDecode(posts[2])['purchase_id'], purchase['request_id']);
+      expect(
+        jsonDecode(posts[4])['receipt_id'],
+        jsonDecode(posts[2])['request_id'],
+      );
+      await action(sw ? 'Rudi kwenye bidhaa' : 'Back to stock');
+      expect(find.text(sw ? 'Ununuzi mpya' : 'New purchase'), findsOneWidget);
+      expect(t.takeException(), isNull);
+    });
     testWidgets('stock adjustment review, replay and stale count sw=$sw', (
       t,
     ) async {
@@ -294,6 +404,10 @@ void main() {
         await tap(t, sw ? 'Maduka' : 'Shops');
         await tap(t, 'Demo');
         await tap(t, sw ? 'Bidhaa zilizopo' : 'Stock');
+        expect(
+          find.text(sw ? 'Ununuzi mpya' : 'New purchase'),
+          owner ? findsOneWidget : findsNothing,
+        );
         await tap(t, sw ? 'Wasambazaji' : 'Suppliers');
         expect(find.text('Kahawa'), findsOneWidget);
         await t.enterText(find.byType(TextField), ' Kah ');

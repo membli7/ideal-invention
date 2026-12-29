@@ -150,6 +150,7 @@ class _ProductBrowserState extends State<ProductBrowser> {
         owner: _page!.canManage,
         load: stock,
         adjust: widget.workspace?.adjust,
+        order: widget.workspace?.order,
         suppliers: widget.workspace?.suppliers,
         onBack: () {
           _stock = false;

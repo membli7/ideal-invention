@@ -6,6 +6,8 @@ import '../shell/cents.dart';
 import '../shell/read_page.dart';
 import 'adjustment.dart';
 import 'adjustment_panel.dart';
+import 'order.dart';
+import 'order_panel.dart';
 import 'quantity.dart';
 import 'stock_page.dart';
 import 'supplier_panel.dart';
@@ -20,6 +22,8 @@ class StockPanel extends StatefulWidget {
     required this.owner,
     required this.load,
     required this.adjust,
+    this.order,
+    this.pick,
     required this.suppliers,
     required this.onBack,
     required this.onDenied,
@@ -30,6 +34,8 @@ class StockPanel extends StatefulWidget {
   final Future<StockPage> Function(StockQuery) load;
   final Future<void> Function(Adjustment)? adjust;
   final SupplierDirectory? suppliers;
+  final Future<void> Function(OrderRequest)? order;
+  final ValueChanged<StockItem>? pick;
   final VoidCallback onBack;
   final ValueChanged<AuthFailure> onDenied;
 
@@ -38,6 +44,7 @@ class StockPanel extends StatefulWidget {
 }
 
 class _StockPanelState extends State<StockPanel> {
+  bool _purchasing = false;
   bool _showSuppliers = false;
   StockItem? _selected;
   StockPage? _page;
@@ -84,6 +91,31 @@ class _StockPanelState extends State<StockPanel> {
   Widget build(BuildContext context) {
     final labels = AppLocalizations.of(context)!;
     final directory = widget.suppliers;
+    final order = widget.owner ? widget.order : null;
+    final pick = widget.pick;
+    if (_purchasing && order != null && directory != null) {
+      return OrderPanel(
+        shop: widget.shop,
+        write: order,
+        suppliers: directory,
+        onDenied: widget.onDenied,
+        picker: (select, cancel) => StockPanel(
+          shop: widget.shop,
+          name: widget.name,
+          owner: true,
+          load: widget.load,
+          adjust: null,
+          suppliers: null,
+          pick: select,
+          onBack: cancel,
+          onDenied: widget.onDenied,
+        ),
+        onClose: () {
+          setState(() => _purchasing = false);
+          _open(null);
+        },
+      );
+    }
     if (_showSuppliers && directory != null) {
       return SupplierPanel(
         shop: widget.shop,
@@ -142,6 +174,14 @@ class _StockPanelState extends State<StockPanel> {
                   _low ? labels.lowStock : labels.stockTitle,
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
+                if (order != null && directory != null && page != null)
+                  FilledButton(
+                    onPressed: () => setState(() {
+                      _page = null;
+                      _purchasing = true;
+                    }),
+                    child: Text(labels.newPurchase),
+                  ),
                 if (widget.owner)
                   FilledButton.tonal(
                     onPressed: _busy ? null : () => _open(null, low: !_low),
@@ -164,13 +204,26 @@ class _StockPanelState extends State<StockPanel> {
                 ] else ...[
                   if (page.stock.isEmpty) Text(labels.emptyStock),
                   for (final item in page.stock)
-                    _StockCard(
-                      item: item,
-                      owner: widget.owner,
-                      onEdit: adjust == null
-                          ? null
-                          : () => setState(() => _selected = item),
-                    ),
+                    if (pick != null)
+                      Card(
+                        child: ListTile(
+                          onTap: () => pick(item),
+                          title: Text(
+                            labels.localeName == 'sw'
+                                ? item.nameSw
+                                : item.nameEn,
+                          ),
+                          subtitle: Text(item.unit),
+                        ),
+                      )
+                    else
+                      _StockCard(
+                        item: item,
+                        owner: widget.owner,
+                        onEdit: adjust == null
+                            ? null
+                            : () => setState(() => _selected = item),
+                      ),
                   if (page.next != null)
                     FilledButton(
                       onPressed: () => _open(page.next),

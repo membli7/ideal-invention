@@ -2731,3 +2731,23 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
 - Next connect the owner purchase form to stock and supplier lookup.
   Show a multi-line review, separate delivery and reversal confirmations
   and retry the original payload after lost replies. T6 remains open.
+
+## 2026-12-29 · T6 · Owner purchase review and receiving
+
+- Verified 2359139. flutter test --no-pub test/browser_login_test.dart
+  --name 'purchase review|supplier access' first failed four cases.
+  The 320 by 568 tests also needed a pump after scrolling and explicit
+  scrolling to reach review actions. With stock cases included, all 14
+  passed on the VM and with --platform chrome in sandboxed Chromium.
+- Reviewed the diff for owner visibility, shop-scoped product and supplier
+  selection, invalid precision, exact line totals, and approval of each
+  write separately. Simulated lost responses at purchase, receipt and
+  reversal. Verified byte-identical retries with mocked HTTP.
+- Clean make check passed 53 tests with 400 subtests, 243 Flutter tests,
+  web build, types, lint and mandatory scans. No schema change. Swahili
+  needs review. Hosted checks, physical device and live UI unverified.
+  Receiving and reversing here require the same open screen. Owner
+  history and recovery after navigating away are still outstanding.
+- Next test attendant-only delivery reads, reject price fields, verify
+  the exact assigned quantities and retry confirmation with the same
+  ID. T6 remains open for staff workflow and owner recovery.

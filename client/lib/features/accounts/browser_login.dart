@@ -93,6 +93,7 @@ class _BrowserLoginState extends State<BrowserLogin>
                 api.writePhoto,
                 stock: api.stock,
                 adjust: api.adjust,
+                order: api.order,
                 suppliers: SupplierDirectory(api.suppliers, api.createSupplier),
               );
       }
