@@ -2751,3 +2751,25 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
 - Next test attendant-only delivery reads, reject price fields, verify
   the exact assigned quantities and retry confirmation with the same
   ID. T6 remains open for staff workflow and owner recovery.
+
+## 2026-12-29 · T6 · Attendant delivery requests
+
+- Verified 5cb8d66. flutter test --no-pub test/deliveries_test.dart
+  failed at the missing delivery module. After implementation all six
+  tests passed with purchase_request_test.dart. Repeated separately
+  after an asset write warning and got six passes without the warning.
+  All three delivery tests also passed with --platform chrome in
+  sandboxed Chromium. Transport tests used mocked HTTP.
+- Reviewed the diff against delivery_page and confirm_delivery. Reject
+  unexpected costs, duplicate items, unsafe units and invalid cursors.
+  Only exact counts can create an immutable confirmation. The server
+  still decides eligibility. A previous submission is historical only.
+- Clean make check passed 53 tests with 400 subtests, 246 Flutter tests,
+  web build, lint, types and mandatory security scans. No schema change.
+  Hosted check and Android passed on 9956077. Newer CI still pending.
+  Daybreak unavailable due to exhausted credits. No physical device
+  or live delivery test. T6 stays open.
+- Next test product name and unit resolution for assigned items against
+  the attendant stock pages. Block confirmation on missing products,
+  mismatched units or revoked access. Then add bilingual count entry,
+  owner assignment and retrieval of previously saved purchases.
