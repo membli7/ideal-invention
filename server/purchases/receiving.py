@@ -3,7 +3,7 @@
 from decimal import Decimal
 from uuid import UUID
 
-from django.db import IntegrityError, connection
+from django.db import IntegrityError
 from psycopg.errors import UniqueViolation
 
 from accounts.models import User
@@ -11,17 +11,9 @@ from shops.creation import RequestConflict
 from shops.permissions import Action
 from shops.scope import ShopNotVisible, shop_scope
 
+from .locking import lock_stock
 from .models import Purchase, PurchaseLine, StockMovement, StockReceipt
 from .valuation import Stock, receive
-
-
-def _lock_stock(shop_id: UUID) -> None:
-    # All stock writers take this transaction-scoped lock before reading
-    # balances. A key collision only serializes two otherwise independent shops.
-    with connection.cursor() as cursor:
-        cursor.execute(
-            "SELECT pg_advisory_xact_lock(%s::bigint)", [shop_id.int % (2**63)]
-        )
 
 
 def _post(receipt: StockReceipt, order: Purchase) -> None:
@@ -89,7 +81,7 @@ def receive_order(user: User, shop_id: UUID, key: UUID, purchase_id: UUID) -> UU
         order = Purchase.objects.filter(shop_id=shop_id, pk=purchase_id).first()
         if order is None:
             raise ShopNotVisible
-        _lock_stock(shop_id)
+        lock_stock(shop_id)
         existing = StockReceipt.objects.filter(shop_id=shop_id, purchase=order).first()
         if existing is not None:
             if existing.pk != key or existing.actor_id != member.pk:

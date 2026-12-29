@@ -2423,3 +2423,29 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   append-only reversal with original movement identity and exact value
   restoration. Still missing attendant assignment, adjustments, low
   stock, receipt endpoints and client work. Ledger follows in T7.
+
+## 2026-12-29 · T6 · Append-only receipt reversal
+
+- Verified d8df5f2 on main. Started with a missing StockReversal
+  import, then tested owner-only reversal of the exact current movements.
+  Reviewed the role matrix, history, unique links, inverse amounts,
+  deferred completeness and rollback. The shared lock covers both
+  receipt and reversal. Refuse stale lines even if balances match.
+- Clean staged make check passed (49 tests, 322 subtests, 214 Flutter
+  tests, web build, deploy, typing, lint and mandatory scans). Fresh
+  PostgreSQL makemigrations --check --dry-run, migrate, test accounts
+  (59) and restricted tests (107) passed. Scratch coverage report over
+  purchases and shops/permissions.py excluding migrations and check
+  modules measured 99%, including 97% on reversals.
+- Seeded purchases 0003 using the previous checked server. Upgraded,
+  replayed and reversed that same 1.250-unit, 1999-cent delivery.
+  All 35 upgrade checks passed. In 30 isolated delivery/reversal races,
+  23 reversals won and 7 stale attempts were rejected. Verified every
+  adjacent balance, final quantity and cents. No production services.
+- Hosted runs 52447125166, 52447726970 and 52448233046 passed both
+  jobs. Check remaining CI including the 52446743737 Android retry,
+  52448790314 and this commit. Daybreak credits remain unavailable.
+  T6 stays open. Next write restricted-role tests for assigned,
+  quantity-only attendant receiving. Deny other attendants, revoked
+  members, mismatched quantities and any disclosure of costs. Then
+  cover adjustments, low-stock lists, remaining endpoints and client.

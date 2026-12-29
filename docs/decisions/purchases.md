@@ -65,3 +65,20 @@ first movement. Product label and price updates remain possible.
 Require a complete set of movements before the receipt and audit event
 can commit. A duplicate request after product archive returns the
 original ID without repeating the receipt.
+
+## Reversing a delivery
+
+Allow an owner to reverse a complete receipt once. Check each original
+movement ID against the current product head under the same stock lock.
+A matching balance alone is insufficient. If even one line has a later
+movement, reject the whole request. A stale delivery needs separate
+reconciliation. Do not recompute past costs or edit the original rows.
+
+For each product, append a movement with swapped opening and closing
+balances and a unique link to the original. Retain shortfall and
+reconciliation amounts as magnitudes. A reversal cancels the original
+amounts, so downstream reporting must subtract those magnitudes.
+The database checks each inverse against the original and requires
+the full count before committing the audit event. Repeating the same
+request cannot reverse twice or change the target. To record a corrected
+delivery, create a new order with its own identity.

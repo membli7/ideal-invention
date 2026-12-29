@@ -42,6 +42,7 @@ class RuntimeTests(TestCase):
                 "purchases_purchase",
                 "purchases_purchaseline",
                 "purchases_stockreceipt",
+                "purchases_stockreversal",
                 "purchases_stockmovement",
                 "shops_membership",
                 "shops_shopcreation",

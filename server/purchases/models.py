@@ -138,25 +138,56 @@ class StockReceipt(models.Model):
     )
 
 
+class StockReversal(models.Model):
+    id: models.UUIDField[uuid.UUID, uuid.UUID] = models.UUIDField(
+        primary_key=True, editable=False
+    )
+    shop_id: uuid.UUID
+    actor_id: uuid.UUID
+    original_id: uuid.UUID
+    shop: models.ForeignKey[Shop, Shop] = models.ForeignKey(
+        Shop, on_delete=models.PROTECT
+    )
+    actor: models.ForeignKey[Membership, Membership] = models.ForeignKey(
+        Membership, on_delete=models.PROTECT
+    )
+    original: models.OneToOneField[StockReceipt, StockReceipt] = models.OneToOneField(
+        StockReceipt, on_delete=models.PROTECT
+    )
+    reversed_at: models.DateTimeField[datetime, datetime] = models.DateTimeField(
+        auto_now_add=True
+    )
+
+
 class StockMovement(models.Model):
     id: models.UUIDField[uuid.UUID, uuid.UUID] = models.UUIDField(
         primary_key=True, default=uuid.uuid4, editable=False
     )
     shop_id: uuid.UUID
     product_id: uuid.UUID
-    receipt_id: uuid.UUID
-    line_id: uuid.UUID
+    receipt_id: uuid.UUID | None
+    line_id: uuid.UUID | None
+    reversal_id: uuid.UUID | None
+    reverses_id: uuid.UUID | None
     shop: models.ForeignKey[Shop, Shop] = models.ForeignKey(
         Shop, on_delete=models.PROTECT
     )
     product: models.ForeignKey[Product, Product] = models.ForeignKey(
         Product, on_delete=models.PROTECT
     )
-    receipt: models.ForeignKey[StockReceipt, StockReceipt] = models.ForeignKey(
-        StockReceipt, on_delete=models.PROTECT
+    receipt: models.ForeignKey[StockReceipt | None, StockReceipt | None] = (
+        models.ForeignKey(StockReceipt, on_delete=models.PROTECT, null=True)
     )
-    line: models.OneToOneField[PurchaseLine, PurchaseLine] = models.OneToOneField(
-        PurchaseLine, on_delete=models.PROTECT
+    line: models.OneToOneField[PurchaseLine | None, PurchaseLine | None] = (
+        models.OneToOneField(PurchaseLine, on_delete=models.PROTECT, null=True)
+    )
+    reversal: models.ForeignKey[StockReversal | None, StockReversal | None] = (
+        models.ForeignKey(StockReversal, on_delete=models.PROTECT, null=True)
+    )
+    reverses: models.OneToOneField[StockMovement | None, StockMovement | None] = (
+        models.OneToOneField(
+            "self", on_delete=models.PROTECT, null=True, related_name="reversed_by"
+        )
     )
     unit: models.CharField[str, str] = models.CharField(max_length=32)
     sequence: models.PositiveBigIntegerField[int, int] = (
@@ -181,6 +212,21 @@ class StockMovement(models.Model):
 
     class Meta:
         constraints = (
+            models.CheckConstraint(
+                condition=models.Q(
+                    receipt__isnull=False,
+                    line__isnull=False,
+                    reversal__isnull=True,
+                    reverses__isnull=True,
+                )
+                | models.Q(
+                    receipt__isnull=True,
+                    line__isnull=True,
+                    reversal__isnull=False,
+                    reverses__isnull=False,
+                ),
+                name="movement_origin",
+            ),
             models.UniqueConstraint(
                 fields=("shop", "product", "sequence"), name="stock_sequence"
             ),
