@@ -45,6 +45,7 @@ class RuntimeTests(TestCase):
                 "purchases_stockreversal",
                 "purchases_deliveryassignment",
                 "purchases_deliveryitem",
+                "purchases_deliveryconfirmation",
                 "purchases_stockmovement",
                 "shops_membership",
                 "shops_shopcreation",

@@ -299,3 +299,24 @@ class DeliveryItem(models.Model):
                 fields=("assignment", "product"), name="delivery_product"
             ),
         )
+
+
+class DeliveryConfirmation(models.Model):
+    """Immutable quantity-only attestation. The linked receipt uses the same UUID."""
+
+    id: models.UUIDField[uuid.UUID, uuid.UUID] = models.UUIDField(
+        primary_key=True, editable=False
+    )
+    shop_id: uuid.UUID
+    actor_id: uuid.UUID
+    assignment_id: uuid.UUID
+    shop: models.ForeignKey[Shop, Shop] = models.ForeignKey(
+        Shop, on_delete=models.PROTECT
+    )
+    actor: models.ForeignKey[Membership, Membership] = models.ForeignKey(
+        Membership, on_delete=models.PROTECT
+    )
+    assignment: models.OneToOneField[DeliveryAssignment, DeliveryAssignment] = (
+        models.OneToOneField(DeliveryAssignment, on_delete=models.PROTECT)
+    )
+    quantities: models.JSONField[dict[str, str], dict[str, str]] = models.JSONField()

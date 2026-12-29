@@ -97,3 +97,26 @@ priced order, value history or other attendants' assignments. Revoking
 a membership advances its access version. Reinstatement cannot revive
 old assignments. For a revoked assignment the owner may still receive
 the goods. Reassignment is outside this first workflow.
+
+## Attendant confirmation
+
+Require a complete map of product UUIDs to canonical positive
+thousandths strings and an active assignment. Keep the map as
+immutable request evidence. Actual quantities remain three-place
+decimals. A changed payload or second receipt conflicts. Owners use
+their existing receiving path and can reverse an attendant receipt.
+
+Only the assigned attendant can create the confirmation. An insert
+trigger rechecks membership under a row lock and compares the entire
+map against the order. It locks active products and posts the receipt
+and movements inside the same stock transaction. Unknown values stay
+unknown. For shortages use numeric integer division with half-up
+rounding. Reject all lines together on mismatch or overflow.
+
+The application role cannot select priced rows as an attendant.
+The [trigger function](https://www.postgresql.org/docs/19/sql-createfunction.html)
+runs under the migration role with a fixed search path and no public
+execute permission. Forced policies limit that role to the selected
+shop and trigger depth. Run the existing receipt constraint trigger
+immediately within that context, then restore deferred checking.
+Never expose database diagnostics in HTTP responses.

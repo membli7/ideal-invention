@@ -2487,3 +2487,24 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   1250 thousandths and no cost in the output. Passed 21 upgrade checks.
   Hosted checks still pending. Next confirm exact quantities once under
   concurrent owner and attendant submissions. No HTTP or UI here.
+
+## 2026-12-29 · T6 · Confirm assigned quantities
+
+- Verified 49f8824 on main. Started with missing confirmations module.
+  The overflow regression also exposed a raw stock_bounds error.
+  Now reject the entire submission as a conflict before writing an
+  out-of-range movement. Reviewed role separation, fixed search path,
+  trigger privileges, quantity comparisons, locking and audit history.
+- Clean staged make check passed 49 tests, 322 subtests, 214 Flutter
+  tests, web build, deployment, types, lint and required scanners.
+  Fresh PostgreSQL makemigrations --check --dry-run, migrate, test
+  accounts (59) and restricted suite (117) passed. Scratch coverage
+  report measured 99% on purchases and shops/permissions.py excluding
+  migrations and check modules. Tested wrong and revoked recipients,
+  altered quantities, owner race, cost isolation and reversal.
+- Migrated a populated purchases 0005 database including an assignment.
+  Eight concurrent retries posted one receipt of 1.250 units worth
+  599 cents. All 28 upgrade checks passed. The old Android retry on
+  0fafa31 repeated the offline failure. Hosted verification of the
+  runner change is pending. Next test reasoned stock adjustments,
+  weighted losses and stale count rejection. HTTP and client still open.
