@@ -10,6 +10,7 @@ Reject unknown fields and out-of-scope IDs. Scope lists, previews, media and job
 |---|---|---|
 | GET /shops and own devices, POST /auth/android/refresh, logout or own device revocation | Own only | Own only |
 | POST /shops, GET/POST memberships, GET audit | Manage owned shops | Denied |
+| GET suppliers | ID and name | ID and name |
 | GET products, GET stock | Includes cost | Active products, price and quantities only |
 | POST products, archive, import preview/confirm, suppliers, purchases, counts, adjustments | Allowed | Denied |
 | POST receipts-of-stock | Receive or value | Quantity and product only against assigned receipt, no cost response |
@@ -319,3 +320,20 @@ headers and bodies from logs.
 
 Missing or revoked credentials return 401 after CSRF checks. A valid
 upload by an attendant returns 403. Other shops receive 404.
+
+## T6 · Suppliers
+
+GET /shops/{shop_id}/suppliers returns suppliers (id and name only)
+and next (opaque cursor or null). Active owners and attendants can
+read up to 50 rows in UUID order per request. Optional q matches a
+literal case-insensitive substring. Pass cursor with the same q, shop,
+role and membership for the next page. Restart after creating a supplier.
+Names can repeat, so select by ID.
+
+POST the same path as owner with a JSON object containing only
+request_id (canonical UUIDv4) and name. Both name and q accept 1–120
+printable characters without surrounding whitespace. Use the same
+credentials and CSRF protections as product creation. The body limit
+is 2,048 bytes. Creation and identical retries return 201 with id
+equal to request_id. Conflicting reuse returns 409. Missing credentials
+return 401, an attendant write 403 and a shop outside scope 404.

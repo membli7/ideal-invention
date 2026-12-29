@@ -2356,3 +2356,23 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   for purchases and shops/permissions.py together, excluding migrations
   and check modules. Hosted jobs pending. No receiving or HTTP access
   yet. Next test scoped supplier GET pagination and owner POST.
+
+## 2026-12-29 · T6 · Supplier selection and creation API
+
+- Verified c54f74a on main. Four restricted-role HTTP tests failed at
+  the missing route. Added GET and POST to the endpoint matrix and
+  exercised both login paths, role denial, foreign shops, revoked
+  credentials, replay, validation and scoped pagination with 51 equal
+  names. Reviewed the projection for cost and actor disclosure.
+- Bandit flagged the empty token default in the test helper (B107).
+  Changed the optional parameter to None. Clean staged make check
+  passed (49 tests, 321 subtests, 214 Flutter tests, web, deploy,
+  formatting, typing and required scanners). Isolated PostgreSQL
+  migrate plus restricted unittest suite passed 89 tests. Scratch
+  coverage report measured 99% across purchases and shops/permissions.py
+  excluding migrations and check modules. No schema change.
+- Hosted check passed for 30d0127 and c54f74a. In run 52446743737
+  Android passed four tests then adb reported offline at photo test
+  DDS startup. Requested a retry of only that job. Android pending.
+  No release. Next validate owner-priced purchase lines and prevent
+  any partial or cross-shop order before implementing receipt.

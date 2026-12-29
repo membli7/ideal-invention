@@ -4,7 +4,7 @@ Start with a supplier name and a shop-scoped identity. Supplier names
 may repeat. Owners create suppliers. Active attendants can identify
 suppliers while receiving stock. A supplier name grants no access to
 costs, payments or contact details. Use the authenticated membership
-as creator and expose only ID and name in a future selection list.
+as creator and expose only ID and name in the selection list.
 
 Use a client UUIDv4 for creation. Recheck active owner membership on
 every attempt. A retry must match the original shop, membership and
