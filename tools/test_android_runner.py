@@ -22,8 +22,24 @@ case "$*" in
     if [[ $MODE == unreachable ]]; then exit 1; fi
     touch "$TMPDIR/online" ;;
   "-s emulator-5554 shell ps -A -o NAME")
-    if [[ $MODE == broken_ps ]]; then exit 1; fi
-    if [[ $MODE == empty_ps ]]; then exit 0; fi
+    if [[ ! -e "$TMPDIR/app" && $(cat "$TMPDIR/calls") == vault ]]; then
+      touch "$TMPDIR/probed"
+      case $MODE in
+        photo_stale) echo NAME; echo init; echo ke.shop.ideal_invention; exit 0 ;;
+        photo_slow)
+          if [[ ! -f "$TMPDIR/exiting" ]]; then
+            touch "$TMPDIR/exiting"
+            echo NAME; echo init; echo ke.shop.ideal_invention
+            exit 0
+          fi
+          touch "$TMPDIR/stopped" ;;
+        photo_offline) echo "private-device-output" >&2; exit 1 ;;
+      esac
+    fi
+    if [[ $(tail -n 1 "$TMPDIR/calls") == photo ]]; then
+      if [[ $MODE == broken_ps ]]; then exit 1; fi
+      if [[ $MODE == empty_ps ]]; then exit 0; fi
+    fi
     echo NAME
     echo init
     if [[ $MODE == lingering && -e "$TMPDIR/app" ]]; then
@@ -38,7 +54,9 @@ case "$*" in
       exit 1
     fi
     echo 1 ;;
-  *packages*) if test -e "$TMPDIR/app"; then echo package:ke.shop.ideal_invention; fi ;;
+  *packages*)
+    if [[ $MODE == lookup_failed && -e "$TMPDIR/probed" ]]; then exit 1; fi
+    if test -e "$TMPDIR/app"; then echo package:ke.shop.ideal_invention; fi ;;
   *) exit 9 ;;
 esac""",
                 root / "flutter": """
@@ -50,6 +68,7 @@ case "$*" in
   *) exit 9 ;;
 esac
 echo "$stage" >> "$TMPDIR/calls"
+if [[ $stage == photo && $MODE == photo_slow ]]; then test -e "$TMPDIR/stopped"; fi
 if [[ $MODE == authenticated ]]; then
   case " $* " in
     *" --disable-service-auth-codes"*|*" --disable-service-origin-check"*) exit 8 ;;
@@ -90,7 +109,37 @@ sed '/tools:node="remove"/d' android/app/src/main/AndroidManifest.xml""",
                 capture_output=True,
                 timeout=10,
             )
+            self.diagnostics = result.stderr
+            self.assertNotIn(b"private-device-output", result.stderr + result.stdout)
             return result.returncode, (root / "calls").read_text().splitlines()
+
+    def test_failed_installation_lookup_after_wait_stops_before_photo(self):
+        status, calls = self.run_case("lookup_failed", "none")
+        self.assertNotEqual(status, 0)
+        self.assertEqual(calls, ["vault"])
+
+    def test_photo_waits_for_vault_exit_and_fails_closed_on_bad_device(self):
+        for mode in ("photo_stale", "photo_offline"):
+            with self.subTest(mode=mode):
+                status, calls = self.run_case(mode, "none")
+                self.assertNotEqual(status, 0)
+                self.assertEqual(calls, ["vault"])
+                self.assertIn(b"Photo preflight failed", self.diagnostics)
+        self.assertEqual(
+            self.run_case("photo_slow", "none"),
+            (0, ["vault", "photo", "prepare", "verify", "apk"]),
+        )
+
+    def test_dds_diagnostic_does_not_mislabel_partial_or_assertion_failures(self):
+        for mode in ("installed", "partial", "assertion"):
+            with self.subTest(mode=mode):
+                status, calls = self.run_case(mode)
+                self.assertNotEqual(status, 0)
+                self.assertEqual(calls, ["vault", "photo"])
+                self.assertEqual(
+                    b"DDS startup failed before test execution" in self.diagnostics,
+                    mode == "installed",
+                )
 
     def test_restart_uses_authenticated_vm_connection_for_both_stages(self):
         self.assertEqual(

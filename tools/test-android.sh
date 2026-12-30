@@ -14,7 +14,7 @@ device() {
 require_empty() {
     [[ $(device getprop ro.kernel.qemu) == 1 ]] || exit 1
     local packages
-    packages=$(device pm list packages ke.shop.ideal_invention)
+    packages=$(device pm list packages ke.shop.ideal_invention) || exit 1
     if [[ -n "$packages" ]]; then
         echo "Refusing to replace an existing installation." >&2
         exit 1
@@ -31,7 +31,7 @@ run_test() {
 wait_stopped() {
     local processes
     for _ in {1..10}; do
-        processes=$(timeout 5s adb -s "$serial" shell ps -A -o NAME | tr -d '\r') || return 1
+        processes=$(timeout 5s adb -s "$serial" shell ps -A -o NAME 2>/dev/null | tr -d '\r') || return 1
         grep -Eq '^[[:space:]]*NAME[[:space:]]*$' <<<"$processes" || return 1
         grep -Eq '^[[:space:]]*init[[:space:]]*$' <<<"$processes" || return 1
         if ! grep -Eq '^[[:space:]]*ke[.]shop[.]ideal_invention([:]|[[:space:]]|$)' <<<"$processes"; then
@@ -45,6 +45,15 @@ wait_stopped() {
 
 restart=integration_test/android_restart_test.dart
 run_group() {
+    # A failed preflight must never match output left by an earlier suite.
+    : >"$log" || return 1
+    if [[ $1 == integration_test/product_photo_test.dart ]]; then
+        if ! wait_stopped; then
+            echo "Photo preflight failed: cannot confirm vault process exit." >&2
+            return 1
+        fi
+        require_empty
+    fi
     if [[ $1 == "$restart" ]]; then
         # Flutter's integration harness subscribes to a DDS-only stream.
         wait_stopped || return 1
@@ -66,6 +75,7 @@ for suite in integration_test/android_vault_test.dart integration_test/product_p
         # installation. Replay both restart stages from a clean device.
         grep -Fxq "Failed to load \"$PWD/$suite\": Failed to start Dart Development Service" "$log" || exit 1
         grep -Eq '(^|[^0-9])0 tests passed, 1 failed[.]$' "$log" || exit 1
+        echo "DDS startup failed before test execution: ${suite##*/}" >&2
         # DDS can exit before adb reconnects. Bound the wait on the same serial.
         timeout 30s adb -s "$serial" wait-for-device
         require_empty

@@ -3263,3 +3263,35 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   deny arbitrary account IDs and keep attendant reads cost-free. Sales
   persistence, inventory linkage, customer validation, refund posting,
   receipts, endpoints and client workflows remain unverified.
+
+## 2026-12-31 · T8 · Android follow-up on 246dc6a
+
+- Hosted project and Android jobs passed on 3d7f9fb and f7fb405.
+  Run 52838224338 passed the project job on 246dc6a. Android jobs
+  163564873809 and 163568250399 (fresh runner) passed four vault tests,
+  then failed starting DDS before the product photo test. The harness
+  correctly refused to overwrite an installation. Restart and APK
+  verification did not run on this head. Do not count it as green.
+- git diff --exit-code from f7fb405 to 246dc6a for client, .github and
+  tools found no changes. python3 tools/test_android_runner.py passed 6.
+  Next reconcile main, test device readiness at the vault-to-photo
+  transition and capture a non-sensitive failure classification before
+  changing launch behavior. Keep all suites and installation guards.
+  After verification resume idempotent amount-only sales as above.
+
+## 2026-12-31 · T8 · Check emulator readiness before the photo suite
+
+- Require the vault process to exit and a successful empty package lookup
+  before photo tests. Four new runner cases failed on the old transition.
+  A fifth exposed failed package enumeration continuing under a shell
+  conditional. Check its status explicitly, clear stale suite output and
+  identify pre-test DDS failures without printing process lists.
+- bash -n tools/test-android.sh and python3 tools/test_android_runner.py
+  passed (9 tests). Reviewed the diff and git diff --check. Clean make
+  check passed 73 tests, 451 subtests, 282 Flutter tests, web build, lint,
+  types, deployment checks and mandatory local scans. No test removed,
+  no uninstall or broader retry. Daybreak credits exhausted.
+- No local KVM. This does not establish the cause of the DDS failures.
+  Next check both hosted jobs including photo, restart and APK checks.
+  Continue T8 with restricted database tests for idempotent amount sales,
+  cash and M-Pesa journal balance and attendant isolation.
