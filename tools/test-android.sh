@@ -29,11 +29,13 @@ run_test() {
 restart=integration_test/android_restart_test.dart
 run_group() {
     if [[ $1 == "$restart" ]]; then
-        run_test --no-uninstall --dart-define=RESTART_STAGE=prepare "$1" || return 1
+        # Connect directly to the authenticated VM service. A DDS startup
+        # failure after prepare installs the APK leaves no safe clean retry.
+        run_test --no-dds --no-uninstall --dart-define=RESTART_STAGE=prepare "$1" || return 1
         local packages
         packages=$(device pm list packages ke.shop.ideal_invention) || return 1
         [[ $packages == package:ke.shop.ideal_invention ]] || return 1
-        run_test --dart-define=RESTART_STAGE=verify "$1"
+        run_test --no-dds --dart-define=RESTART_STAGE=verify "$1"
     else
         run_test "$1"
     fi

@@ -39,6 +39,14 @@ case "$*" in
   *) exit 9 ;;
 esac
 echo "$stage" >> "$TMPDIR/calls"
+if [[ $MODE == direct ]]; then
+  case " $* " in
+    *" --disable-service-auth-codes"*|*" --disable-service-origin-check"*) exit 8 ;;
+  esac
+  if [[ $stage == prepare || $stage == verify ]]; then
+    [[ " $* " == *" --no-dds "* ]] || exit 7
+  fi
+fi
 if [[ $stage == prepare ]]; then touch "$TMPDIR/app"; fi
 if [[ $stage == verify ]]; then test -e "$TMPDIR/app"; rm "$TMPDIR/app"; fi
 if [[ $stage == "$STAGE" && ( ! -e "$TMPDIR/tried" || $MODE == twice ) ]]; then
@@ -72,6 +80,12 @@ sed '/tools:node="remove"/d' android/app/src/main/AndroidManifest.xml""",
                 timeout=10,
             )
             return result.returncode, (root / "calls").read_text().splitlines()
+
+    def test_restart_uses_authenticated_vm_connection_for_both_stages(self):
+        self.assertEqual(
+            self.run_case("direct", "none"),
+            (0, ["vault", "photo", "prepare", "verify", "apk"]),
+        )
 
     def test_retry_only_a_clean_startup_failure(self):
         self.assertEqual(

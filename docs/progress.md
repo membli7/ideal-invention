@@ -3143,3 +3143,29 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   on. If green, start T8 with failing sale-line tests for server pricing,
   half-up cents, discounts and unknown COGS. Preserve the separate
   restricted attendant boundary. The money and sync audit follows T10.
+
+## 2026-12-30 · T7 · Android restart verification
+
+- Recovered the full GitHub tree at c9dacf4 after scratch cleanup. Read
+  AGENTS.md, task.md and this log. Hosted checks passed on a94c598,
+  b478eda and e639b4c. On c9dacf4 the project job passed. Android job
+  163371648598 passed the vault and photo tests, then failed to start
+  Dart Development Service during restart preparation. The installation
+  guard correctly stopped a retry. A prior fresh job request was declined.
+- Require both restart stages to use Flutter's direct VM service path
+  with authentication and origin checks intact. python3 tools/test_android_runner.py
+  failed the new case at prepare. Added --no-dds only to prepare and verify.
+  The pinned Flutter 3.50.4 test --help --verbose and SDK sources
+  (commands/test.dart and test/integration_test_device.dart) confirm
+  the optional debug proxy and independent service protections. No
+  change to app code, networking, test assertions or installation rules.
+- bash -n tools/test-android.sh and all five runner tests passed. Six
+  additional simulated prepare failures stopped safely. flutter test
+  --no-pub --no-dds test/pin_lock_test.dart test/android_auth_api_test.dart
+  passed 20 in an isolated network. Clean make check passed 57 tests,
+  451 subtests, 282 Flutter tests, web build, types, lint, deployment
+  checks and scans. Reviewed the diff and git diff --check. Daybreak
+  reported credits_exhausted. No paid scan. No schema or API change.
+- No KVM here. Verify the hosted project and disposable Android jobs,
+  including both restart stages and the APK manifest. Only after green
+  start T8 with failing sale pricing, discount and unknown cost tests.
