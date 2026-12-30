@@ -15,7 +15,7 @@ class AssignmentPanel extends StatefulWidget {
     required this.onCancel,
     required this.onClose,
   });
-  final OrderRequest purchase;
+  final OrderRecord purchase;
   final AssignmentDirectory directory;
   final ValueChanged<AuthFailure> onDenied;
   final VoidCallback onCancel, onClose;

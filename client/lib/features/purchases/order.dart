@@ -1,9 +1,15 @@
 import 'dart:convert';
 
+import 'package:http/http.dart' as http;
 import 'package:uuid/uuid.dart';
+
+import '../accounts/login_challenge.dart';
+import '../shell/read_page.dart';
 
 import 'stock_page.dart';
 import 'suppliers.dart';
+
+part 'history.dart';
 
 final _decimal = RegExp(r'^(0|[1-9][0-9]{0,13})(?:\.([0-9]{1,3}))?$');
 
@@ -39,23 +45,48 @@ final class OrderLine {
 
 enum OrderAction { purchase, receive, reverse }
 
-/// Preserve the same operation and payload until its reply is confirmed.
-final class OrderRequest {
-  OrderRequest._(
+/// A recorded action cannot be posted again. Only a fresh request can be sent.
+final class OrderRecord {
+  const OrderRecord._(
     this.shopId,
+    this.id,
     this.action,
-    this.totalCents,
+    this.totalCents, {
+    this.assignmentId,
+  });
+  final String shopId, id;
+  final String? assignmentId;
+  final OrderAction action;
+  final BigInt totalCents;
+
+  OrderRequest receipt() {
+    if (action != OrderAction.purchase) throw StateError(action.name);
+    return OrderRequest._(shopId, OrderAction.receive, totalCents, {
+      'purchase_id': id,
+    });
+  }
+
+  OrderRequest reversal() {
+    if (action != OrderAction.receive) throw StateError(action.name);
+    return OrderRequest._(shopId, OrderAction.reverse, totalCents, {
+      'receipt_id': id,
+    });
+  }
+}
+
+/// Preserve the same operation and payload until its reply is confirmed.
+final class OrderRequest extends OrderRecord {
+  OrderRequest._(
+    String shop,
+    OrderAction action,
+    BigInt cents,
     Map<String, Object> fields,
-  ) {
+  ) : super._(shop, const Uuid().v4(), action, cents) {
     data = Map.unmodifiable({'request_id': id, ...fields});
     if (utf8.encode(jsonEncode(data)).length > 65536)
       throw const FormatException();
   }
 
-  final String shopId;
-  final OrderAction action;
-  final String id = const Uuid().v4();
-  final BigInt totalCents;
   late final Map<String, Object> data;
 
   String get path =>
@@ -82,20 +113,6 @@ final class OrderRequest {
       'lines': List<Map<String, String>>.unmodifiable(
         rows.map((line) => line._encode()),
       ),
-    });
-  }
-
-  OrderRequest receipt() {
-    if (action != OrderAction.purchase) throw StateError(action.name);
-    return OrderRequest._(shopId, OrderAction.receive, totalCents, {
-      'purchase_id': id,
-    });
-  }
-
-  OrderRequest reversal() {
-    if (action != OrderAction.receive) throw StateError(action.name);
-    return OrderRequest._(shopId, OrderAction.reverse, totalCents, {
-      'receipt_id': id,
     });
   }
 }

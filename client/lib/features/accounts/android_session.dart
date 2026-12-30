@@ -148,6 +148,9 @@ final class AndroidSession implements LocalLock, PhoneLogin {
   Future<RecipientPage> recipients(RecipientQuery query) =>
       _withSession((tokens, _) => _api.recipients(tokens, query));
 
+  Future<HistoryPage> history(HistoryQuery query) =>
+      _withSession((tokens, _) => _api.history(tokens, query));
+
   Future<DeliveryPage> deliveries(DeliveryQuery query) =>
       _withSession((tokens, _) => _api.deliveries(tokens, query));
 

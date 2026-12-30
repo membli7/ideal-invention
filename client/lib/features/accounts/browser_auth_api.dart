@@ -123,6 +123,12 @@ final class BrowserAuthApi implements PhoneLogin {
         return page;
       });
 
+  Future<HistoryPage> history(HistoryQuery query) => _exclusive(() async {
+    final page = await query.read(_client, _origin);
+    if (_closed) throw const AuthFailure();
+    return page;
+  });
+
   Future<DeliveryPage> deliveries(DeliveryQuery query) => _exclusive(() async {
     final page = await query.read(_client, _origin);
     if (_closed) throw const AuthFailure();

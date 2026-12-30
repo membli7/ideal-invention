@@ -80,9 +80,10 @@ final class RecipientQuery {
 }
 
 final class Assignment {
-  Assignment(OrderRequest purchase, Recipient recipient)
+  Assignment(OrderRecord purchase, Recipient recipient)
     : path = '/shops/${purchase.shopId}/delivery-assignments' {
     if (purchase.action != OrderAction.purchase ||
+        purchase.assignmentId != null ||
         recipient._shop != purchase.shopId)
       throw const FormatException();
     data = Map.unmodifiable({

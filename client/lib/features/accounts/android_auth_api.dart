@@ -190,6 +190,13 @@ final class AndroidAuthApi {
     return page;
   }
 
+  Future<HistoryPage> history(AndroidTokens current, HistoryQuery query) async {
+    if (_ended) throw const AuthFailure();
+    final page = await query.read(_client, _origin, access: current.access);
+    if (_ended) throw const AuthFailure();
+    return page;
+  }
+
   Future<DeliveryPage> deliveries(
     AndroidTokens current,
     DeliveryQuery query,

@@ -2881,3 +2881,17 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   service before the restart test. Requested a clean retry.
 - Next strictly decode history, validate whole-line totals, reject
   impossible states and allow only new actions on saved records.
+
+## 2026-12-30 · T6 · Decode saved purchases
+
+- Verified 423fa85. flutter test --no-pub test/purchase_history_test.dart
+  failed before HistoryQuery existed. Reran with purchase_request_test.dart
+  on VM and isolated Chromium with --platform chrome. Eight passed on
+  each. Reviewed active owner sessions, validated timestamps, IDs,
+  quantities and exact totals above JavaScript safe integers.
+  Only fresh requests may be posted. An existing receipt can only be
+  reversed and a reversed receipt permits no write. No migration.
+- Clean make check passed 53 tests with 409 subtests, 262 Flutter tests,
+  web build, deploy checks, types, lint and required scans. Hosted jobs
+  and physical device unverified. Next wire bilingual owner history to
+  review, receipt, assignment and reversal. T6 stays open.
