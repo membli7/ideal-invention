@@ -3169,3 +3169,31 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
 - No KVM here. Verify the hosted project and disposable Android jobs,
   including both restart stages and the APK manifest. Only after green
   start T8 with failing sale pricing, discount and unknown cost tests.
+
+## 2026-12-30 · T7 · Require the integration harness and a stopped process
+
+- Hosted project check on f6e7015 passed. Job 163541837814 ran PIN
+  preparation but failed to load the integration harness. My direct VM
+  change overlooked the custom golden comparator stream. The Flutter
+  3.50.4 source in test/flutter_platform.dart subscribes even without
+  golden assertions. The runner therefore requires authenticated DDS
+  for both phases. Client code, emulator isolation and all test suites
+  stay intact. This supersedes the direct connection in the last entry.
+- Require evidence the old process exited. Flutter's integration device
+  only traces an unsuccessful stopApp. Check the emulator process list
+  locally with bounded waits before launching each stage. Fail on empty
+  or inaccessible output or a remaining app process. Never print the
+  process list or remove an installation. The original DDS launch error
+  is intermittent. A stale process is a risk, not a proven root cause.
+- python3 tools/test_android_runner.py failed four assertions before
+  the fix. Updated the incorrect proxy expectation to require --dds
+  and reject --no-dds, retaining both service security assertions.
+  bash -n tools/test-android.sh passed. All 6 runner tests passed.
+  flutter test --no-pub --dds on pin_lock, android_auth_api and
+  android_session passed 42. Isolated PostgreSQL 19 fresh migration,
+  test accounts (59) and the restricted suite (150) passed on unchanged
+  server sources. The scratch build needed an explicit M4 path.
+- Reviewed the diff. Clean make check passed 57 tests, 451 subtests,
+  282 Flutter tests, web build, lint, types, deploy checks and scans.
+  No new dependency, endpoint or schema. Next verify both hosted jobs
+  on this commit before starting T8 sale-line arithmetic.

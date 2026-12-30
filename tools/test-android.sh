@@ -26,16 +26,34 @@ run_test() {
     flutter --no-version-check test --no-pub -d "$serial" "$@" 2>&1 | tee "$log"
 }
 
+# Flutter only traces a failed stopApp. Confirm the old process really
+# exited before attaching a new test session. Never print device contents.
+wait_stopped() {
+    local processes
+    for _ in {1..10}; do
+        processes=$(timeout 5s adb -s "$serial" shell ps -A -o NAME | tr -d '\r') || return 1
+        grep -Eq '^[[:space:]]*NAME[[:space:]]*$' <<<"$processes" || return 1
+        grep -Eq '^[[:space:]]*init[[:space:]]*$' <<<"$processes" || return 1
+        if ! grep -Eq '^[[:space:]]*ke[.]shop[.]ideal_invention([:]|[[:space:]]|$)' <<<"$processes"; then
+            return 0
+        fi
+        sleep 0.2
+    done
+    echo "Previous test process still running." >&2
+    return 1
+}
+
 restart=integration_test/android_restart_test.dart
 run_group() {
     if [[ $1 == "$restart" ]]; then
-        # Connect directly to the authenticated VM service. A DDS startup
-        # failure after prepare installs the APK leaves no safe clean retry.
-        run_test --no-dds --no-uninstall --dart-define=RESTART_STAGE=prepare "$1" || return 1
+        # Flutter's integration harness subscribes to a DDS-only stream.
+        wait_stopped || return 1
+        run_test --dds --no-uninstall --dart-define=RESTART_STAGE=prepare "$1" || return 1
         local packages
         packages=$(device pm list packages ke.shop.ideal_invention) || return 1
         [[ $packages == package:ke.shop.ideal_invention ]] || return 1
-        run_test --no-dds --dart-define=RESTART_STAGE=verify "$1"
+        wait_stopped || return 1
+        run_test --dds --dart-define=RESTART_STAGE=verify "$1"
     else
         run_test "$1"
     fi

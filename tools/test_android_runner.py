@@ -21,6 +21,17 @@ case "$*" in
     test -f "$TMPDIR/tried" || exit 8
     if [[ $MODE == unreachable ]]; then exit 1; fi
     touch "$TMPDIR/online" ;;
+  "-s emulator-5554 shell ps -A -o NAME")
+    if [[ $MODE == broken_ps ]]; then exit 1; fi
+    if [[ $MODE == empty_ps ]]; then exit 0; fi
+    echo NAME
+    echo init
+    if [[ $MODE == lingering && -e "$TMPDIR/app" ]]; then
+      echo ke.shop.ideal_invention
+    elif [[ $MODE == slow_exit && ! -e "$TMPDIR/seen" ]]; then
+      touch "$TMPDIR/seen"
+      echo ke.shop.ideal_invention
+    fi ;;
   *getprop*)
     if [[ -e "$TMPDIR/tried" && ! -e "$TMPDIR/online" && $MODE == *offline* ]]; then
       echo 'adb: device offline' >&2
@@ -39,12 +50,12 @@ case "$*" in
   *) exit 9 ;;
 esac
 echo "$stage" >> "$TMPDIR/calls"
-if [[ $MODE == direct ]]; then
+if [[ $MODE == authenticated ]]; then
   case " $* " in
     *" --disable-service-auth-codes"*|*" --disable-service-origin-check"*) exit 8 ;;
   esac
   if [[ $stage == prepare || $stage == verify ]]; then
-    [[ " $* " == *" --no-dds "* ]] || exit 7
+    [[ " $* " == *" --dds "* && " $* " != *" --no-dds "* ]] || exit 7
   fi
 fi
 if [[ $stage == prepare ]]; then touch "$TMPDIR/app"; fi
@@ -83,7 +94,22 @@ sed '/tools:node="remove"/d' android/app/src/main/AndroidManifest.xml""",
 
     def test_restart_uses_authenticated_vm_connection_for_both_stages(self):
         self.assertEqual(
-            self.run_case("direct", "none"),
+            self.run_case("authenticated", "none"),
+            (0, ["vault", "photo", "prepare", "verify", "apk"]),
+        )
+
+    def test_restart_requires_a_stopped_process_and_working_device(self):
+        for mode in ("broken_ps", "empty_ps", "lingering"):
+            with self.subTest(mode=mode):
+                status, calls = self.run_case(mode, "none")
+                self.assertNotEqual(status, 0)
+                self.assertEqual(
+                    calls,
+                    ["vault", "photo", "prepare"] if mode == "lingering"
+                    else ["vault", "photo"],
+                )
+        self.assertEqual(
+            self.run_case("slow_exit", "none"),
             (0, ["vault", "photo", "prepare", "verify", "apk"]),
         )
 
