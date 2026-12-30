@@ -58,8 +58,8 @@ final class DeliveryReceipt {
 }
 
 final class Delivery {
-  const Delivery._(this._shop, this.id, this.items, this.confirmedByMe);
-  final String _shop, id;
+  const Delivery._(this.shopId, this.id, this.items, this.confirmedByMe);
+  final String shopId, id;
   final List<DeliveryItem> items;
   // Historical submission only. Current receipt eligibility is checked server-side.
   final bool confirmedByMe;
@@ -94,7 +94,7 @@ final class Delivery {
         throw const FormatException();
       quantities[item.product] = item.thousandths.toString();
     }
-    return DeliveryReceipt._(_shop, id, quantities);
+    return DeliveryReceipt._(shopId, id, quantities);
   }
 }
 

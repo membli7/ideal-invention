@@ -2773,3 +2773,22 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   the attendant stock pages. Block confirmation on missing products,
   mismatched units or revoked access. Then add bilingual count entry,
   owner assignment and retrieval of previously saved purchases.
+
+## 2026-12-30 · T6 · Match assigned goods to active stock
+
+- Reconciled main at 8114d07 and verified its full tree. Hosted check
+  passed. Android timed out after the earlier suites passed, so retried
+  job 162758425648 on a fresh emulator without changing any safeguards.
+- flutter test --no-pub test/delivery_counts_test.dart failed before
+  DeliveryCounts existed. Repeated with deliveries_test.dart and
+  stock_read_test.dart on the VM and with --platform chrome in isolated
+  Chromium. All 11 passed on each. Reviewed shop, role, UUID ordering,
+  unit, missing stock, revocation and exact three-place count validation.
+  Match product IDs across active stock pages and retain only assigned
+  names, units, quantities and IDs. No new endpoint or migration.
+- Clean make check passed 53 tests with 400 subtests, 249 Flutter tests,
+  web compilation, deployment checks, analysis, lint and security scans.
+  Daybreak reported credits_exhausted. Hosted checks on the new change
+  and physical device behavior unverified.
+- Next connect the attendant inbox and test bilingual count entry,
+  confirmation, lost replies, conflict and role loss. T6 stays open.
