@@ -3115,3 +3115,31 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   this step pending. No new endpoint or schema. T7 next action is to
   retain the independent PostgreSQL sequence check in the CI role suite
   and reconcile hosted evidence before starting T8.
+
+## 2026-12-30 · T7 · Verify every persisted opening and replay
+
+- Test that every committed prefix stays balanced and equals independent
+  account arithmetic, including negative values, maximum magnitudes,
+  repeated corrections and replays of old operations. The existing pure
+  journal test enumerates 1,024 five-event sequences and unwinds them.
+  Added ledger.sequence_checks to the restricted CI suite. An isolated
+  check against the c3907eb model failed on missing LedgerEntry. The
+  current restricted unittest passed all 192 prefixes and 192 replays
+  across four shops. Checked each journal and account, capital, line
+  counts and one audit per operation. No runtime behavior changed.
+- Repeated PostingTests.test_concurrent_exact_retries_and_competing_reversals
+  60 times under shop_app with zero failures. PostgreSQL 19 migration
+  checks, manage.py test accounts (59) and the full restricted suite
+  (150) passed. Reviewed the diff and checked matching server sources.
+  Clean make check passed 57 tests with 451 subtests, 282 Flutter tests,
+  web build, production settings, types, lint and security scanners.
+- Hosted check passed for a94c598. Android passed four tests then failed
+  to start Dart Development Service before the restart test. The runner
+  refused to overwrite the installed app as intended. Requested one fresh
+  job in run 52779982895. Daybreak still reports credits_exhausted. No
+  paid scan. No claim of device or fluent-language review.
+- T7 local criteria pass. Reconcile the Android retry and hosted check
+  and Android results for b478eda, e639b4c and this commit before moving
+  on. If green, start T8 with failing sale-line tests for server pricing,
+  half-up cents, discounts and unknown COGS. Preserve the separate
+  restricted attendant boundary. The money and sync audit follows T10.
