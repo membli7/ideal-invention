@@ -20,7 +20,8 @@ Reject unknown fields and out-of-scope IDs. Scope lists, previews, media and job
 | POST sales and GET own receipts | Shop-wide | Sell at server price and view own scoped receipts |
 | POST returns, reversals, adjustments to prices or discounts | Allowed | Denied |
 | GET/POST customers, debts and repayments | Allowed | Denied pending scoped credit workflow |
-| GET/POST expenses, owner funds, cash close, transfers, opening balances | Allowed | Denied |
+| GET/POST expenses, owner funds, cash close, transfers | Allowed | Denied |
+| GET/POST opening-balances, POST opening-reversals | Allowed | Denied |
 | POST mpesa preview, confirm, match and agent log | Allowed | Denied |
 | POST receipt images, draft confirmation, GET draft | Allowed | Denied |
 | GET reports, exports and ledger | Allowed | Denied |
@@ -417,3 +418,25 @@ renaming. Use `assignment_id` and `receipt_id` (each nullable) and the
 boolean `reversed` to show recorded actions. Reversal preserves the original
 receipt ID. Opening a purchase makes no changes. The write endpoints check
 the latest state again and reject conflicting operations.
+
+## T7 · Opening balances
+
+Only an active owner can use these routes. All requests reject query
+parameters. POST accepts a flat JSON object of strings up to 2048 bytes,
+with canonical lowercase UUIDv4 identifiers. Use a new `request_id` per
+operation and keep it for identical retries. Success returns 201 and
+`id` equal to the request ID, including on replay.
+
+- GET `/shops/{shop_id}/opening-balances` returns `openings` in kind order,
+  at most one current record per account. Each has `kind`, the journal
+  `id`, boolean `reversed` and signed `cents` as a string. A reversed
+  record has null cents and identifies the reversal. An absent account has
+  never been opened. This view excludes subsequent trading activity.
+- POST `/shops/{shop_id}/opening-balances` requires `request_id`, `kind`
+  (cash, bank, mpesa or agent_float), `cents` and `after_reversal`.
+  Use nonzero ASCII digits with an optional leading minus, no padding,
+  magnitude at most 9223372036854775807 cents. Send the empty string for
+  the first opening and the current reversal ID for a correction.
+- POST `/shops/{shop_id}/opening-reversals` accepts only `request_id` and
+  `opening_id`. The server derives both reversal lines from the opening.
+  On conflict refresh the current state before preparing another change.

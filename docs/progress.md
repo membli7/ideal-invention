@@ -3052,3 +3052,27 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   Hosted validation of this change pending. No new endpoint, dependency
   or production operation. Next test the owner opening state, posting and
   reversal HTTP routes with CSRF, role and tenant checks. T7 remains open.
+
+## 2026-12-30 · T7 · Owner opening balances over HTTP
+
+- Require private owner reads, opening, inverse and correction with no
+  cross-shop access or duplicate money. Restricted unittest ledger.http_checks
+  failed on missing routes (404). Implemented scoped reads of current heads
+  and bounded flat string requests via parse_fields. Documented the two
+  paths and covered all three methods in the permission matrix. Reversal
+  heads return null cents so the inverse cannot appear as an opening.
+- The initial combined scratch run used localhost for Django's testserver
+  and broke matrix requests. With the test host matching tests/conftest.py,
+  all 7 combined tests passed. python -m pytest -q tests/test_permission_matrix.py
+  passed 4 with 293 subtests including CSRF and disallowed methods. Verified
+  no-store, missing and revoked credentials, wrong role, foreign shop,
+  signed 64-bit amounts, strict inputs, conflicts and exact retries.
+- PostgreSQL 19 fresh migrate and migrate over 98ff806 passed. No schema
+  drift. manage.py test accounts passed 59 and restricted unittest passed
+  149. Focused line trace covered 382/383 ledger and permission lines
+  excluding migrations and tests. Reviewed the diff. Clean make check
+  passed 57 with 451 subtests, 274 Flutter tests, web build, deployment
+  checks, lint, types and scans. Both hosted jobs for c3907eb passed.
+  Hosted results for this step pending. Next verify exact KES conversion,
+  authenticated reads and retry-safe requests on both clients, then the
+  bilingual owner screen. T7 remains open.
