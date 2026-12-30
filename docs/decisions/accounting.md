@@ -111,3 +111,18 @@ the same allocation to value remaining units. An increase with no
 price evidence makes total value unknown. Zero units always carry
 zero cents. Count differences are observations for later estimation,
 never automatically booked revenue, cash, or a classified loss.
+
+## T7 · Ledger accounts
+
+Use one account per shop and purpose for the initial chart. Resolve it
+on first use in the selected owner's transaction. The database generates
+no starting amount. A balance comes from entries only. Each account gets
+a server-generated UUID. The shop and kind identify the same account
+across retries, even when callers race to create it.
+
+The application role can read and insert accounts only with active owner
+scope. PostgreSQL [row security](https://www.postgresql.org/docs/19/ddl-rowsecurity.html)
+also checks the creator at insertion. A trigger records the creation in
+the same transaction. Changes and deletion are denied. Attendant sales
+will need a separate restricted posting path that never exposes account
+balances or cost entries. Never grant an attendant owner access to post.

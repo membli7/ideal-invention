@@ -64,7 +64,11 @@ class AuditEvent(models.Model):
                     subject_id__isnull=False,
                 )
                 | models.Q(
-                    action__in=("MANAGE_SUPPLIERS", "MANAGE_PURCHASES"),
+                    action__in=(
+                        "MANAGE_SUPPLIERS",
+                        "MANAGE_PURCHASES",
+                        "MANAGE_LEDGER",
+                    ),
                     reason="CREATED",
                     subject_id__isnull=False,
                 )

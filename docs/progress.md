@@ -2998,3 +2998,32 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   shop-owned ledger accounts, foreign-shop denial and owner-only access,
   then implement the account schema with forced row-level security.
   Opening balances, atomic posting and linked reversals remain open.
+
+## 2026-12-30 · T7 · Shop ledger accounts
+
+- Restored and verified main at becd9dc (tree a33288c) after scratch
+  cleanup. Read the three project documents. Both hosted jobs on
+  a8a9c91 passed. The project job for becd9dc passed. Android timed
+  out after four tests and was retried on a fresh runner.
+- Require an active owner, one account per shop and purpose, immutable
+  UUIDs, scoped direct writes and a single creation audit across retries.
+  python -m pytest -q tests/test_shop_permissions.py failed on missing
+  MANAGE_LEDGER. Restricted unittest ledger.account_checks failed on
+  missing ledger.accounts. Added forced row security, a unique shop
+  and kind, insert attribution, an audit trigger and the runtime tests
+  to the CI suite. Reviewed the diff and PostgreSQL 19 policy semantics.
+- The first makemigrations run warned about absent local PostgreSQL.
+  Rechecked on isolated PostgreSQL 19.0 compiled from checksum-verified
+  source. makemigrations --check --dry-run reported no changes. Both
+  fresh migrate and upgrade from becd9dc passed. test accounts passed
+  59. All 139 restricted tests passed. Fixed generated migration lint,
+  import order and invalid-kind type handling. The first trace omitted
+  models.py. Rechecking via Python line events keyed by absolute paths
+  covered 123/123 executable ledger and permission lines excluding
+  migrations and tests, including all 36 in the model file.
+- Clean make check passed 57 tests with 431 subtests, 274 Flutter tests,
+  web build, deployment checks, typing, lint and mandatory scans.
+  Daybreak reported credits_exhausted. No paid action, new endpoint or
+  dependency. Hosted checks for this step pending. Next test persistent
+  opening journals, atomic balance checks, retries and cross-shop denial.
+  T7 remains open.

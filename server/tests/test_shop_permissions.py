@@ -17,6 +17,7 @@ class RoleTests(SimpleTestCase):
             Action.MANAGE_SUPPLIERS,
             Action.MANAGE_PURCHASES,
             Action.ADJUST_STOCK,
+            Action.MANAGE_LEDGER,
         }
         self.assertEqual(set(Action), common | owner_only)
         self.assertEqual(set(Membership.Role.values), {"owner", "attendant"})
