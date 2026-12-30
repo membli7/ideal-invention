@@ -737,5 +737,29 @@
   "assignedTitle": "Mzigo umekabidhiwa",
   "@assignedTitle": {
     "description": "needs-review"
+  },
+  "purchaseHistory": "Ununuzi uliopita",
+  "@purchaseHistory": {
+    "description": "needs-review"
+  },
+  "noHistory": "Hakuna ununuzi uliopatikana.",
+  "@noHistory": {
+    "description": "needs-review"
+  },
+  "historyError": "Imeshindikana kupakia ununuzi.",
+  "@historyError": {
+    "description": "needs-review"
+  },
+  "historyRefresh": "Onyesha ununuzi upya",
+  "@historyRefresh": {
+    "description": "needs-review"
+  },
+  "historyAssigned": "Umekabidhiwa mhudumu",
+  "@historyAssigned": {
+    "description": "needs-review"
+  },
+  "deliveryReference": "Nambari ya mzigo",
+  "@deliveryReference": {
+    "description": "needs-review"
   }
 }

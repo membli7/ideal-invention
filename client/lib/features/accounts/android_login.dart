@@ -86,6 +86,7 @@ class _AndroidLoginState extends State<AndroidLogin>
         stock: session.stock,
         adjust: session.adjust,
         order: session.order,
+        history: session.history,
         assignments: AssignmentDirectory(session.recipients, session.assign),
         deliveries: DeliveryInbox(session.deliveries, session.receive),
         suppliers: SupplierDirectory(session.suppliers, session.createSupplier),

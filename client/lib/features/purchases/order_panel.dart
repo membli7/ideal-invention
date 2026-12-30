@@ -17,11 +17,13 @@ class OrderPanel extends StatefulWidget {
     required this.shop,
     required this.write,
     this.assignments,
+    this.resume,
     required this.picker,
     required this.suppliers,
     required this.onDenied,
     required this.onClose,
   });
+  final PastPurchase? resume;
   final AssignmentDirectory? assignments;
   final String shop;
   final Future<void> Function(OrderRequest) write;
@@ -52,10 +54,17 @@ class _OrderPanelState extends State<OrderPanel> {
   final _amount = TextEditingController(), _cost = TextEditingController();
   Supplier? _supplier;
   StockItem? _item;
-  OrderRequest? _saved;
+  OrderRecord? _saved;
   OrderRequest? _request;
   _Step _step = _Step.draft;
   bool _invalid = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _saved = widget.resume?.latest;
+    if (_saved != null) _step = _Step.saved;
+  }
 
   @override
   void dispose() {
@@ -169,10 +178,11 @@ class _OrderPanelState extends State<OrderPanel> {
     final item = _item;
     String label(StockItem product) =>
         l.localeName == 'sw' ? product.nameSw : product.nameEn;
-    final request = _request;
+    final request = _request ?? _saved;
+    final past = widget.resume;
     return Scaffold(
       appBar: AppBar(
-        title: Text(l.newPurchase),
+        title: Text(past == null ? l.newPurchase : l.purchaseHistory),
         leading: IconButton(
           tooltip: MaterialLocalizations.of(context).backButtonTooltip,
           onPressed: _step == _Step.sending ? null : _back,
@@ -215,6 +225,31 @@ class _OrderPanelState extends State<OrderPanel> {
                   if (_invalid) Text(l.badLine),
                   FilledButton(onPressed: _add, child: Text(l.addLine)),
                 ] else ...[
+                  if (past != null) ...[
+                    Text(past.id),
+                    if (past.supplier != null) Text(past.supplier!),
+                    if (past.latest.assignmentId != null) ...[
+                      Text(l.deliveryReference),
+                      SelectableText(past.latest.assignmentId!),
+                    ],
+                    for (final row in past.lines)
+                      Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                l.localeName == 'sw' ? row.nameSw : row.nameEn,
+                                style: Theme.of(context).textTheme.titleMedium,
+                              ),
+                              Text(showQuantity(row.thousandths, row.unit)),
+                              Text(l.kesAmount(formatStockCents(row.cents))),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
                   if (_supplier != null)
                     ListTile(
                       title: Text(_supplier!.name),
@@ -312,6 +347,7 @@ class _OrderPanelState extends State<OrderPanel> {
                           child: Text(l.orderReceive),
                         ),
                       if (_saved!.action == OrderAction.purchase &&
+                          _saved!.assignmentId == null &&
                           directory != null)
                         FilledButton.tonal(
                           onPressed: () => _go(_Step.assign),

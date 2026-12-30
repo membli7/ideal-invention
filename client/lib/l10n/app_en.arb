@@ -202,5 +202,11 @@
   "assignSaved": "Assigned. Share this delivery reference with the attendant.",
   "assignFailed": "Could not load attendants.",
   "assignConflict": "Assignment declined. Check the purchase before trying again.",
-  "assignedTitle": "Delivery assigned"
+  "assignedTitle": "Delivery assigned",
+  "purchaseHistory": "Purchase history",
+  "noHistory": "No purchases found.",
+  "historyError": "Could not load purchases.",
+  "historyRefresh": "Refresh purchases",
+  "historyAssigned": "Assigned to an attendant",
+  "deliveryReference": "Delivery reference"
 }

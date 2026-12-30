@@ -9,6 +9,7 @@ import 'adjustment_panel.dart';
 import 'assignment.dart';
 import 'deliveries.dart';
 import 'delivery_panel.dart';
+import 'history_panel.dart';
 import 'order.dart';
 import 'order_panel.dart';
 import 'quantity.dart';
@@ -26,6 +27,7 @@ class StockPanel extends StatefulWidget {
     required this.load,
     required this.adjust,
     this.order,
+    this.history,
     this.deliveries,
     this.assignments,
     this.pick,
@@ -38,6 +40,7 @@ class StockPanel extends StatefulWidget {
   final bool owner;
   final Future<StockPage> Function(StockQuery) load;
   final Future<void> Function(Adjustment)? adjust;
+  final Future<HistoryPage> Function(HistoryQuery)? history;
   final AssignmentDirectory? assignments;
   final DeliveryInbox? deliveries;
   final SupplierDirectory? suppliers;
@@ -51,6 +54,8 @@ class StockPanel extends StatefulWidget {
 }
 
 class _StockPanelState extends State<StockPanel> {
+  PastPurchase? _resume;
+  bool _history = false;
   bool _inbox = false;
   bool _purchasing = false;
   bool _showSuppliers = false;
@@ -114,10 +119,28 @@ class _StockPanelState extends State<StockPanel> {
     final directory = widget.suppliers;
     final order = widget.owner ? widget.order : null;
     final pick = widget.pick;
+    final history = widget.owner ? widget.history : null;
+    if (_history && history != null) {
+      return HistoryPanel(
+        shop: widget.shop,
+        load: history,
+        onDenied: widget.onDenied,
+        onClose: () {
+          setState(() => _history = false);
+          _open(null);
+        },
+        onOpen: (saved) => setState(() {
+          _resume = saved;
+          _history = false;
+          _purchasing = true;
+        }),
+      );
+    }
     if (_purchasing && order != null && directory != null) {
       return OrderPanel(
         shop: widget.shop,
         write: order,
+        resume: _resume,
         assignments: widget.assignments,
         suppliers: directory,
         onDenied: widget.onDenied,
@@ -133,7 +156,10 @@ class _StockPanelState extends State<StockPanel> {
           onDenied: widget.onDenied,
         ),
         onClose: () {
-          setState(() => _purchasing = false);
+          setState(() {
+            _purchasing = false;
+            _resume = null;
+          });
           _open(null);
         },
       );
@@ -211,6 +237,17 @@ class _StockPanelState extends State<StockPanel> {
                       _purchasing = true;
                     }),
                     child: Text(labels.newPurchase),
+                  ),
+                if (history != null &&
+                    order != null &&
+                    directory != null &&
+                    page != null)
+                  TextButton(
+                    onPressed: () => setState(() {
+                      _page = null;
+                      _history = true;
+                    }),
+                    child: Text(labels.purchaseHistory),
                   ),
                 if (widget.owner)
                   FilledButton.tonal(

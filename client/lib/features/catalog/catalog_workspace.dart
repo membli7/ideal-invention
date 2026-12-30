@@ -21,6 +21,7 @@ final class CatalogWorkspace {
     this.stock,
     this.adjust,
     this.order,
+    this.history,
     this.deliveries,
     this.assignments,
     this.suppliers,
@@ -28,6 +29,7 @@ final class CatalogWorkspace {
        photos = PhotoWorkspace(read: read, write: write);
   final Future<StockPage> Function(StockQuery)? stock;
   final Future<void> Function(Adjustment)? adjust;
+  final Future<HistoryPage> Function(HistoryQuery)? history;
   final AssignmentDirectory? assignments;
   final DeliveryInbox? deliveries;
   final SupplierDirectory? suppliers;

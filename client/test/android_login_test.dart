@@ -8,6 +8,7 @@ import 'package:http/testing.dart';
 import 'package:ideal_invention/main.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'support/purchases.dart';
 import 'support/csv.dart';
 import 'support/jpeg.dart';
 import 'support/products.dart';
@@ -75,6 +76,14 @@ void main() {
         androidOrigin: origin,
         clientFactory: () => MockClient((r) async {
           expect(r.url.origin, 'https://shop.example.test');
+          if (r.url.path.endsWith('/stock') ||
+              r.url.path.endsWith('/purchase-history')) {
+            expect(r.headers['authorization'], 'Bearer ${'a' * 43}');
+            expect(r.method, 'GET');
+            return r.url.path.endsWith('/stock')
+                ? purchaseReply({'stock': [], 'next': null})
+                : historyReply('open');
+          }
           if (r.url.path ==
               '/shops/12345678-1234-4234-8234-123456789abc/products/12345678-1234-4234-8234-123456789abc/photo') {
             expect(r.headers['authorization'], 'Bearer ${'a' * 43}');
@@ -399,6 +408,39 @@ void main() {
       expect(find.text('Save photo'), findsNothing);
     },
   );
+  for (final sw in [true, false]) {
+    testWidgets('background lock clears owner purchase history sw=$sw', (
+      t,
+    ) async {
+      await start(t, sw ? 'sw' : 'en');
+      await submit(t, phone);
+      await submit(t, code);
+      await submit(t, pin);
+      await authorize(t);
+      for (final title in [
+        sw ? 'Maduka' : 'Shops',
+        'Duka',
+        sw ? 'Bidhaa zilizopo' : 'Stock',
+        sw ? 'Ununuzi uliopita' : 'Purchase history',
+      ]) {
+        final target = find.text(title);
+        await t.ensureVisible(target);
+        await t.pump();
+        expect(target.hitTestable(), findsOneWidget);
+        await t.tap(target);
+        await t.pumpAndSettle();
+      }
+      expect(find.text('KES 1.21'), findsOneWidget);
+      expect(find.text('Tea farm'), findsOneWidget);
+      await resume(t);
+      expect(find.text('Tea farm'), findsNothing);
+      expect(find.textContaining('KES'), findsNothing);
+      expect(field, findsOneWidget);
+      await authorize(t);
+      expect(find.text('Tea farm'), findsNothing);
+      expect(find.textContaining('KES'), findsNothing);
+    });
+  }
   testWidgets('background lock drops a product edit draft', (t) async {
     await start(t, 'en');
     await submit(t, phone);

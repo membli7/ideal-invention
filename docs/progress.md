@@ -2895,3 +2895,40 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   web build, deploy checks, types, lint and required scans. Hosted jobs
   and physical device unverified. Next wire bilingual owner history to
   review, receipt, assignment and reversal. T6 stays open.
+
+## 2026-12-30 · T6 · Reopen saved purchases in English and Swahili
+
+- Recovered main at 52aa381 (tree 59e35bf) after scratch cleanup.
+  Read all three project files. Rebuilt the uncommitted screen and
+  tests. Require owner-only review, exact KES amounts, Nairobi time,
+  assignment state, explicit receipt or reversal and safe recovery
+  after a failed page load. No repost when reopening a purchase.
+- flutter test --no-pub test/{android,browser}_login_test.dart
+  --name 'purchase history|stock, paging' failed 14 cases before the
+  screen existed. Expanded stock, delivery, supplier, history and lock
+  selection passed 35 on VM. The normal Chromium launcher could not
+  open its socket. Repeated --platform chrome using checksum-verified
+  Chromium Headless Shell on isolated loopback. All 32 focused browser
+  cases passed at 320 by 568. Mock HTTP only. External font requests
+  blocked. Reviewed access loss, clearing prices on lock, signed paging,
+  lost replies with identical retry IDs and already reversed receipts.
+- Clean make check passed 53 tests with 409 subtests, 274 Flutter
+  tests, web build, typing, lint, deployment checks and all mandatory
+  scans. No endpoint or schema changes. On disposable PostgreSQL 19.0,
+  manage.py makemigrations --check --dry-run showed no changes.
+  test accounts passed 59. Migrated empty through purchases 0007,
+  then migrate to latest passed. All 136 restricted role checks from
+  tools/check_services.sh passed including concurrent receipts, counts,
+  reversals, role separation, history and low stock. A separate script
+  with seed 20261230 checked 25,000 valuation and reversal scenarios
+  against Decimal half-up at precision 80. No live services used.
+- flutter test --no-pub --coverage --concurrency=2 passed all 274.
+  LCOV measured 4008/4248 overall, 1322/1394 purchases and 83/83
+  history panel lines. Physical hardware and fluent Swahili review
+  unverified. New Swahili marked needs-review. Daybreak reported
+  credits_exhausted. No paid action. The previous 9dd9b8e retry
+  passed. 52aa381 failed to start DDS before the restart test.
+  Retried in a fresh hosted job, leaving install protection intact.
+- Next verify both hosted jobs on the new head, reconcile T6 evidence
+  and mark it complete only on success. Then start T7 with failing
+  tests for balanced journal sequences and exact reversal.

@@ -13,6 +13,7 @@ import 'package:material_ui/material_ui.dart';
 import 'support/csv.dart';
 import 'support/jpeg.dart';
 import 'support/products.dart';
+import 'support/purchases.dart';
 
 void main() {
   const current = {
@@ -72,6 +73,7 @@ void main() {
         return shops(r);
       if (path == '/shops/${other["id"]}/products' ||
           path == '/shops' ||
+          path == '/shops/${current["id"]}/purchase-history' ||
           path == '/shops/${current["id"]}/stock' ||
           path == '/shops/${current["id"]}/deliveries' ||
           path == '/shops/${current["id"]}/memberships' ||
@@ -370,6 +372,119 @@ void main() {
       await tap(t, sw ? 'Rudi kwenye bidhaa' : 'Back to stock');
       expect(t.takeException(), isNull);
     });
+    for (final state in ['open', 'received', 'reversed', 'revoked', 'paging']) {
+      testWidgets('purchase history $state sw=$sw', (t) async {
+        signedIn = true;
+        final posts = <String>[];
+        final cursors = <String?>[];
+        final history = sw ? 'Ununuzi uliopita' : 'Purchase history';
+        final receive = sw ? 'Pokea bidhaa' : 'Receive goods';
+        final reverse = sw ? 'Tengua upokeaji' : 'Reverse receipt';
+        final assign = sw ? 'Mkabidhi mhudumu' : 'Assign to attendant';
+        shops = (r) async {
+          final path = r.url.pathSegments.last;
+          if (path == 'shops') return page('Demo');
+          if (path == 'products') return productList(owner: true, hint: '1');
+          if (path == 'stock')
+            return purchaseReply({'stock': [], 'next': null});
+          if (path == 'purchase-history') {
+            expect(r.method, 'GET');
+            if (state == 'revoked') return http.Response('', 403);
+            cursors.add(r.url.queryParameters['cursor']);
+            if (state == 'paging') {
+              if (cursors.length == 1)
+                return historyReply(state, next: 'page:2');
+              if (cursors.length == 2) throw http.ClientException('offline');
+              if (cursors.length == 3) return http.Response('', 400);
+              if (cursors.length == 4) return historyReply('empty');
+            }
+            return historyReply(state);
+          }
+          expect(
+            path,
+            state == 'open' ? 'receipts-of-stock' : 'receipt-reversals',
+          );
+          expect(r.method, 'POST');
+          posts.add(r.body);
+          if (posts.length == 1) throw http.ClientException('lost');
+          return http.Response(
+            jsonEncode({'id': jsonDecode(r.body)['request_id']}),
+            201,
+            headers: {'content-type': 'application/json'},
+          );
+        };
+        await start(t, sw);
+        await tap(t, sw ? 'Maduka' : 'Shops');
+        await tap(t, 'Demo');
+        await tap(t, sw ? 'Bidhaa zilizopo' : 'Stock');
+        await tap(t, history);
+        if (state == 'revoked') {
+          expect(find.text(history), findsNothing);
+          expect(find.textContaining('KES'), findsNothing);
+          return;
+        }
+        expect(find.textContaining('00:10:00'), findsOneWidget);
+        if (state == 'paging') {
+          await tap(t, sw ? 'Ukurasa unaofuata' : 'Next page');
+          expect(find.text('Tea farm'), findsNothing);
+          expect(find.textContaining('KES'), findsNothing);
+          expect(
+            find.text(sw ? 'Hakuna muunganisho.' : 'No connection.'),
+            findsOneWidget,
+          );
+          await tap(t, sw ? 'Jaribu tena' : 'Try again');
+          expect(
+            find.text(
+              sw
+                  ? 'Imeshindikana kupakia ununuzi.'
+                  : 'Could not load purchases.',
+            ),
+            findsOneWidget,
+          );
+          await tap(t, sw ? 'Ukurasa wa kwanza' : 'First page');
+          expect(
+            find.text(
+              sw ? 'Hakuna ununuzi uliopatikana.' : 'No purchases found.',
+            ),
+            findsOneWidget,
+          );
+          await tap(t, sw ? 'Onyesha ununuzi upya' : 'Refresh purchases');
+          expect(cursors, [null, 'page:2', 'page:2', null, null]);
+        }
+        await tap(t, 'Tea farm');
+        expect(find.text(sw ? 'Chai' : 'Tea'), findsOneWidget);
+        expect(find.text('1.250 kg'), findsOneWidget);
+        expect(
+          find.text(receive),
+          state == 'open' || state == 'paging' ? findsOneWidget : findsNothing,
+        );
+        expect(
+          find.text(assign),
+          state == 'open' ? findsOneWidget : findsNothing,
+        );
+        expect(
+          find.text(reverse),
+          state == 'received' ? findsOneWidget : findsNothing,
+        );
+        expect(posts, isEmpty);
+        if (state == 'paging') expect(find.text(assignmentId), findsOneWidget);
+        if (state == 'open' || state == 'received') {
+          await tap(t, state == 'open' ? receive : reverse);
+          expect(posts, isEmpty);
+          await tap(t, sw ? 'Thibitisha' : 'Confirm');
+          expect(posts, hasLength(1));
+          await tap(t, sw ? 'Jaribu tena' : 'Try again');
+          expect(posts, hasLength(2));
+          expect(posts.first, posts.last);
+          final data = jsonDecode(posts.first);
+          expect(
+            data[state == 'open' ? 'purchase_id' : 'receipt_id'],
+            state == 'open' ? purchaseId : receiptId,
+          );
+        }
+        expect(t.takeException(), isNull);
+      });
+    }
     testWidgets('purchase review, receipt and reversal sw=$sw', (t) async {
       signedIn = true;
       Future<void> action(String label) async {
@@ -691,6 +806,10 @@ void main() {
         expect(
           find.text(sw ? 'Mizigo yangu' : 'My deliveries'),
           owner ? findsNothing : findsOneWidget,
+        );
+        expect(
+          find.text(sw ? 'Ununuzi uliopita' : 'Purchase history'),
+          owner ? findsOneWidget : findsNothing,
         );
         expect(seen.single, isEmpty);
         expect(find.text(sw ? 'Chai' : 'Tea'), findsOneWidget);
