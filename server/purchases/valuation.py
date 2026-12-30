@@ -6,7 +6,7 @@ from decimal import Decimal
 from catalog.models import MAX_QUANTITY
 
 
-def _units(quantity: Decimal) -> int:
+def quantity_thousandths(quantity: Decimal) -> int:
     if (
         not isinstance(quantity, Decimal)
         or not quantity.is_finite()
@@ -31,7 +31,8 @@ def _check_cents(value: int) -> None:
         raise ValueError
 
 
-def _allocate(value: int, part: int, total: int) -> int:
+def rounded_ratio(value: int, part: int, total: int) -> int:
+    """Round a nonnegative ratio once. Sales may exceed the stock on hand."""
     quotient, remainder = divmod(value * part, total)
     return quotient + int(2 * remainder >= total)
 
@@ -42,7 +43,7 @@ class Stock:
     value_cents: int | None
 
     def __post_init__(self) -> None:
-        units = _units(self.quantity)
+        units = quantity_thousandths(self.quantity)
         if self.value_cents is not None:
             _check_cents(self.value_cents)
         if units < 0 and self.value_cents is not None:
@@ -53,13 +54,13 @@ class Stock:
 
     def cost_for(self, quantity: Decimal) -> int | None:
         """Allocate at the current ratio. Nonpositive stock has no current ratio."""
-        part = _units(quantity)
+        part = quantity_thousandths(quantity)
         if part <= 0:
             raise ValueError
-        total = _units(self.quantity)
+        total = quantity_thousandths(self.quantity)
         if self.value_cents is None or total <= 0:
             return None
-        cost = _allocate(self.value_cents, part, total)
+        cost = rounded_ratio(self.value_cents, part, total)
         _check_cents(cost)
         return cost
 
@@ -79,16 +80,16 @@ class Receipt:
 
 
 def receive(before: Stock, quantity: Decimal, cost_cents: int) -> Receipt:
-    added = _units(quantity)
+    added = quantity_thousandths(quantity)
     if added <= 0:
         raise ValueError
     _check_cents(cost_cents)
-    opening = _units(before.quantity)
+    opening = quantity_thousandths(before.quantity)
     closing = opening + added
     covered = min(added, max(0, -opening))
     if covered:
         # Value only the units left on hand. Keep the residual for reconciliation.
-        retained = _allocate(cost_cents, added - covered, added)
+        retained = rounded_ratio(cost_cents, added - covered, added)
         value = retained if closing >= 0 else None
         reconcile = cost_cents - retained
     else:
@@ -101,8 +102,8 @@ def receive(before: Stock, quantity: Decimal, cost_cents: int) -> Receipt:
 
 def adjust(before: Stock, reason: str, quantity: Decimal) -> Stock:
     """A count replaces the quantity. Losses remove the stated quantity."""
-    opening = _units(before.quantity)
-    amount = _units(quantity)
+    opening = quantity_thousandths(before.quantity)
+    amount = quantity_thousandths(quantity)
     if reason == "count" and amount >= 0:
         closing = amount
     elif reason in ("damage", "theft", "expiry") and amount > 0:
@@ -115,5 +116,5 @@ def adjust(before: Stock, reason: str, quantity: Decimal) -> Stock:
         return Stock(Decimal(0), 0)
     if closing < 0 or closing > opening or before.value_cents is None:
         return Stock(_quantity(closing), None)
-    removed = _allocate(before.value_cents, opening - closing, opening)
+    removed = rounded_ratio(before.value_cents, opening - closing, opening)
     return Stock(_quantity(closing), before.value_cents - removed)

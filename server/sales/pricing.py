@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 from catalog.models import MAX_CENTS
-from purchases.valuation import Stock
+from purchases.valuation import Stock, quantity_thousandths, rounded_ratio
 
 
 @dataclass(frozen=True, slots=True)
@@ -31,12 +31,6 @@ def amount_sale(cents: int) -> AmountSale:
     return AmountSale(cents)
 
 
-def _thousandths(quantity: Decimal) -> int:
-    # Stock and cost_for validate precision before this conversion.
-    numerator, denominator = quantity.as_integer_ratio()
-    return numerator * 1000 // denominator
-
-
 def price_item(
     before: Stock,
     unit_price_cents: int,
@@ -54,12 +48,12 @@ def price_item(
             raise ValueError
         basis = last_known
     cost = basis.cost_for(quantity)
-    sold = _thousandths(quantity)
-    gross = (sold * unit_price_cents + 500) // 1000
+    sold = quantity_thousandths(quantity)
+    gross = rounded_ratio(unit_price_cents, sold, 1000)
     if type(discount_cents) is not int or not 0 <= discount_cents <= gross < 2**63:
         raise ValueError
 
-    remaining = _thousandths(before.quantity) - sold
+    remaining = quantity_thousandths(before.quantity) - sold
     value = None
     if remaining == 0:
         value = 0

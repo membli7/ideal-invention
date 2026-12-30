@@ -3239,3 +3239,27 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   Customer membership and ownership must be checked in the posting
   transaction. Next test partial return allocation, excess quantities,
   final residual cents and preservation of unknown line costs.
+
+## 2026-12-30 · T8 · Partial item returns
+
+- Require cumulative refunds and cost reversals to equal original line
+  amounts on full return, regardless of partitioning. Reject excess or
+  invalid quantities. Preserve an unknown cost. The first python -m
+  pytest -q tests/test_sale_returns.py failed on missing sales.returns.
+  Implemented cumulative half-up shares using the original sale line.
+  Reused the purchase quantity and rounding helpers in sales pricing
+  and returns. The purchase calculation itself is unchanged.
+- All five return tests passed. Independent Decimal comparison covered
+  24,800 return intervals without differences. The focused line trace
+  covered 28/28 executable return lines. Fresh PostgreSQL 19 migrate,
+  schema drift check, test accounts (59) and restricted tests (150)
+  passed on these sources. No new endpoint or schema. Reviewed the
+  diff and the caller's responsibility to lock and authorize returns.
+- Clean make check passed 73 tests, 451 subtests, 282 Flutter tests,
+  web build, lint, types, deployment checks and mandatory local scans.
+  Hosted checks pending. T8 remains in progress. Next reconcile hosted
+  results, then write tests for idempotent shop-scoped sale creation,
+  starting with amount-only sales. Require balanced payment journals,
+  deny arbitrary account IDs and keep attendant reads cost-free. Sales
+  persistence, inventory linkage, customer validation, refund posting,
+  receipts, endpoints and client workflows remain unverified.

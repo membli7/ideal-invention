@@ -184,3 +184,18 @@ Keep the known cost subtotal for posting and mark total COGS incomplete
 when any line lacks a basis, even if discounted to zero. Track revenue
 without cost separately from amount-only revenue because a priced
 product can also lack a cost.
+
+## T8 · Partial item returns
+
+For a sale line with original quantity Q and discounted revenue R, the
+refund for increasing the returned quantity from A to B is the difference
+between round(R × B / Q) and round(R × A / Q). Use half-up integer cents.
+Apply the same rule independently to the stored original COGS if known.
+This keeps the cumulative refund independent of how many requests split it.
+At B = Q the entire original amount has been allocated.
+
+Read A from prior accepted returns under a lock. Require 0 ≤ A < B ≤ Q.
+Never derive amounts from a new selling price or today's stock. Only
+restore the allocated cost to inventory for goods that can be resold.
+Unknown cost remains unknown. A return may affect quantity without
+moving money when its allocated refund is zero.
