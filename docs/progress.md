@@ -2973,3 +2973,28 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   git diff --check and make check-secrets. Physical devices, human
   Swahili review and Daybreak remain unverified. Next write failing
   T7 tests for journal balance and exact reversal across sequences.
+
+## 2026-12-30 · T7 · Balance and invert journals
+
+- Verified a8a9c91 and its archive tree. Start with immutable journal
+  arithmetic. Require one positive bigint side per line, integer cents,
+  equal debits and credits and at least two distinct account IDs. This
+  last rule rejects a self-transfer with no economic effect. Preserve
+  each original allocation on reversal. No database posting yet.
+- python -m pytest -q tests/test_journal.py failed on missing ledger.
+  Four tests and 21 subtests now pass. Checked each prefix and complete
+  unwind of 1,024 five-event sequences. A scratch Python check with
+  seed 20261230 also exercised 200 sequences of 100 split journals,
+  their inverses and 20,000 one-cent mismatches. All passed. Standard
+  library trace recorded all 35 executable source lines in journal.py.
+- First clean make check caught TRY004 and two B010 findings. Grouped
+  entry validation and exercised both immutable fields in subtests.
+  Focused Ruff and strict mypy passed. Reviewed the diff. Clean rerun
+  passed 57 tests with 430 subtests, 274 Flutter tests, web build,
+  deployment checks, formatting, lint, types and mandatory scans.
+- No migration, public endpoint or new dependency. Arithmetic cannot
+  authorize accounts or prevent a second reversal in storage. Hosted
+  results for this step pending. Next write restricted-role tests for
+  shop-owned ledger accounts, foreign-shop denial and owner-only access,
+  then implement the account schema with forced row-level security.
+  Opening balances, atomic posting and linked reversals remain open.
