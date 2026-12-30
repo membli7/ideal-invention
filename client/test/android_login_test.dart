@@ -407,10 +407,15 @@ void main() {
     await authorize(t);
     for (final title in ['Shops', 'Duka', 'Edit']) {
       await t.ensureVisible(find.text(title));
+      await t.pump();
+      expect(find.text(title).hitTestable(), findsOneWidget);
       await t.tap(find.text(title));
       await t.pumpAndSettle();
     }
+    expect(find.text('English name'), findsOneWidget);
+    expect(t.widget<TextField>(field.first).controller!.text, 'Milk');
     await t.enterText(find.byType(TextField).first, 'Local draft');
+    expect(t.widget<TextField>(field.first).controller!.text, 'Local draft');
     await resume(t);
     expect(find.text('Local draft'), findsNothing);
     expect(find.text('Milk'), findsNothing);

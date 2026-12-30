@@ -2827,3 +2827,17 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
 - Next test owner assignment after a saved purchase. Show the selected
   account ID for explicit confirmation and display the assignment
   reference on success. T6 remains open.
+
+## 2026-12-30 · T6 · Verify draft removal on Android lock
+
+- Verified 9dd9b8e. flutter test --no-pub test/android_login_test.dart
+  --name 'background lock drops a product edit draft' failed after
+  requiring the English name field. The previous tap missed Edit
+  and entered text in the catalog search box. Pump after scrolling,
+  require each action to be hittable and check both the original
+  value and actual draft before locking. The focused test passed.
+- Reviewed the test-only diff. No production or permission changes.
+  Clean make check passed 53 tests with 400 subtests, 257 Flutter
+  tests without the missed tap warning, deployment checks, web build,
+  lint, types and mandatory scans. Hardware lock behavior unverified.
+  Next finish the owner assignment UI and test both languages.
