@@ -2,6 +2,7 @@ import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/generated/app_localizations.dart';
+import '../purchases/deliveries.dart';
 import '../purchases/suppliers.dart';
 import '../shell/directory.dart';
 import 'android_auth_api.dart';
@@ -84,6 +85,7 @@ class _AndroidLoginState extends State<AndroidLogin>
         stock: session.stock,
         adjust: session.adjust,
         order: session.order,
+        deliveries: DeliveryInbox(session.deliveries, session.receive),
         suppliers: SupplierDirectory(session.suppliers, session.createSupplier),
       );
       if (!_eraseFailed) _stored = _probe(session);

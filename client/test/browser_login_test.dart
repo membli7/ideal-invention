@@ -73,6 +73,7 @@ void main() {
       if (path == '/shops/${other["id"]}/products' ||
           path == '/shops' ||
           path == '/shops/${current["id"]}/stock' ||
+          path == '/shops/${current["id"]}/deliveries' ||
           path == '/shops/${current["id"]}/suppliers' ||
           path == '/shops/${current["id"]}/purchases' ||
           path == '/shops/${current["id"]}/receipts-of-stock' ||
@@ -163,6 +164,116 @@ void main() {
   }
 
   for (final sw in [false, true]) {
+    for (final mode in ['success', 'conflict', 'revoked']) {
+      testWidgets('attendant delivery $mode sw=$sw', (t) async {
+        signedIn = true;
+        final writes = <String>[];
+        var history = false;
+        int stockReads = 0;
+        const product = '12345678-1234-4234-8234-123456789def';
+        http.Response reply(Object value, [int status = 200]) =>
+            http.Response.bytes(
+              utf8.encode(jsonEncode(value)),
+              status,
+              headers: {'content-type': 'application/json'},
+            );
+        shops = (r) async {
+          final path = r.url.pathSegments.last;
+          if (path == 'shops') return page('Demo');
+          if (path == 'products') return productList(owner: false);
+          if (path == 'stock') {
+            if (++stockReads > 1 && mode == 'revoked')
+              return http.Response('', 403);
+            return reply({
+              'stock': [
+                {
+                  'id': product,
+                  'name_en': 'Tea',
+                  'name_sw': 'Chai',
+                  'unit': 'kg',
+                  'quantity_thousandths': '0',
+                  'negative': false,
+                  'sell_price_cents': '100',
+                },
+              ],
+              'next': null,
+            });
+          }
+          if (path == 'deliveries') {
+            final next = r.url.queryParameters['cursor'];
+            return reply({
+              'deliveries': [
+                {
+                  'id': next == null ? other['id'] : current['id'],
+                  'confirmed_by_me': next == null || history,
+                  'items': [
+                    {
+                      'product_id': product,
+                      'unit': 'kg',
+                      'quantity_thousandths': '1250',
+                    },
+                  ],
+                },
+              ],
+              'next': next == null ? 'more' : null,
+            });
+          }
+          expect(path, 'receipts-of-stock');
+          writes.add(r.body);
+          if (mode == 'conflict') return http.Response('', 409);
+          if (writes.length == 1) throw http.ClientException('lost');
+          history = true;
+          return reply({'id': jsonDecode(r.body)['request_id']}, 201);
+        };
+        await start(t, sw);
+        await tap(t, sw ? 'Maduka' : 'Shops');
+        await tap(t, 'Demo');
+        await tap(t, sw ? 'Bidhaa zilizopo' : 'Stock');
+        final title = sw ? 'Mizigo yangu' : 'My deliveries';
+        final check = sw ? 'Hesabu bidhaa' : 'Count items';
+        final done = sw ? 'Ulishathibitisha' : 'Confirmed by you';
+        final confirm = sw ? 'Thibitisha' : 'Confirm';
+        final review = sw ? 'Kagua' : 'Review';
+        await tap(t, title);
+        expect(find.text(done), findsOneWidget);
+        expect(find.text(check), findsNothing);
+        await tap(t, sw ? 'Ukurasa unaofuata' : 'Next page');
+        await tap(t, check);
+        if (mode == 'revoked') {
+          expect(find.text(title), findsNothing);
+          expect(find.byType(TextField), findsNothing);
+          expect(writes, isEmpty);
+          return;
+        }
+        expect(find.text(sw ? 'Chai' : 'Tea'), findsOneWidget);
+        expect(find.textContaining('KES'), findsNothing);
+        await t.enterText(find.byType(TextField), '1.249');
+        await tap(t, review);
+        expect(find.text(confirm), findsNothing);
+        await t.enterText(find.byType(TextField), '1.25');
+        await tap(t, review);
+        expect(writes, isEmpty);
+        expect(find.text('1.250 kg'), findsOneWidget);
+        expect(find.text(current['id']! as String), findsOneWidget);
+        await tap(t, confirm);
+        expect(writes, hasLength(1));
+        expect(jsonDecode(writes.first)['quantities'], {product: '1250'});
+        expect(find.byType(TextField), findsNothing);
+        if (mode == 'success') {
+          await tap(t, sw ? 'Jaribu tena' : 'Try again');
+          expect(writes, hasLength(2));
+          expect(writes.first, writes.last);
+          expect(find.text(done), findsOneWidget);
+          expect(find.text(check), findsNothing);
+        } else {
+          expect(find.text(confirm), findsNothing);
+          expect(find.text(sw ? 'Jaribu tena' : 'Try again'), findsNothing);
+          await tap(t, sw ? 'Rudi kwenye bidhaa' : 'Back to stock');
+          expect(stockReads, 3);
+        }
+        expect(t.takeException(), isNull);
+      });
+    }
     testWidgets('purchase review, receipt and reversal sw=$sw', (t) async {
       signedIn = true;
       Future<void> action(String label) async {
@@ -481,6 +592,10 @@ void main() {
         await tap(t, sw ? 'Maduka' : 'Shops');
         await tap(t, 'Demo');
         await tap(t, sw ? 'Bidhaa zilizopo' : 'Stock');
+        expect(
+          find.text(sw ? 'Mizigo yangu' : 'My deliveries'),
+          owner ? findsNothing : findsOneWidget,
+        );
         expect(seen.single, isEmpty);
         expect(find.text(sw ? 'Chai' : 'Tea'), findsOneWidget);
         expect(find.text('-0.125 kg'), findsOneWidget);

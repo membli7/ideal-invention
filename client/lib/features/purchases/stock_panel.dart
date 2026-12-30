@@ -6,6 +6,8 @@ import '../shell/cents.dart';
 import '../shell/read_page.dart';
 import 'adjustment.dart';
 import 'adjustment_panel.dart';
+import 'deliveries.dart';
+import 'delivery_panel.dart';
 import 'order.dart';
 import 'order_panel.dart';
 import 'quantity.dart';
@@ -23,6 +25,7 @@ class StockPanel extends StatefulWidget {
     required this.load,
     required this.adjust,
     this.order,
+    this.deliveries,
     this.pick,
     required this.suppliers,
     required this.onBack,
@@ -33,6 +36,7 @@ class StockPanel extends StatefulWidget {
   final bool owner;
   final Future<StockPage> Function(StockQuery) load;
   final Future<void> Function(Adjustment)? adjust;
+  final DeliveryInbox? deliveries;
   final SupplierDirectory? suppliers;
   final Future<void> Function(OrderRequest)? order;
   final ValueChanged<StockItem>? pick;
@@ -44,6 +48,7 @@ class StockPanel extends StatefulWidget {
 }
 
 class _StockPanelState extends State<StockPanel> {
+  bool _inbox = false;
   bool _purchasing = false;
   bool _showSuppliers = false;
   StockItem? _selected;
@@ -90,6 +95,19 @@ class _StockPanelState extends State<StockPanel> {
   @override
   Widget build(BuildContext context) {
     final labels = AppLocalizations.of(context)!;
+    final inbox = widget.owner ? null : widget.deliveries;
+    if (_inbox && inbox != null) {
+      return DeliveryPanel(
+        shop: widget.shop,
+        inbox: inbox,
+        stock: widget.load,
+        onDenied: widget.onDenied,
+        onClose: () {
+          setState(() => _inbox = false);
+          _open(null);
+        },
+      );
+    }
     final directory = widget.suppliers;
     final order = widget.owner ? widget.order : null;
     final pick = widget.pick;
@@ -174,6 +192,14 @@ class _StockPanelState extends State<StockPanel> {
                   _low ? labels.lowStock : labels.stockTitle,
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
+                if (inbox != null && page != null)
+                  FilledButton(
+                    onPressed: () => setState(() {
+                      _page = null;
+                      _inbox = true;
+                    }),
+                    child: Text(labels.myDeliveries),
+                  ),
                 if (order != null && directory != null && page != null)
                   FilledButton(
                     onPressed: () => setState(() {

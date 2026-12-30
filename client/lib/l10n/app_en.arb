@@ -184,5 +184,15 @@
   "orderReversed": "Receipt reversed.",
   "backStock": "Back to stock",
   "orderRejected": "Request rejected. Check the stock before trying again.",
-  "orderUnknown": "No confirmation yet. Retry this request before entering anything again."
+  "orderUnknown": "No confirmation yet. Retry this request before entering anything again.",
+  "myDeliveries": "My deliveries",
+  "countDelivery": "Count items",
+  "confirmedDelivery": "Confirmed by you",
+  "deliveryHelp": "Check the delivery reference and count each item before you confirm.",
+  "deliveryEmpty": "No deliveries assigned.",
+  "deliveryLoadFailed": "Could not match this delivery to current stock. Refresh or contact the owner.",
+  "deliveryMismatch": "Check every quantity. Use up to 3 decimal places. Report differences to the owner.",
+  "deliveryRefresh": "Refresh deliveries",
+  "deliveryRejected": "Receipt declined. Check with the owner before trying again.",
+  "deliveryLoading": "Loading deliveries…"
 }

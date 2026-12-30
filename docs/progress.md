@@ -2792,3 +2792,20 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   and physical device behavior unverified.
 - Next connect the attendant inbox and test bilingual count entry,
   confirmation, lost replies, conflict and role loss. T6 stays open.
+
+## 2026-12-30 · T6 · Attendant delivery inbox
+
+- Verified 7c71f0c. flutter test --no-pub test/browser_login_test.dart
+  --name 'attendant delivery|stock|supplier access|purchase review'
+  initially failed eight cases. Two more assertions exposed the missing
+  delivery reference during review. Added the reference and reran.
+  All 20 passed on the VM and with --platform chrome on sandboxed
+  Chromium after flutter gen-l10n refreshed the stale browser test copy.
+- Reviewed role visibility, active shop and session lifetime, exact
+  physical counts, confirmation history, read denial, stale conflict
+  and fixed payload retry. Mocked HTTP on 320 by 568 screens. Swahili
+  remains needs-review. No server changes. No physical device test.
+- Clean make check passed 53 tests with 400 subtests, 255 Flutter
+  tests, web build, lint, types and mandatory scans. Hosted verification
+  pending. Next verify owner selection from active attendants and
+  assignment by membership ID without prices. T6 remains open.

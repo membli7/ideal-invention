@@ -141,3 +141,9 @@ final class DeliveryQuery {
     );
   }
 }
+
+final class DeliveryInbox {
+  const DeliveryInbox(this.load, this.receive);
+  final Future<DeliveryPage> Function(DeliveryQuery) load;
+  final Future<void> Function(DeliveryReceipt) receive;
+}

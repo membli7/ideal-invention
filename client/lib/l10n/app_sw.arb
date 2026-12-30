@@ -665,5 +665,45 @@
   "orderUnknown": "Bado hakuna uthibitisho. Jaribu ombi hili tena kabla ya kuingiza taarifa upya.",
   "@orderUnknown": {
     "description": "needs-review"
+  },
+  "myDeliveries": "Mizigo yangu",
+  "@myDeliveries": {
+    "description": "needs-review"
+  },
+  "countDelivery": "Hesabu bidhaa",
+  "@countDelivery": {
+    "description": "needs-review"
+  },
+  "confirmedDelivery": "Ulishathibitisha",
+  "@confirmedDelivery": {
+    "description": "needs-review"
+  },
+  "deliveryHelp": "Kagua nambari ya mzigo na uhesabu kila bidhaa kabla ya kuthibitisha.",
+  "@deliveryHelp": {
+    "description": "needs-review"
+  },
+  "deliveryEmpty": "Hujapangiwa mzigo.",
+  "@deliveryEmpty": {
+    "description": "needs-review"
+  },
+  "deliveryLoadFailed": "Mzigo haulingani na bidhaa zilizopo. Onyesha upya au wasiliana na mmiliki.",
+  "@deliveryLoadFailed": {
+    "description": "needs-review"
+  },
+  "deliveryMismatch": "Kagua kila kiasi. Tumia hadi desimali 3. Mjulishe mmiliki ikiwa kuna tofauti.",
+  "@deliveryMismatch": {
+    "description": "needs-review"
+  },
+  "deliveryRefresh": "Onyesha mizigo upya",
+  "@deliveryRefresh": {
+    "description": "needs-review"
+  },
+  "deliveryRejected": "Upokeaji umekataliwa. Wasiliana na mmiliki kabla ya kujaribu tena.",
+  "@deliveryRejected": {
+    "description": "needs-review"
+  },
+  "deliveryLoading": "Inapakia mizigo…",
+  "@deliveryLoading": {
+    "description": "needs-review"
   }
 }

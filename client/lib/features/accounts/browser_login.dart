@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/generated/app_localizations.dart';
+import '../purchases/deliveries.dart';
 import '../purchases/suppliers.dart';
 import '../shell/directory.dart';
 import 'browser_auth_api.dart';
@@ -94,6 +95,7 @@ class _BrowserLoginState extends State<BrowserLogin>
                 stock: api.stock,
                 adjust: api.adjust,
                 order: api.order,
+                deliveries: DeliveryInbox(api.deliveries, api.receive),
                 suppliers: SupplierDirectory(api.suppliers, api.createSupplier),
               );
       }
