@@ -6,6 +6,7 @@ import '../shell/cents.dart';
 import '../shell/read_page.dart';
 import 'adjustment.dart';
 import 'adjustment_panel.dart';
+import 'assignment.dart';
 import 'deliveries.dart';
 import 'delivery_panel.dart';
 import 'order.dart';
@@ -26,6 +27,7 @@ class StockPanel extends StatefulWidget {
     required this.adjust,
     this.order,
     this.deliveries,
+    this.assignments,
     this.pick,
     required this.suppliers,
     required this.onBack,
@@ -36,6 +38,7 @@ class StockPanel extends StatefulWidget {
   final bool owner;
   final Future<StockPage> Function(StockQuery) load;
   final Future<void> Function(Adjustment)? adjust;
+  final AssignmentDirectory? assignments;
   final DeliveryInbox? deliveries;
   final SupplierDirectory? suppliers;
   final Future<void> Function(OrderRequest)? order;
@@ -115,6 +118,7 @@ class _StockPanelState extends State<StockPanel> {
       return OrderPanel(
         shop: widget.shop,
         write: order,
+        assignments: widget.assignments,
         suppliers: directory,
         onDenied: widget.onDenied,
         picker: (select, cancel) => StockPanel(

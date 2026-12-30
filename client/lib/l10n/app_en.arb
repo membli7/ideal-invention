@@ -194,5 +194,13 @@
   "deliveryMismatch": "Check every quantity. Use up to 3 decimal places. Report differences to the owner.",
   "deliveryRefresh": "Refresh deliveries",
   "deliveryRejected": "Receipt declined. Check with the owner before trying again.",
-  "deliveryLoading": "Loading deliveries…"
+  "deliveryLoading": "Loading deliveries…",
+  "assignDelivery": "Assign to attendant",
+  "assignHelp": "Select an active attendant by account ID. If unsure, go back.",
+  "assignEmpty": "No active attendants on this page.",
+  "assignReview": "Check the account ID carefully. This attendant can confirm quantities for the whole delivery. You cannot reassign it.",
+  "assignSaved": "Assigned. Share this delivery reference with the attendant.",
+  "assignFailed": "Could not load attendants.",
+  "assignConflict": "Assignment declined. Check the purchase before trying again.",
+  "assignedTitle": "Delivery assigned"
 }

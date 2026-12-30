@@ -705,5 +705,37 @@
   "deliveryLoading": "Inapakia mizigo…",
   "@deliveryLoading": {
     "description": "needs-review"
+  },
+  "assignDelivery": "Mkabidhi mhudumu",
+  "@assignDelivery": {
+    "description": "needs-review"
+  },
+  "assignHelp": "Chagua mhudumu anayetumika kwa kitambulisho cha akaunti. Usipokuwa na uhakika, rudi nyuma.",
+  "@assignHelp": {
+    "description": "needs-review"
+  },
+  "assignEmpty": "Hakuna wahudumu wanaotumika kwenye ukurasa huu.",
+  "@assignEmpty": {
+    "description": "needs-review"
+  },
+  "assignReview": "Kagua kitambulisho cha akaunti kwa makini. Mhudumu huyu anaweza kuthibitisha kiasi cha bidhaa zote kwenye mzigo. Huwezi kumkabidhi mwingine.",
+  "@assignReview": {
+    "description": "needs-review"
+  },
+  "assignSaved": "Umekabidhi mzigo. Mpe mhudumu nambari hii ya mzigo.",
+  "@assignSaved": {
+    "description": "needs-review"
+  },
+  "assignFailed": "Imeshindikana kupakia orodha ya wahudumu.",
+  "@assignFailed": {
+    "description": "needs-review"
+  },
+  "assignConflict": "Ombi la kukabidhi mzigo limekataliwa. Kagua ununuzi kabla ya kujaribu tena.",
+  "@assignConflict": {
+    "description": "needs-review"
+  },
+  "assignedTitle": "Mzigo umekabidhiwa",
+  "@assignedTitle": {
+    "description": "needs-review"
   }
 }

@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../accounts/login_challenge.dart';
 import '../shell/cents.dart';
+import 'assignment.dart';
+import 'assignment_panel.dart';
 import 'order.dart';
 import 'quantity.dart';
 import 'stock_page.dart';
@@ -14,11 +16,13 @@ class OrderPanel extends StatefulWidget {
     super.key,
     required this.shop,
     required this.write,
+    this.assignments,
     required this.picker,
     required this.suppliers,
     required this.onDenied,
     required this.onClose,
   });
+  final AssignmentDirectory? assignments;
   final String shop;
   final Future<void> Function(OrderRequest) write;
   final Widget Function(ValueChanged<StockItem>, VoidCallback) picker;
@@ -31,6 +35,7 @@ class OrderPanel extends StatefulWidget {
 }
 
 enum _Step {
+  assign,
   draft,
   suppliers,
   products,
@@ -131,6 +136,16 @@ class _OrderPanelState extends State<OrderPanel> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
+    final directory = widget.assignments;
+    if (_step == _Step.assign && directory != null) {
+      return AssignmentPanel(
+        purchase: _saved!,
+        directory: directory,
+        onDenied: widget.onDenied,
+        onCancel: () => _go(_Step.saved),
+        onClose: widget.onClose,
+      );
+    }
     if (_step == _Step.products)
       return widget.picker((item) {
         _item = item;
@@ -295,6 +310,12 @@ class _OrderPanelState extends State<OrderPanel> {
                         FilledButton(
                           onPressed: _review,
                           child: Text(l.orderReceive),
+                        ),
+                      if (_saved!.action == OrderAction.purchase &&
+                          directory != null)
+                        FilledButton.tonal(
+                          onPressed: () => _go(_Step.assign),
+                          child: Text(l.assignDelivery),
                         ),
                       if (_saved!.action == OrderAction.receive)
                         OutlinedButton(

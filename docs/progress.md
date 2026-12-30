@@ -2841,3 +2841,22 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   tests without the missed tap warning, deployment checks, web build,
   lint, types and mandatory scans. Hardware lock behavior unverified.
   Next finish the owner assignment UI and test both languages.
+
+## 2026-12-30 · T6 · Assign a saved purchase
+
+- Verified 1988b81. flutter test --no-pub test/browser_login_test.dart
+  --name 'owner assigns' first failed in both languages. The first
+  implementation still showed an action title after success. Corrected
+  it and ran the full focused stock, supplier, purchase and delivery
+  group. All 22 passed on the VM and in isolated Chromium with
+  --platform chrome, using mocked requests.
+- The staff API supplies account IDs only. Reviewed owner access, empty
+  filtered pages, current membership selection, price-free confirmation,
+  a lost response and retry with the original ID. Show the assignment
+  reference after success. Swahili needs review. No new endpoint.
+- Clean make check passed 53 tests with 400 subtests, 259 Flutter tests,
+  deployment checks, typing, lint, web build and all mandatory scans.
+  Old 8114d07 Android retry timed out at VM service connection. Both
+  hosted jobs passed for 7c71f0c and 58fe38a. Latest jobs and hardware
+  unverified. Next add owner-only purchase history with protected
+  paging and server receipt and reversal state. T6 remains open.

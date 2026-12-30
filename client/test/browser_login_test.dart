@@ -74,6 +74,8 @@ void main() {
           path == '/shops' ||
           path == '/shops/${current["id"]}/stock' ||
           path == '/shops/${current["id"]}/deliveries' ||
+          path == '/shops/${current["id"]}/memberships' ||
+          path == '/shops/${current["id"]}/delivery-assignments' ||
           path == '/shops/${current["id"]}/suppliers' ||
           path == '/shops/${current["id"]}/purchases' ||
           path == '/shops/${current["id"]}/receipts-of-stock' ||
@@ -274,6 +276,100 @@ void main() {
         expect(t.takeException(), isNull);
       });
     }
+    testWidgets('owner assigns delivery to an active attendant sw=$sw', (
+      t,
+    ) async {
+      signedIn = true;
+      final writes = <String>[];
+      const recipient = '32345678-1234-4234-8234-123456789abc';
+      const inactive = '42345678-1234-4234-8234-123456789abc';
+      String? purchase;
+      http.Response reply(Object value, [int status = 200]) =>
+          http.Response.bytes(
+            utf8.encode(jsonEncode(value)),
+            status,
+            headers: {'content-type': 'application/json'},
+          );
+      shops = (r) async {
+        final path = r.url.pathSegments.last;
+        if (path == 'shops') return page('Demo');
+        if (path == 'products') return productList(owner: true, hint: '1');
+        if (path == 'stock')
+          return reply({
+            'stock': [
+              {
+                'id': other['id'],
+                'name_en': 'Tea',
+                'name_sw': 'Chai',
+                'unit': 'kg',
+                'quantity_thousandths': '0',
+                'negative': false,
+                'sell_price_cents': '100',
+                'sequence': '0',
+                'value_cents': '0',
+                'reorder_thousandths': '0',
+              },
+            ],
+            'next': null,
+          });
+        if (path == 'memberships') {
+          final more = r.url.queryParameters['cursor'] == 'more';
+          return reply({
+            'memberships': [
+              {
+                'id': other['id'],
+                'user_id': more ? recipient : inactive,
+                'role': 'attendant',
+                'active': more,
+              },
+            ],
+            'next': more ? null : 'more',
+          });
+        }
+        if (path == 'purchases') {
+          purchase = jsonDecode(r.body)['request_id'] as String;
+          return reply({'id': purchase}, 201);
+        }
+        expect(path, 'delivery-assignments');
+        writes.add(r.body);
+        if (writes.length == 1) throw http.ClientException('lost');
+        return reply({'id': jsonDecode(r.body)['request_id']}, 201);
+      };
+      await start(t, sw);
+      await tap(t, sw ? 'Maduka' : 'Shops');
+      await tap(t, 'Demo');
+      await tap(t, sw ? 'Bidhaa zilizopo' : 'Stock');
+      await tap(t, sw ? 'Ununuzi mpya' : 'New purchase');
+      await tap(t, sw ? 'Ongeza bidhaa nyingine' : 'Add item');
+      await tap(t, sw ? 'Chai' : 'Tea');
+      await t.enterText(find.byType(TextField).first, '1.25');
+      await t.enterText(find.byType(TextField).last, '5');
+      await tap(t, sw ? 'Ongeza' : 'Add');
+      await tap(t, sw ? 'Kagua' : 'Review');
+      final assign = sw ? 'Mkabidhi mhudumu' : 'Assign to attendant';
+      final confirm = sw ? 'Thibitisha' : 'Confirm';
+      expect(find.text(assign), findsNothing);
+      await tap(t, confirm);
+      await tap(t, assign);
+      expect(find.text(inactive), findsNothing);
+      await tap(t, sw ? 'Ukurasa unaofuata' : 'Next page');
+      await tap(t, recipient);
+      expect(find.textContaining('KES'), findsNothing);
+      expect(writes, isEmpty);
+      await tap(t, confirm);
+      expect(writes, hasLength(1));
+      expect(find.text(confirm), findsNothing);
+      await tap(t, sw ? 'Jaribu tena' : 'Try again');
+      expect(writes, hasLength(2));
+      expect(writes.first, writes.last);
+      final write = jsonDecode(writes.first);
+      expect(write['purchase_id'], purchase);
+      expect(write['recipient_id'], other['id']);
+      expect(find.text(write['request_id'] as String), findsOneWidget);
+      expect(find.text(assign), findsNothing);
+      await tap(t, sw ? 'Rudi kwenye bidhaa' : 'Back to stock');
+      expect(t.takeException(), isNull);
+    });
     testWidgets('purchase review, receipt and reversal sw=$sw', (t) async {
       signedIn = true;
       Future<void> action(String label) async {
