@@ -169,3 +169,18 @@ value even when the sold goods had unknown cost.
 
 An amount-only sale records positive revenue with unknown cost and no
 inventory movement. Payment and credit allocation are separate from pricing.
+
+## T8 · Split payments
+
+Use one amount-only entry or a basket of priced products. The basket
+must have positive net revenue. Require explicit integer cash, M-Pesa
+and credit shares that sum exactly to that amount. An unpaid difference
+never creates debt automatically. Only cash and M-Pesa are receipts at
+sale time. A credit share requires an owner and a customer reference.
+Resolve that reference under the current shop before accepting a sale.
+Customer management and repayments remain in T13.
+
+Keep the known cost subtotal for posting and mark total COGS incomplete
+when any line lacks a basis, even if discounted to zero. Track revenue
+without cost separately from amount-only revenue because a priced
+product can also lack a cost.

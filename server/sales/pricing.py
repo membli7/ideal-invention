@@ -15,6 +15,7 @@ class AmountSale:
 
 @dataclass(frozen=True, slots=True)
 class PricedItem:
+    discount_cents: int
     revenue_cents: int
     cost_cents: int | None
     after: Stock
@@ -65,4 +66,4 @@ def price_item(
     elif remaining > 0 and before.value_cents is not None and cost is not None:
         value = before.value_cents - cost
     after = Stock(Decimal(f"{remaining}e-3"), value)
-    return PricedItem(gross - discount_cents, cost, after)
+    return PricedItem(discount_cents, gross - discount_cents, cost, after)

@@ -3218,3 +3218,24 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   locked server data, preserve the prior cost basis and check permissions.
   No sale is persisted yet. Next test explicit cash, M-Pesa and credit
   allocation against priced lines and reject attendant discounts or debt.
+
+## 2026-12-30 · T8 · Split payments and credit
+
+- Require explicit amounts that equal the priced basket, owner-only
+  credit and discounts, a customer for credit, and no inferred debt.
+  python -m pytest -q tests/test_sale_payment.py failed on missing
+  sales.payment. Implemented settlement using the server role, priced
+  lines and integer amounts. Amount-only sales stand alone. Partial
+  known costs stay separate from incomplete total cost, even when an
+  unpriced line was fully discounted.
+- All 11 focused pricing and payment tests passed. Trace covered 62/62
+  executable payment lines. Independently enumerated 8,192 tender and
+  role combinations against a 15-cent total. All matched. PostgreSQL
+  fresh migration and drift check passed, as did test accounts (59)
+  and the restricted suite (150). No schema, dependency or API change.
+- Reviewed the diff. Clean make check passed 68 tests, 451 subtests,
+  282 Flutter tests, web build, lint, types, deployment checks and
+  scans. Hosted results pending. No database writes or receipt yet.
+  Customer membership and ownership must be checked in the posting
+  transaction. Next test partial return allocation, excess quantities,
+  final residual cents and preservation of unknown line costs.
