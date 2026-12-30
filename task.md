@@ -113,7 +113,7 @@ Tests: missing translation key fails the build; widget tests in both languages; 
 Tests: duplicates, bad prices, oversized file, spreadsheet formula injection on export.
 
 **T6. Purchases and stock movements**
-- [ ] Suppliers; receive goods; weighted average cost; adjustments with reason (damage, theft,
+- [x] Suppliers; receive goods; weighted average cost; adjustments with reason (damage, theft,
       expiry, count); low-stock list.
 Tests: hand-calculated cost examples; concurrent updates; reversal restores stock and value.
 

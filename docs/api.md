@@ -13,7 +13,10 @@ Reject unknown fields and out-of-scope IDs. Scope lists, previews, media and job
 | GET suppliers | ID and name | ID and name |
 | GET products, GET stock | Includes cost | Active products, price and quantities only |
 | POST products, archive, import preview/confirm, suppliers, purchases, counts, adjustments | Allowed | Denied |
-| POST receipts-of-stock | Receive or value | Quantity and product only against assigned receipt, no cost response |
+| GET purchase-history | Priced orders and receipt state | Denied |
+| GET deliveries | Denied | Own assignments for the current membership version, without costs |
+| POST delivery-assignments, receipt-reversals | Allowed | Denied |
+| POST receipts-of-stock | Receive by purchase ID | Confirm assigned quantities by assignment ID, no cost response |
 | POST sales and GET own receipts | Shop-wide | Sell at server price and view own scoped receipts |
 | POST returns, reversals, adjustments to prices or discounts | Allowed | Denied |
 | GET/POST customers, debts and repayments | Allowed | Denied pending scoped credit workflow |

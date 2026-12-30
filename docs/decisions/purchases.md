@@ -45,8 +45,11 @@ receiving, since an unreceived order does not freeze the catalog.
 
 Receive a complete order in a single shop transaction. Recheck the
 membership and the exact request ID, order and actor for a replay.
-Only the owner path exists so far. No API until assignment and
-corrections are covered. No payments or ledger postings yet.
+The owner submits a purchase ID. An assigned attendant submits
+an assignment ID and the quantities counted. Both routes use the
+same receipt endpoint. The server checks the caller and the order
+inside the transaction. T6 records stock only. Ledger posting and
+payment accounting remain separate work.
 
 Take a [transaction advisory lock](https://www.postgresql.org/docs/19/functions-admin.html#FUNCTIONS-ADVISORY-LOCKS)
 per shop before reading any current balances. Use this same lock for
@@ -120,3 +123,20 @@ execute permission. Forced policies limit that role to the selected
 shop and trigger depth. Run the existing receipt constraint trigger
 immediately within that context, then restore deferred checking.
 Never expose database diagnostics in HTTP responses.
+
+## Reopening a purchase
+
+Owners open purchase history from Stock. The client reads
+`purchase-history` for the selected shop and keeps only the current
+page in memory. Show current product names alongside the recorded
+quantities, units and costs. Use the purchase ID for the order and
+the receipt ID for reversal. Never create a purchase from a history
+row. Reopening, refreshing and changing pages are read-only.
+
+An open purchase permits receipt. Assignment is available only
+before the first assignment. A received order permits a reversal
+request, subject to the server checking the latest movements.
+A reversed order has no remaining stock actions. After a lost
+response, retry the original request ID and body. If a page fails,
+clear the old prices and offer retry or a fresh start on page one.
+Clear the view on access loss or Android lock.

@@ -2932,3 +2932,44 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
 - Next verify both hosted jobs on the new head, reconcile T6 evidence
   and mark it complete only on success. Then start T7 with failing
   tests for balanced journal sequences and exact reversal.
+
+## 2026-12-30 · T6 · Verify purchase recovery and stock acceptance
+
+- Verified e83f7c0 by comparing the remote archive tree with the checked
+  index. The previous 52aa381 Android retry passed on a clean emulator.
+  Reviewed the role table and decisions against the permission tests
+  and client. Two temporary Python documentation assertions failed
+  on the obsolete owner-only description and missing role summary.
+  Both passed after the corrections. tools/check_docs.py passed.
+- Isolated Django test client and PostgreSQL 19.0 with a synthetic
+  two-line purchase. Passed the real history response bytes into the
+  Flutter HistoryQuery via a temporary flutter test --no-pub harness,
+  then sent the generated receipt and reversal payloads through Django
+  twice each. Three history states passed. Exact 9007199254741112-cent
+  total, one movement per product per action, zero restored value,
+  attendant denied each read and reversed order closed. No live HTTP.
+- Repeated four restricted PostgreSQL concurrency tests 20 times with
+  unittest. All 80 passed including simultaneous owner and attendant
+  receipt, duplicate delivery, competing counts and reversal retries.
+  The hand example in tests/test_valuation.py gives 65000 cents over
+  five units, 13000 for one, 26000 for two. Reversal restores stock
+  and value. Supplier, loss, count and low-stock checks passed in the
+  preceding 136-test suite.
+- An extra Chromium run passed 27 cases then failed the filesystem
+  translation check because browsers lack dart:io. Reran the unchanged
+  localization_test.dart on the VM successfully. A temporary browser
+  test compared all 188 generated strings in each locale against ARB
+  values including both placeholders. Both passed alongside all 27
+  cases with --platform chrome. No test or scanner rules changed.
+- Second clean make check passed 53 tests with 409 subtests, 274
+  Flutter tests, web build, formatting, lint, types, deployment checks
+  and security scans. No code or schema changes. Hosted run 52729288508
+  passed the project job including PostgreSQL and Redis. The first
+  emulator failed to start DDS at photo test launch and safely refused
+  to replace an installation. Retried the Android job on a fresh runner.
+  Job 163198668958 passed all seven tests including both process stages
+  and completed the APK manifest check. No safeguard changed.
+- T6 complete. Task checkbox and evidence checked with check_docs.py,
+  git diff --check and make check-secrets. Physical devices, human
+  Swahili review and Daybreak remain unverified. Next write failing
+  T7 tests for journal balance and exact reversal across sequences.
