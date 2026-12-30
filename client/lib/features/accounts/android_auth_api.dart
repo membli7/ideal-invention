@@ -12,6 +12,7 @@ import '../catalog/product_photo.dart';
 import '../catalog/product_query.dart';
 import '../catalog/product_write.dart';
 import '../purchases/adjustment.dart';
+import '../purchases/assignment.dart';
 import '../purchases/confirmation.dart';
 import '../purchases/deliveries.dart';
 import '../purchases/order.dart';
@@ -77,6 +78,12 @@ final class AndroidAuthApi {
   Future<void> order(
     AndroidTokens current,
     OrderRequest write, {
+    required bool Function() active,
+  }) => _create(current, write.path, write.data, write.id, active);
+
+  Future<void> assign(
+    AndroidTokens current,
+    Assignment write, {
     required bool Function() active,
   }) => _create(current, write.path, write.data, write.id, active);
 
@@ -172,6 +179,16 @@ final class AndroidAuthApi {
     access: current.access,
     active: () => !_ended && active(),
   );
+
+  Future<RecipientPage> recipients(
+    AndroidTokens current,
+    RecipientQuery query,
+  ) async {
+    if (_ended) throw const AuthFailure();
+    final page = await query.read(_client, _origin, access: current.access);
+    if (_ended) throw const AuthFailure();
+    return page;
+  }
 
   Future<DeliveryPage> deliveries(
     AndroidTokens current,

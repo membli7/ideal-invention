@@ -8,6 +8,7 @@ import '../catalog/product_photo.dart';
 import '../catalog/product_query.dart';
 import '../catalog/product_write.dart';
 import '../purchases/adjustment.dart';
+import '../purchases/assignment.dart';
 import '../purchases/deliveries.dart';
 import '../purchases/order.dart';
 import '../purchases/stock_page.dart';
@@ -144,6 +145,9 @@ final class AndroidSession implements LocalLock, PhoneLogin {
     (tokens, active) => _api.photo(tokens, query, active: active),
   );
 
+  Future<RecipientPage> recipients(RecipientQuery query) =>
+      _withSession((tokens, _) => _api.recipients(tokens, query));
+
   Future<DeliveryPage> deliveries(DeliveryQuery query) =>
       _withSession((tokens, _) => _api.deliveries(tokens, query));
 
@@ -164,6 +168,10 @@ final class AndroidSession implements LocalLock, PhoneLogin {
 
   Future<void> order(OrderRequest write) => _withSession(
     (tokens, active) => _api.order(tokens, write, active: active),
+  );
+
+  Future<void> assign(Assignment write) => _withSession(
+    (tokens, active) => _api.assign(tokens, write, active: active),
   );
 
   Future<void> receive(DeliveryReceipt write) => _withSession(

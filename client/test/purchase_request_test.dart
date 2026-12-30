@@ -6,6 +6,7 @@ import 'package:http/testing.dart';
 import 'package:ideal_invention/features/accounts/android_auth_api.dart';
 import 'package:ideal_invention/features/accounts/android_vault.dart';
 import 'package:ideal_invention/features/accounts/browser_auth_api.dart';
+import 'package:ideal_invention/features/purchases/assignment.dart';
 import 'package:ideal_invention/features/purchases/order.dart';
 import 'package:ideal_invention/features/purchases/stock_page.dart';
 import 'package:ideal_invention/features/purchases/suppliers.dart';
@@ -63,6 +64,130 @@ void main() {
     return (await SupplierQuery(store).read(client, origin)).items.single;
   }
 
+  const member = '32345678-1234-4234-8234-123456789abc';
+  const user = '42345678-1234-4234-8234-123456789abc';
+  const row = {
+    'id': member,
+    'user_id': user,
+    'role': 'attendant',
+    'active': true,
+  };
+  test('only active shop attendants can be selected for a purchase', () async {
+    Future<RecipientPage> read(
+      List<Object> rows, {
+      String store = shop,
+      String? next,
+    }) => RecipientQuery(store, cursor: 'prev').read(
+      MockClient((_) async => json({'memberships': rows, 'next': next})),
+      origin,
+    );
+    final page = await read([
+      row,
+      {...row, 'id': shop, 'user_id': other, 'role': 'owner'},
+    ], next: 'after');
+    expect(page.next, 'after');
+    expect(page.items.single.userId, user);
+    expect(
+      (await read([
+        {...row, 'active': false},
+      ])).items,
+      isEmpty,
+    );
+    final order = OrderRequest.purchase([OrderLine(await item(), '1', '0')]);
+    final wrong = await read([row], store: other);
+    expect(() => Assignment(order, wrong.items.single), throwsFormatException);
+    expect(
+      () => Assignment(order.receipt(), page.items.single),
+      throwsFormatException,
+    );
+    for (final rows in [
+      [row, row],
+      [
+        row,
+        {...row, 'id': other},
+      ],
+      [
+        {...row, 'role': 'manager'},
+      ],
+      [
+        {...row, 'active': 'true'},
+      ],
+      [
+        {...row, 'phone': 'x'},
+      ],
+      [
+        {...row, 'id': 'x'},
+      ],
+      [
+        {...row, 'user_id': 'x'},
+      ],
+      List.filled(51, row),
+    ]) {
+      await expectLater(read(rows), throwsA(isA<AuthFailure>()));
+    }
+    await expectLater(read([row], next: 'prev'), throwsA(isA<AuthFailure>()));
+  });
+  test(
+    'assign by membership, not user ID, and retry without disclosing cost',
+    () async {
+      final order = OrderRequest.purchase([
+        OrderLine(await item(), '1', '11.35'),
+      ]);
+      final tokens = AndroidTokens('a' * 43, 'b' * 43);
+      final csrf = 'c' * 32;
+      for (final native in [true, false]) {
+        final posts = <String>[];
+        final client = MockClient((r) async {
+          if (r.url.path == '/auth/csrf')
+            return http.Response(
+              '',
+              204,
+              headers: {'set-cookie': 'csrftoken=$csrf; Secure; Path=/'},
+            );
+          expect(
+            r.headers['authorization'],
+            native ? 'Bearer ${tokens.access}' : null,
+          );
+          expect(r.followRedirects, isFalse);
+          if (r.method == 'GET') {
+            expect(r.url.path, '/shops/$shop/memberships');
+            expect(r.url.queryParameters, {'cursor': 'next:1'});
+            return json({
+              'memberships': [row],
+              'next': null,
+            });
+          }
+          expect(r.method, 'POST');
+          expect(r.headers['x-csrftoken'], csrf);
+          expect(r.url.path, '/shops/$shop/delivery-assignments');
+          posts.add(r.body);
+          return json({
+            'id': posts.length == 1 ? user : jsonDecode(r.body)['request_id'],
+          }, 201);
+        });
+        final android = AndroidAuthApi(origin, client);
+        final browser = BrowserAuthApi(origin, client, () => 'csrftoken=$csrf');
+        const query = RecipientQuery(shop, cursor: 'next:1');
+        final page = native
+            ? await android.recipients(tokens, query)
+            : await browser.recipients(query);
+        final write = Assignment(order, page.items.single);
+        expect(() => write.data.clear(), throwsUnsupportedError);
+        Future<void> send() => native
+            ? android.assign(tokens, write, active: () => true)
+            : browser.assign(write);
+        await expectLater(send(), throwsA(isA<AuthFailure>()));
+        await send();
+        expect(posts, hasLength(2));
+        expect(posts.last, posts.first);
+        expect(jsonDecode(posts.first), {
+          'purchase_id': order.id,
+          'request_id': write.id,
+          'recipient_id': member,
+        });
+      }
+    },
+  );
   test(
     'purchase totals add whole line costs, even above exact JS integer range',
     () async {

@@ -11,6 +11,7 @@ import '../catalog/product_photo.dart';
 import '../catalog/product_query.dart';
 import '../catalog/product_write.dart';
 import '../purchases/adjustment.dart';
+import '../purchases/assignment.dart';
 import '../purchases/confirmation.dart';
 import '../purchases/deliveries.dart';
 import '../purchases/order.dart';
@@ -79,6 +80,9 @@ final class BrowserAuthApi implements PhoneLogin {
   Future<void> order(OrderRequest write) =>
       _create(write.path, write.data, write.id);
 
+  Future<void> assign(Assignment write) =>
+      _create(write.path, write.data, write.id);
+
   Future<void> receive(DeliveryReceipt write) =>
       _create(write.path, write.data, write.id);
 
@@ -111,6 +115,13 @@ final class BrowserAuthApi implements PhoneLogin {
 
   Future<Uint8List> photo(ProductPhoto query) =>
       _exclusive(() => query.read(_client, _origin, active: () => !_closed));
+
+  Future<RecipientPage> recipients(RecipientQuery query) =>
+      _exclusive(() async {
+        final page = await query.read(_client, _origin);
+        if (_closed) throw const AuthFailure();
+        return page;
+      });
 
   Future<DeliveryPage> deliveries(DeliveryQuery query) => _exclusive(() async {
     final page = await query.read(_client, _origin);

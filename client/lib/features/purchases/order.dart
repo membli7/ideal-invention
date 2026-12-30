@@ -42,7 +42,7 @@ enum OrderAction { purchase, receive, reverse }
 /// Preserve the same operation and payload until its reply is confirmed.
 final class OrderRequest {
   OrderRequest._(
-    this._shop,
+    this.shopId,
     this.action,
     this.totalCents,
     Map<String, Object> fields,
@@ -52,14 +52,14 @@ final class OrderRequest {
       throw const FormatException();
   }
 
-  final String _shop;
+  final String shopId;
   final OrderAction action;
   final String id = const Uuid().v4();
   final BigInt totalCents;
   late final Map<String, Object> data;
 
   String get path =>
-      '/shops/$_shop/${switch (action) {
+      '/shops/$shopId/${switch (action) {
         OrderAction.purchase => "purchases",
         OrderAction.receive => "receipts-of-stock",
         OrderAction.reverse => "receipt-reversals",
@@ -87,14 +87,14 @@ final class OrderRequest {
 
   OrderRequest receipt() {
     if (action != OrderAction.purchase) throw StateError(action.name);
-    return OrderRequest._(_shop, OrderAction.receive, totalCents, {
+    return OrderRequest._(shopId, OrderAction.receive, totalCents, {
       'purchase_id': id,
     });
   }
 
   OrderRequest reversal() {
     if (action != OrderAction.receive) throw StateError(action.name);
-    return OrderRequest._(_shop, OrderAction.reverse, totalCents, {
+    return OrderRequest._(shopId, OrderAction.reverse, totalCents, {
       'receipt_id': id,
     });
   }

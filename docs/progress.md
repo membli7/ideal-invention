@@ -2809,3 +2809,21 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   tests, web build, lint, types and mandatory scans. Hosted verification
   pending. Next verify owner selection from active attendants and
   assignment by membership ID without prices. T6 remains open.
+
+## 2026-12-30 · T6 · Owner assignment requests
+
+- Verified 58fe38a. flutter test --no-pub test/purchase_request_test.dart
+  failed before the assignment module existed. After implementation
+  ran with deliveries_test.dart on the VM and with --platform chrome.
+  All eight passed on both. Reviewed active attendant filtering, cursor
+  handling, duplicate accounts, shop binding, CSRF, session closure
+  and retry IDs. Only the membership ID, purchase ID and request ID
+  go into the assignment. Server rechecks active membership and order.
+- Clean make check passed 53 tests, 400 subtests, 257 Flutter tests,
+  web build, lint, types and security checks. An existing Android widget
+  test warned that its Edit tap missed the target. Verify the actual
+  edit screen before relying on its draft-lock assertion. No migration.
+  Hosted CI and physical device verification outstanding.
+- Next test owner assignment after a saved purchase. Show the selected
+  account ID for explicit confirmation and display the assignment
+  reference on success. T6 remains open.
