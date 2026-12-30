@@ -3027,3 +3027,28 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   dependency. Hosted checks for this step pending. Next test persistent
   opening journals, atomic balance checks, retries and cross-shop denial.
   T7 remains open.
+
+## 2026-12-30 · T7 · Persistent opening journals and reversals
+
+- Require one opening per liquid account, signed integer cents against
+  capital, atomic entries, an audit, exact inverses and idempotent retries.
+  A zero opening needs no posting. A replacement must explicitly reference
+  the preceding reversal. See the accounting decision for scope.
+- Restricted unittest ledger.posting_checks failed on missing JournalRecord.
+  The first implementation changed a shared fixture's visible shops. Moved
+  the ledger tests to an independent owner. A separate red test showed a
+  deferred check could accept a forward reference. A self-referencing row
+  policy recursed, so a SECURITY INVOKER before-insert trigger now requires
+  a prior journal for that shop, account and opposite event. The 20 focused
+  tests passed with shops.runtime_checks. Reviewed the migration and diff.
+- PostgreSQL 19 makemigrations --check --dry-run found no changes. Fresh
+  migrate and upgrade from c3907eb passed. manage.py test accounts passed
+  59 and the restricted suite passed 146 including concurrent reversals,
+  invalid direct writes, forged inverses, stale keys and cross-shop denial.
+  Line tracing covered 290/291 executable ledger and permissions lines
+  excluding tests and migrations. Clean make check passed 57 tests with
+  431 subtests, 274 Flutter tests, web build, deploy checks and scans.
+- Android retry for becd9dc passed. Hosted check for c3907eb passed.
+  Hosted validation of this change pending. No new endpoint, dependency
+  or production operation. Next test the owner opening state, posting and
+  reversal HTTP routes with CSRF, role and tenant checks. T7 remains open.

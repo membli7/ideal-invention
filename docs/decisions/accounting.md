@@ -126,3 +126,27 @@ also checks the creator at insertion. A trigger records the creation in
 the same transaction. Changes and deletion are denied. Attendant sales
 will need a separate restricted posting path that never exposes account
 balances or cost entries. Never grant an attendant owner access to post.
+
+## T7 · Opening entries and corrections
+
+The initial ledger workflow opens each cash, M-Pesa,
+bank or agent float account separately. A missing opening has no posted
+amount. A positive balance debits the selected account and credits
+capital. For a negative opening, swap the sides. Reject a zero journal.
+Opening entries and their corrections represent starting positions.
+Exclude them from income, expenses and period cash movements.
+
+The operation UUID identifies the journal. Its source ID identifies
+the selected account. One initial opening is allowed per shop and
+account. Append a reversal referencing the current opening, then a
+replacement referencing that reversal. Each journal has at most one
+successor. Preserve a previous success on exact retry, including after
+a correction. Require a new request ID for a new action.
+
+An insert trigger requires the predecessor to exist in the selected
+shop, refer to the same account and have the opposite event type. At
+commit a deferred constraint trigger checks both lines, their accounts,
+equal totals and the exact original allocations for a reversal.
+The same transaction records the audit event. A unique position per
+journal and a bounded insert policy prevent adding lines after commit.
+The two-line shape applies only to this initial opening workflow.

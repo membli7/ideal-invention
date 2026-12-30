@@ -36,6 +36,8 @@ class RuntimeTests(TestCase):
             {
                 "shops_shop",
                 "ledger_account",
+                "ledger_journalrecord",
+                "ledger_ledgerentry",
                 "catalog_product",
                 "catalog_productchange",
                 "catalog_productphoto",
