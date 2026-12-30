@@ -10,6 +10,7 @@ import '../catalog/product_page.dart';
 import '../catalog/product_photo.dart';
 import '../catalog/product_query.dart';
 import '../catalog/product_write.dart';
+import '../ledger/openings.dart';
 import '../purchases/adjustment.dart';
 import '../purchases/assignment.dart';
 import '../purchases/confirmation.dart';
@@ -74,6 +75,9 @@ final class BrowserAuthApi implements PhoneLogin {
     }),
   );
 
+  Future<void> postOpening(OpeningWrite write) =>
+      _create(write.path, write.data, write.id);
+
   Future<void> adjust(Adjustment write) =>
       _create(write.path, write.data, write.id);
 
@@ -122,6 +126,12 @@ final class BrowserAuthApi implements PhoneLogin {
         if (_closed) throw const AuthFailure();
         return page;
       });
+
+  Future<Openings> openings(OpeningQuery query) => _exclusive(() async {
+    final page = await query.read(_client, _origin);
+    if (_closed) throw const AuthFailure();
+    return page;
+  });
 
   Future<HistoryPage> history(HistoryQuery query) => _exclusive(() async {
     final page = await query.read(_client, _origin);

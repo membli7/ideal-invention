@@ -3076,3 +3076,21 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   Hosted results for this step pending. Next verify exact KES conversion,
   authenticated reads and retry-safe requests on both clients, then the
   bilingual owner screen. T7 remains open.
+
+## 2026-12-30 · T7 · Authenticated Flutter opening requests
+
+- Require exact signed cents in both runtimes, immutable retry IDs, matching
+  acknowledgments, strict account state and shop-bound URLs. flutter test
+  --no-pub test/openings_test.dart initially failed on missing openings.dart
+  and client methods. Added BigInt KES parsing and bounded reads. Opening
+  requests carry the observed reversal ID when required. Android uses the
+  active-session guard. Both clients reuse the existing CSRF write paths.
+- Repeated the focused command. All 4 passed with mock HTTP including
+  malformed heads, ambiguous values, maximum magnitude, closed sessions,
+  mismatched responses and exact retries. flutter analyze --no-pub reported
+  no issues. Reviewed the diff. Clean make check passed 57 Python tests,
+  451 subtests, 278 Flutter tests, web build, deployment checks and scans.
+  No database, dependency or endpoint change. Hosted check for 98ff806
+  passed. Hosted checks for this commit pending. No physical device or
+  live account tested. Next verify bilingual owner review, confirmation,
+  recovery and revocation on a small screen. T7 remains open.

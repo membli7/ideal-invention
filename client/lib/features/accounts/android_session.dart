@@ -7,6 +7,7 @@ import '../catalog/product_page.dart';
 import '../catalog/product_photo.dart';
 import '../catalog/product_query.dart';
 import '../catalog/product_write.dart';
+import '../ledger/openings.dart';
 import '../purchases/adjustment.dart';
 import '../purchases/assignment.dart';
 import '../purchases/deliveries.dart';
@@ -148,6 +149,9 @@ final class AndroidSession implements LocalLock, PhoneLogin {
   Future<RecipientPage> recipients(RecipientQuery query) =>
       _withSession((tokens, _) => _api.recipients(tokens, query));
 
+  Future<Openings> openings(OpeningQuery query) =>
+      _withSession((tokens, _) => _api.openings(tokens, query));
+
   Future<HistoryPage> history(HistoryQuery query) =>
       _withSession((tokens, _) => _api.history(tokens, query));
 
@@ -183,6 +187,10 @@ final class AndroidSession implements LocalLock, PhoneLogin {
 
   Future<void> createSupplier(SupplierWrite write) => _withSession(
     (tokens, active) => _api.createSupplier(tokens, write, active: active),
+  );
+
+  Future<void> postOpening(OpeningWrite write) => _withSession(
+    (tokens, active) => _api.postOpening(tokens, write, active: active),
   );
 
   Future<void> adjust(Adjustment write) => _withSession(

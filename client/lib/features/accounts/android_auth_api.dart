@@ -11,6 +11,7 @@ import '../catalog/product_page.dart';
 import '../catalog/product_photo.dart';
 import '../catalog/product_query.dart';
 import '../catalog/product_write.dart';
+import '../ledger/openings.dart';
 import '../purchases/adjustment.dart';
 import '../purchases/assignment.dart';
 import '../purchases/confirmation.dart';
@@ -68,6 +69,12 @@ final class AndroidAuthApi {
       throw const AuthFailure();
     return reply.bodyBytes;
   }
+
+  Future<void> postOpening(
+    AndroidTokens current,
+    OpeningWrite write, {
+    required bool Function() active,
+  }) => _create(current, write.path, write.data, write.id, active);
 
   Future<void> adjust(
     AndroidTokens current,
@@ -184,6 +191,13 @@ final class AndroidAuthApi {
     AndroidTokens current,
     RecipientQuery query,
   ) async {
+    if (_ended) throw const AuthFailure();
+    final page = await query.read(_client, _origin, access: current.access);
+    if (_ended) throw const AuthFailure();
+    return page;
+  }
+
+  Future<Openings> openings(AndroidTokens current, OpeningQuery query) async {
     if (_ended) throw const AuthFailure();
     final page = await query.read(_client, _origin, access: current.access);
     if (_ended) throw const AuthFailure();
