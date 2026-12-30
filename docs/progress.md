@@ -2860,3 +2860,24 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   hosted jobs passed for 7c71f0c and 58fe38a. Latest jobs and hardware
   unverified. Next add owner-only purchase history with protected
   paging and server receipt and reversal state. T6 remains open.
+
+## 2026-12-30 · T6 · Owner purchase history API
+
+- Verified 1f1d8cd. Two new purchases.post_checks tests failed with
+  missing routes, then all nine passed against a disposable PostgreSQL
+  19.0 cluster built from the checksum-verified upstream source. Used
+  SCRAM on isolated loopback after a Unix socket was unavailable.
+- Reviewed the permission matrix, owner-only pricing, signed shop and
+  access-version-bound cursors, concurrent insertion between pages,
+  denied and revoked users, and receipt and reversal state. History
+  uses current product labels with immutable IDs, units and costs.
+- Clean make check passed 53 tests with 409 subtests, 259 Flutter tests,
+  web build, lint, types and all mandatory scans. makemigrations --check
+  --dry-run found no changes. Empty migrate, test accounts (59) and
+  restricted role suite (136) passed. Scratch coverage run -a and
+  coverage report measured 99% across purchases and shops/permissions.py
+  excluding migrations and checks. No new dependency or migration.
+  Hosted CI pending. Android on 9dd9b8e timed out connecting to the VM
+  service before the restart test. Requested a clean retry.
+- Next strictly decode history, validate whole-line totals, reject
+  impossible states and allow only new actions on saved records.

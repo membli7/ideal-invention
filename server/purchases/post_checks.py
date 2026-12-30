@@ -301,3 +301,88 @@ class PurchaseHttpTests(SimpleTestCase):
             change_staff(self.owner, self.shop, uuid4(), self.other.pk, True)
             self.assertEqual(self.deliveries(self.outside, query).status_code, 400)
             self.assertEqual(self.deliveries(self.bearer, query + "0").status_code, 400)
+
+    def history(self, token: str, query: str = "") -> _MonkeyPatchedWSGIResponse:
+        return self.client.get(
+            self.base + "purchase-history" + query,
+            secure=True,
+            headers={"Authorization": "Bearer " + token},
+        )
+
+    def test_history_authorization_and_reversal_state(self) -> None:
+        path = self.base + "purchase-history"
+        self.assertEqual(self.client.get(path, secure=True).status_code, 401)
+        self.assertEqual(
+            self.post("purchases", self.purchase, self.token).status_code, 201
+        )
+        for token, status in ((self.bearer, 403), (self.outside, 404)):
+            denied = self.history(token)
+            self.assertEqual((denied.status_code, denied.content), (status, b""))
+        for query in ("?q=x", "?cursor=", "?cursor=invalid", "?cursor=x&cursor=y"):
+            self.assertEqual(self.history(self.token, query).status_code, 400)
+        reply = self.history(self.token)
+        self.assertEqual(reply.status_code, 200)
+        self.assertIn("no-store", reply["Cache-Control"])
+        entry = reply.json()["purchases"][0]
+        self.assertTrue(entry["created_at"].endswith("Z"))
+        expected = {
+            "id": self.purchase["request_id"],
+            "created_at": entry["created_at"],
+            "supplier": None,
+            "total_cents": "121",
+            "lines": [{**self.line, "name_en": "Tea", "name_sw": "Chai"}],
+            "assignment_id": None,
+            "receipt_id": None,
+            "reversed": False,
+        }
+        self.assertEqual(reply.json(), {"purchases": [expected], "next": None})
+        for route, data, token, change in (
+            (
+                "delivery-assignments",
+                self.assign,
+                self.token,
+                {"assignment_id": self.assign["request_id"]},
+            ),
+            (
+                "receipts-of-stock",
+                self.confirm,
+                self.bearer,
+                {"receipt_id": self.confirm["request_id"]},
+            ),
+            ("receipt-reversals", self.reverse, self.token, {"reversed": True}),
+        ):
+            self.assertEqual(self.post(route, data, token).status_code, 201)
+            expected.update(change)
+            self.assertEqual(self.history(self.token).json()["purchases"], [expected])
+        revoke_access(self.token)
+        self.assertEqual(self.history(self.token).status_code, 401)
+
+    def test_history_pages_keep_their_place_after_new_orders(self) -> None:
+        supplier = {"request_id": fresh(), "name": "Tea farm"}
+        self.assertEqual(self.post("suppliers", supplier, self.token).status_code, 201)
+        keys = [fresh() for _ in range(6)]
+        for key in keys:
+            data = {
+                **self.purchase,
+                "request_id": key,
+                "supplier_id": supplier["request_id"],
+            }
+            self.assertEqual(self.post("purchases", data, self.token).status_code, 201)
+        response = self.history(self.token)
+        self.assertEqual(response.status_code, 200)
+        page = response.json()
+        self.assertEqual([row["id"] for row in page["purchases"]], keys[:0:-1])
+        self.assertEqual(page["purchases"][0]["supplier"], "Tea farm")
+        self.assertEqual(
+            self.post("purchases", self.purchase, self.token).status_code, 201
+        )
+        cursor = page["next"]
+        last = self.history(self.token, "?cursor=" + cursor).json()
+        self.assertIsNone(last["next"])
+        self.assertEqual([row["id"] for row in last["purchases"]], keys[:1])
+        self.assertEqual(
+            self.history(self.token, "?cursor=" + cursor + "x").status_code, 400
+        )
+        self.base = f"/shops/{create_shop(self.owner, uuid4(), 'Elsewhere')}/"
+        self.assertEqual(self.history(self.token, "?cursor=" + cursor).status_code, 400)
+        self.assertEqual(self.history(self.token).json()["purchases"], [])

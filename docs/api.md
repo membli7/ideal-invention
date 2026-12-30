@@ -396,3 +396,21 @@ This flag records the attendant's own historical submission. The owner may
 have received or reversed a delivery separately. Always rely on the server
 to recheck eligibility before accepting a receipt. No costs, purchase IDs,
 supplier details or staff identities are returned.
+
+## T6 · Owner purchase history
+
+GET `/shops/{shop_id}/purchase-history` lists up to five purchases,
+newest first by UTC creation time and then descending ID. Only the active
+owner can read costs. Use the signed `next` value as the only `cursor`
+parameter until it is null. The cursor is tied to the shop, owner and
+membership access version. The response is private and must not be cached.
+
+Each entry in `purchases` has an `id`, UTC `created_at`, nullable supplier
+name in `supplier`, `total_cents`, and ordered `lines`. Each line includes
+`product_id`, current labels `name_en` and `name_sw`, the ordered `unit`,
+`quantity_thousandths` and whole-line `cost_cents`. All amounts and
+quantities are digit strings. Product IDs identify the goods even after
+renaming. Use `assignment_id` and `receipt_id` (each nullable) and the
+boolean `reversed` to show recorded actions. Reversal preserves the original
+receipt ID. Opening a purchase makes no changes. The write endpoints check
+the latest state again and reject conflicting operations.
