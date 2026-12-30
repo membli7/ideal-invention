@@ -150,3 +150,22 @@ equal totals and the exact original allocations for a reversal.
 The same transaction records the audit event. A unique position per
 journal and a bounded insert policy prevent adding lines after commit.
 The two-line shape applies only to this initial opening workflow.
+
+## T8 · Pricing one sale line
+
+Use the catalog price and current stock snapshot selected by the server.
+Round quantity times unit price half up once per line. Treat a discount as
+a fixed whole-line amount in cents, limited to the rounded selling amount.
+A discount affects revenue only. A line may contribute zero to a basket.
+Do not create an empty journal. Only an owner may apply a discount.
+
+Allocate COGS from the current positive balance at its full value ratio.
+If a sale crosses zero, cost the full quantity at that ratio and flag the
+negative balance. For subsequent sales from nonpositive stock, use a
+separately retained, known positive-quantity snapshot if available.
+An unpriced positive balance cannot inherit an older cost. Leave COGS
+unknown when there is no valid basis. Depleting a lot clears its stock
+value even when the sold goods had unknown cost.
+
+An amount-only sale records positive revenue with unknown cost and no
+inventory movement. Payment and credit allocation are separate from pricing.

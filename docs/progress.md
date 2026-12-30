@@ -3197,3 +3197,24 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   282 Flutter tests, web build, lint, types, deploy checks and scans.
   No new dependency, endpoint or schema. Next verify both hosted jobs
   on this commit before starting T8 sale-line arithmetic.
+
+## 2026-12-30 · T7 verified · T8 sale pricing
+
+- GitHub run 52833516071 passed both jobs on 3586d4a. The first Android
+  attempt failed starting DDS in the photo suite before restart. A fresh
+  emulator passed the job, including both restart stages and the APK
+  manifest. T7 is complete. Keep monitoring intermittent DDS launches.
+- T8 first step requires half-up line pricing, discounts independent of
+  cost, weighted COGS at application, explicit unknowns and negative
+  balances. python -m pytest -q tests/test_sale_pricing.py failed on
+  missing sales. Added pure pricing for trusted catalog and stock inputs.
+  Five focused tests passed. An isolated Python trace covered 50/50
+  executable pricing lines. Compared 20,000 cases against independent
+  high-precision Decimal calculations, including large prices, oversells
+  and remaining stock value. No differences.
+- Reviewed the diff. Clean make check passed 62 tests, 451 subtests,
+  282 Flutter tests, web build, production settings, lint, types and scans.
+  No new API or schema. Hosted results pending. The caller must load
+  locked server data, preserve the prior cost basis and check permissions.
+  No sale is persisted yet. Next test explicit cash, M-Pesa and credit
+  allocation against priced lines and reject attendant discounts or debt.
