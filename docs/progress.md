@@ -3094,3 +3094,24 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   passed. Hosted checks for this commit pending. No physical device or
   live account tested. Next verify bilingual owner review, confirmation,
   recovery and revocation on a small screen. T7 remains open.
+
+## 2026-12-30 · T7 · Bilingual opening balance review
+
+- Require an owner-only entry point, shop and signed KES amount visible
+  before confirmation, exact retries, safe refresh on conflict and clearing
+  on denial. The wallet action uses the current owner capability from the
+  shop's product page. Each ledger endpoint independently rechecks access.
+  No amounts are saved to the device. Offline recording belongs to T10.
+- flutter test --no-pub test/browser_login_test.dart --plain-name
+  "opening balances" failed first on the missing owner control in en and
+  sw. The first owner fixture also lacked the server's management header.
+  Fixed the fixture and reran. All 4 passed at 320 × 568, covering hidden
+  attendant controls, offline recovery, invalid precision, lost reply,
+  reversal, correction, stale view and revocation. flutter analyze --no-pub
+  passed. Swahili is marked needs-review. No fluent review claimed.
+- Reviewed the diff and both session bindings. Clean make check passed
+  57 with 451 subtests, 282 Flutter tests, web build, lint, types, deploy
+  checks and scans. Both hosted jobs on 98ff806 passed. Hosted jobs for
+  this step pending. No new endpoint or schema. T7 next action is to
+  retain the independent PostgreSQL sequence check in the CI role suite
+  and reconcile hosted evidence before starting T8.

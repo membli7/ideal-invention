@@ -208,5 +208,20 @@
   "historyError": "Could not load purchases.",
   "historyRefresh": "Refresh purchases",
   "historyAssigned": "Assigned to an attendant",
-  "deliveryReference": "Delivery reference"
+  "deliveryReference": "Delivery reference",
+  "openingTitle": "Opening balances",
+  "openingHelp": "Choose an account to record its starting balance. Leave zero balances blank.",
+  "openingCash": "Cash",
+  "openingBank": "Bank",
+  "openingMpesa": "M-Pesa",
+  "openingFloat": "Agent float",
+  "openingEmpty": "No opening balance",
+  "openingAmount": "Starting amount (KES)",
+  "openingInvalid": "Enter a nonzero amount with up to two decimal places.",
+  "openingReview": "Record this opening balance?",
+  "openingUndo": "Reverse this opening balance? The original entry stays in your records.",
+  "openingRefresh": "Refresh balances",
+  "openingConflict": "The balance changed. Refresh before trying again.",
+  "openingUncertain": "Save unconfirmed. Retry this request or refresh to check.",
+  "openingError": "Could not load opening balances."
 }

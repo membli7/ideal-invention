@@ -74,6 +74,8 @@ void main() {
       if (path == '/shops/${other["id"]}/products' ||
           path == '/shops' ||
           path == '/shops/${current["id"]}/purchase-history' ||
+          path == '/shops/${current["id"]}/opening-balances' ||
+          path == '/shops/${current["id"]}/opening-reversals' ||
           path == '/shops/${current["id"]}/stock' ||
           path == '/shops/${current["id"]}/deliveries' ||
           path == '/shops/${current["id"]}/memberships' ||
@@ -591,6 +593,92 @@ void main() {
       expect(find.text(sw ? 'Ununuzi mpya' : 'New purchase'), findsOneWidget);
       expect(t.takeException(), isNull);
     });
+    for (final owner in [true, false]) {
+      testWidgets(
+        'opening balances protected review and retry owner=$owner sw=$sw',
+        (t) async {
+          signedIn = true;
+          final writes = <Map<String, dynamic>>[];
+          Map<String, Object?>? head;
+          int reads = 0;
+          http.Response reply(Object o, [int status = 200]) => http.Response(
+            jsonEncode(o),
+            status,
+            headers: {'content-type': 'application/json'},
+          );
+          shops = (r) async {
+            final path = r.url.pathSegments.last;
+            if (path == 'shops') return page('Demo');
+            if (path == 'products')
+              return productList(owner: owner, hint: owner ? '1' : null);
+            expect(owner, isTrue);
+            if (r.method == 'GET') {
+              expect(path, 'opening-balances');
+              if (++reads == 1) throw http.ClientException('offline');
+              if (reads == 5) return http.Response('', 403);
+              return reply({
+                'openings': [if (head != null) head],
+              });
+            }
+            writes.add(jsonDecode(r.body) as Map<String, dynamic>);
+            final write = writes.last;
+            if (writes.length == 1) throw http.ClientException('lost response');
+            if (writes.length == 4) return http.Response('', 409);
+            head = {
+              'kind': 'bank',
+              'id': write['request_id'],
+              'cents': write['cents'],
+              'reversed': path == 'opening-reversals',
+            };
+            return reply({'id': write['request_id']}, 201);
+          };
+          await start(t, sw);
+          await tap(t, sw ? 'Maduka' : 'Shops');
+          await tap(t, 'Demo');
+          final entry = find.byTooltip(
+            sw ? 'Salio la mwanzo' : 'Opening balances',
+          );
+          expect(entry, owner ? findsOneWidget : findsNothing);
+          if (!owner) return;
+          await t.tap(entry);
+          await settle(t);
+          final retry = sw ? 'Jaribu tena' : 'Try again';
+          await tap(t, retry);
+          final bank = sw ? 'Benki' : 'Bank';
+          final review = sw ? 'Kagua' : 'Review';
+          final confirm = sw ? 'Thibitisha' : 'Confirm';
+          await tap(t, bank);
+          await t.enterText(find.byType(TextField), '1.001');
+          await tap(t, review);
+          expect(find.text(confirm), findsNothing);
+          await t.enterText(find.byType(TextField), '-1200.09');
+          await tap(t, review);
+          expect(find.text('KES -1,200.09'), findsOneWidget);
+          expect(writes, isEmpty);
+          await tap(t, confirm);
+          await tap(t, retry);
+          expect(writes.length, 2);
+          expect(writes.first, writes.last);
+          expect(writes.first['cents'], '-120009');
+          await tap(t, bank);
+          expect(find.byType(TextField), findsNothing);
+          expect(writes.length, 2);
+          await tap(t, confirm);
+          expect(writes.last['opening_id'], writes.first['request_id']);
+          await tap(t, bank);
+          await t.enterText(find.byType(TextField), '1');
+          await tap(t, review);
+          await tap(t, confirm);
+          expect(writes.last['after_reversal'], writes[2]['request_id']);
+          expect(find.text(confirm), findsNothing);
+          await tap(t, sw ? 'Onyesha salio upya' : 'Refresh balances');
+          expect(reads, 5);
+          expect(find.text(bank), findsNothing);
+          expect(find.text('KES 1.00'), findsNothing);
+          expect(writes.length, 4);
+        },
+      );
+    }
     testWidgets('stock adjustment review, replay and stale count sw=$sw', (
       t,
     ) async {

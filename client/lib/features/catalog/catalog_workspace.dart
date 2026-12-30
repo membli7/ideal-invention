@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import '../ledger/openings.dart';
 import '../purchases/adjustment.dart';
 import '../purchases/assignment.dart';
 import '../purchases/deliveries.dart';
@@ -22,6 +23,8 @@ final class CatalogWorkspace {
     this.adjust,
     this.order,
     this.history,
+    this.openings,
+    this.postOpening,
     this.deliveries,
     this.assignments,
     this.suppliers,
@@ -30,6 +33,8 @@ final class CatalogWorkspace {
   final Future<StockPage> Function(StockQuery)? stock;
   final Future<void> Function(Adjustment)? adjust;
   final Future<HistoryPage> Function(HistoryQuery)? history;
+  final Future<Openings> Function(OpeningQuery)? openings;
+  final Future<void> Function(OpeningWrite)? postOpening;
   final AssignmentDirectory? assignments;
   final DeliveryInbox? deliveries;
   final SupplierDirectory? suppliers;

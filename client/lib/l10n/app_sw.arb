@@ -761,5 +761,65 @@
   "deliveryReference": "Nambari ya mzigo",
   "@deliveryReference": {
     "description": "needs-review"
+  },
+  "openingTitle": "Salio la mwanzo",
+  "@openingTitle": {
+    "description": "needs-review"
+  },
+  "openingHelp": "Chagua akaunti uweke salio la mwanzo. Acha sehemu wazi ikiwa salio ni sifuri.",
+  "@openingHelp": {
+    "description": "needs-review"
+  },
+  "openingCash": "Pesa taslimu",
+  "@openingCash": {
+    "description": "needs-review"
+  },
+  "openingBank": "Benki",
+  "@openingBank": {
+    "description": "needs-review"
+  },
+  "openingMpesa": "M-Pesa",
+  "@openingMpesa": {
+    "description": "needs-review"
+  },
+  "openingFloat": "Salio la wakala",
+  "@openingFloat": {
+    "description": "needs-review"
+  },
+  "openingEmpty": "Hakuna salio la mwanzo",
+  "@openingEmpty": {
+    "description": "needs-review"
+  },
+  "openingAmount": "Kiasi cha mwanzo (KES)",
+  "@openingAmount": {
+    "description": "needs-review"
+  },
+  "openingInvalid": "Weka kiasi kisicho sifuri chenye hadi tarakimu mbili baada ya nukta.",
+  "@openingInvalid": {
+    "description": "needs-review"
+  },
+  "openingReview": "Rekodi salio hili la mwanzo?",
+  "@openingReview": {
+    "description": "needs-review"
+  },
+  "openingUndo": "Tengua salio hili la mwanzo? Rekodi ya awali itahifadhiwa.",
+  "@openingUndo": {
+    "description": "needs-review"
+  },
+  "openingRefresh": "Onyesha salio upya",
+  "@openingRefresh": {
+    "description": "needs-review"
+  },
+  "openingConflict": "Salio limebadilika. Onyesha salio upya kabla ya kujaribu tena.",
+  "@openingConflict": {
+    "description": "needs-review"
+  },
+  "openingUncertain": "Hatujathibitisha kama salio limehifadhiwa. Jaribu tena au onyesha salio upya.",
+  "@openingUncertain": {
+    "description": "needs-review"
+  },
+  "openingError": "Imeshindikana kuonyesha salio la mwanzo.",
+  "@openingError": {
+    "description": "needs-review"
   }
 }

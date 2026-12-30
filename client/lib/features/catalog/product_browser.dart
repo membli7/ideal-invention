@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../accounts/login_challenge.dart';
+import '../ledger/opening_panel.dart';
 import '../purchases/stock_panel.dart';
 import '../shell/format.dart';
 import '../shell/shop_page.dart';
@@ -44,6 +45,7 @@ class _ProductBrowserState extends State<ProductBrowser> {
   final _input = TextEditingController();
   ProductSummary? _photo;
   bool _barcode = false;
+  bool _ledger = false;
   bool _stock = false;
   BarcodeCamera? _scanning;
   bool _busy = false;
@@ -141,6 +143,27 @@ class _ProductBrowserState extends State<ProductBrowser> {
       );
     }
     final l = AppLocalizations.of(context)!;
+    final openings = widget.workspace?.openings;
+    final post = widget.workspace?.postOpening;
+    final ledgerAvailable =
+        _page?.canManage == true && openings != null && post != null;
+    if (_ledger && ledgerAvailable) {
+      return OpeningPanel(
+        key: ValueKey(widget.shopId),
+        shop: widget.shopId,
+        name: widget.name,
+        load: openings,
+        post: post,
+        onBack: () {
+          _ledger = false;
+          _reload();
+        },
+        onDenied: (error) {
+          widget.workspace?.clear(widget.shopId);
+          widget.onDenied(error);
+        },
+      );
+    }
     final stock = widget.workspace?.stock;
     if (_stock && stock != null && _page != null) {
       return StockPanel(
@@ -240,6 +263,15 @@ class _ProductBrowserState extends State<ProductBrowser> {
         ),
         title: Text(widget.name, overflow: TextOverflow.ellipsis),
         actions: [
+          if (ledgerAvailable && !busy)
+            IconButton(
+              tooltip: l.openingTitle,
+              icon: const Icon(Icons.account_balance_wallet_outlined),
+              onPressed: () {
+                FocusScope.of(context).unfocus();
+                setState(() => _ledger = true);
+              },
+            ),
           if (stock != null && page != null && !busy)
             TextButton(
               onPressed: () {
