@@ -3542,3 +3542,23 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
 - Next add authenticated GET /shops/{shop_id}/sales/receipts/{sale_id},
   test no-store and permission boundaries and then read it on the client.
   Older item sales cannot supply reliable original product names.
+
+## 2026-12-31 · T8 · Authenticated read of one sale receipt
+
+- sales.http_checks first failed with 404 for a valid receipt. GET now
+  accepts only the shop and receipt UUIDs. It rejects query or body
+  data and returns no-store responses. Checked unknown, other shop,
+  revoked user, removed attendant, own sale and owner access.
+- Diff review and a lower matrix count caught a local route replacement.
+  Restored the item POST alongside the new GET before committing. pytest
+  tests/test_permission_matrix.py passed 4 tests and 322 subtests.
+  PostgreSQL 19 migrate and drift check, manage.py test accounts (59),
+  restricted unittest (180) and focused sales.http_checks plus
+  sales.receipt_checks (10) passed. No schema change.
+- Ruff, strict mypy and clean make check passed 79 tests, 516 subtests,
+  310 Flutter tests, web build, deployment checks and local scans.
+  Both hosted jobs passed for 3a67376, project check for 82ab8b6.
+  Reconcile pending hosted jobs including 74991c9 Android on resume.
+- Next test and add authenticated receipt display in both languages,
+  verify totals and identity in Flutter and retry failed reads without
+  replaying a sale. No external receipt sharing or live payments.

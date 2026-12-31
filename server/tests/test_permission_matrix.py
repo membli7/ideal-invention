@@ -31,7 +31,9 @@ class Endpoint(NamedTuple):
     def url(self) -> str:
         return "/" + self.route.replace("<uuid:product_id>", str(uuid4())).replace(
             "<uuid:device_id>", str(uuid4())
-        ).replace("<uuid:shop_id>", str(uuid4()))
+        ).replace("<uuid:shop_id>", str(uuid4())).replace(
+            "<uuid:sale_id>", str(uuid4())
+        )
 
 
 # Public OTP routes must validate the empty request, never issue credentials.
@@ -58,6 +60,11 @@ MATRIX = (
     Endpoint("shops/<uuid:shop_id>/opening-reversals", ledger_web.reversals, "POST"),
     Endpoint("shops/<uuid:shop_id>/sales/amount", sales_web.amount, "POST"),
     Endpoint("shops/<uuid:shop_id>/sales/items", sales_web.items, "POST"),
+    Endpoint(
+        "shops/<uuid:shop_id>/sales/receipts/<uuid:sale_id>",
+        sales_web.read_receipt,
+        "GET",
+    ),
     Endpoint(
         "shops/<uuid:shop_id>/products/<uuid:product_id>/photo",
         product_photo,

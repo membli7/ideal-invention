@@ -483,3 +483,19 @@ A stale unit returns 409. An attendant discount returns 403. A hidden
 product returns 404. The server rejects client prices, costs, duplicate
 JSON fields and repeated products. Retry an uncertain result with the
 same request ID, basket and tender. The response omits purchase costs.
+
+### T8 · Read one receipt
+
+GET `/shops/{shop_id}/sales/receipts/{sale_id}` takes the UUIDv4 returned
+by either sale endpoint. Use one authenticated session or bearer token.
+Owners can read all sales in their selected shop. Attendants can read only
+their own. Missing or inaccessible receipts return 404. No query fields
+or request body are accepted. Responses must not be cached.
+
+A 200 response contains `id`, UTC timestamp `sold_at`, `kind`,
+`cash_cents`, `mpesa_cents`, `total_cents` and `lines`. All monetary
+amounts and quantities are digit strings. For kind `amount`, lines is
+an empty array. For `items`, each original line includes the four input
+fields plus `name_en`, `name_sw`, `unit_price_cents` and `revenue_cents`
+after discount. A null value for `lines` means details were unavailable
+for that historical item sale. Keep the recorded tender and total visible.

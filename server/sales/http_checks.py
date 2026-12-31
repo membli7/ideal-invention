@@ -250,3 +250,71 @@ class SaleHttpTests(SimpleTestCase):
         )
         with shop_scope(self.owner, self.shop, Action.RECORD_SALE):
             self.assertFalse(Sale.objects.filter(shop_id=self.shop).exists())
+
+    def test_read_receipt_visibility_invalid_input_and_revocation(self) -> None:
+        self.assertEqual(self.post(self.data, self.token).status_code, 201)
+        root = f"/shops/{self.shop}/sales/receipts/"
+        url = root + self.data["request_id"]
+
+        def get(path: str, token: str, body: bytes = b"") -> _MonkeyPatchedWSGIResponse:
+            return self.client.generic(
+                "GET",
+                path,
+                data=body,
+                secure=True,
+                HTTP_AUTHORIZATION="Bearer " + token,
+            )
+
+        reply = get(url, self.token)
+        self.assertEqual(reply.status_code, 200)
+        self.assertIn("no-store", reply["Cache-Control"])
+        self.assertEqual(reply.json()["total_cents"], self.data["amount_cents"])
+        self.assertEqual(reply.json()["lines"], [])
+        for path, token, body, code in (
+            (url, self.attendant, b"", 404),
+            (url, self.outside, b"", 404),
+            (root + str(uuid4()), self.token, b"", 404),
+            (root + "00000000-0000-0000-0000-000000000000", self.token, b"", 400),
+            (url + "?staff=all", self.token, b"", 400),
+            (url, self.token, b"{}", 400),
+        ):
+            denied = get(path, token, body)
+            self.assertEqual((denied.status_code, denied.content), (code, b""))
+        key = str(uuid4())
+        row = {
+            "product_id": str(create_product(self.owner, self.shop, details())),
+            "unit": "kg",
+            "quantity_thousandths": "1000",
+            "discount_cents": "0",
+        }
+        data = {
+            "request_id": key,
+            "lines": [row],
+            "cash_cents": "2550",
+            "mpesa_cents": "0",
+        }
+        self.assertEqual(
+            self.post(
+                data, self.attendant, path=f"/shops/{self.shop}/sales/items"
+            ).status_code,
+            201,
+        )
+        own = get(root + key, self.attendant)
+        self.assertEqual(own.status_code, 200)
+        self.assertEqual(own.json(), get(root + key, self.token).json())
+        self.assertEqual(
+            own.json()["lines"],
+            [
+                {
+                    **row,
+                    "name_en": "Tea",
+                    "name_sw": "Chai",
+                    "unit_price_cents": "2550",
+                    "revenue_cents": "2550",
+                }
+            ],
+        )
+        change_staff(self.owner, self.shop, uuid4(), self.staff.pk, False)
+        self.assertEqual(get(root + key, self.attendant).status_code, 404)
+        revoke_access(self.token)
+        self.assertEqual(get(url, self.token).status_code, 401)

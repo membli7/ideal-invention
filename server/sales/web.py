@@ -1,13 +1,21 @@
-"""Record seller-reported tender and return only the sale ID."""
+"""Post sales and retrieve individual receipts without private valuations."""
 
 import re
 from uuid import UUID
 
+from django.http import HttpRequest, HttpResponse, JsonResponse
+from django.views.decorators.cache import never_cache
+from django.views.decorators.debug import sensitive_variables
+from django.views.decorators.http import require_GET
+
 from accounts.models import User
+from accounts.principal import principal
+from shops.scope import ShopNotVisible
 from shops.write import Payload, write_endpoint
 
 from .amounts import record_amount
 from .posting import record_items
+from .receipts import receipt
 
 
 def _cents(raw: object) -> int:
@@ -44,3 +52,22 @@ def _items(user: User, shop: UUID, key: UUID, data: Payload) -> UUID:
 
 amount = write_endpoint(_amount)
 items = write_endpoint(_items, 65536)
+
+
+@never_cache
+@require_GET
+@sensitive_variables()
+def read_receipt(request: HttpRequest, shop_id: UUID, sale_id: UUID) -> HttpResponse:
+    user = principal(request)
+    if user is None:
+        return HttpResponse(status=401, headers={"WWW-Authenticate": "Bearer"})
+    if request.GET or request.read(1):
+        return HttpResponse(status=400)
+    try:
+        return JsonResponse(receipt(user, shop_id, sale_id))
+    except ShopNotVisible:
+        return HttpResponse(status=404)
+    except PermissionError:
+        return HttpResponse(status=403)
+    except ValueError:
+        return HttpResponse(status=400)

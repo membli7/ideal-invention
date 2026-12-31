@@ -39,6 +39,7 @@ urlpatterns = [
     path("shops/<uuid:shop_id>/opening-reversals", ledger_web.reversals),
     path("shops/<uuid:shop_id>/sales/amount", sales_web.amount),
     path("shops/<uuid:shop_id>/sales/items", sales_web.items),
+    path("shops/<uuid:shop_id>/sales/receipts/<uuid:sale_id>", sales_web.read_receipt),
     path("shops/<uuid:shop_id>/products/import/preview", preview_products),
     path("shops/<uuid:shop_id>/products/<uuid:product_id>/photo", product_photo),
     path("shops/<uuid:shop_id>/products/<uuid:product_id>/edit", edit_product),
