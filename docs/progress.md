@@ -3339,3 +3339,17 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   transports and test quick sale for both roles and languages. Preserve
   the ID on uncertain saves. No live payments, device timing or offline
   durability verified. Item sales, returns and credit are still open.
+
+## 2026-12-31 · T8 · Flutter amount sale requests
+
+- Require positive exact KES input, split remainder in integer cents,
+  immutable retries and matching acknowledgments. flutter test --no-pub
+  test/amount_sale_test.dart first failed on the missing request type.
+  All three tests now pass, including web precision boundaries, unsafe
+  paths, wrong replies and closed or inactive sessions. Reviewed the
+  existing authenticated transports and diff. No new dependencies.
+- Clean make check passed 73 tests, 461 subtests, 285 Flutter tests,
+  web build, lint, types, deployment checks and local scans. Hosted
+  jobs pending. Next wire the amount screen for owners and attendants,
+  test lost acknowledgments, lock and conflicts in both languages.
+  No offline persistence or real device timing verified.

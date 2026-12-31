@@ -19,6 +19,7 @@ import '../purchases/deliveries.dart';
 import '../purchases/order.dart';
 import '../purchases/stock_page.dart';
 import '../purchases/suppliers.dart';
+import '../sales/amount_sale.dart';
 import '../shell/shop_page.dart';
 import 'android_vault.dart';
 import 'login_challenge.dart';
@@ -73,6 +74,12 @@ final class AndroidAuthApi {
   Future<void> postOpening(
     AndroidTokens current,
     OpeningWrite write, {
+    required bool Function() active,
+  }) => _create(current, write.path, write.data, write.id, active);
+
+  Future<void> postAmount(
+    AndroidTokens current,
+    AmountSale write, {
     required bool Function() active,
   }) => _create(current, write.path, write.data, write.id, active);
 
