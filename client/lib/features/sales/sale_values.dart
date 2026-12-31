@@ -12,3 +12,10 @@ BigInt positiveCents(String raw) {
     throw const FormatException();
   return cents;
 }
+
+abstract interface class SaleRequest {
+  String get id;
+  BigInt get total;
+  BigInt get cashCents;
+  BigInt get mpesaCents;
+}

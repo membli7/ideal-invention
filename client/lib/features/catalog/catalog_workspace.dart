@@ -8,6 +8,7 @@ import '../purchases/order.dart';
 import '../purchases/stock_page.dart';
 import '../purchases/suppliers.dart';
 import '../sales/amount_sale.dart';
+import '../sales/item_sale.dart';
 import 'catalog_imports.dart';
 import 'csv_workspace.dart';
 import 'photo_workspace.dart';
@@ -27,6 +28,7 @@ final class CatalogWorkspace {
     this.openings,
     this.postOpening,
     this.postAmount,
+    this.postItems,
     this.deliveries,
     this.assignments,
     this.suppliers,
@@ -38,6 +40,7 @@ final class CatalogWorkspace {
   final Future<Openings> Function(OpeningQuery)? openings;
   final Future<void> Function(OpeningWrite)? postOpening;
   final Future<void> Function(AmountSale)? postAmount;
+  final Future<void> Function(ItemSale)? postItems;
   final AssignmentDirectory? assignments;
   final DeliveryInbox? deliveries;
   final SupplierDirectory? suppliers;

@@ -74,6 +74,7 @@ void main() {
       if (path == '/shops/${other["id"]}/products' ||
           path == '/shops' ||
           path == '/shops/${current["id"]}/purchase-history' ||
+          path == '/shops/${current["id"]}/sales/items' ||
           path == '/shops/${current["id"]}/sales/amount' ||
           path == '/shops/${current["id"]}/opening-balances' ||
           path == '/shops/${current["id"]}/opening-reversals' ||
@@ -631,6 +632,99 @@ void main() {
       expect(find.text(ids.last), findsNothing);
     });
     for (final owner in [true, false]) {
+      testWidgets('item edits and access loss owner=$owner sw=$sw', (t) async {
+        signedIn = true;
+        var denied = false;
+        shops = (r) async {
+          final path = r.url.pathSegments.last;
+          if (path == 'shops') return page('Demo');
+          expect(path, 'products');
+          if (denied) return http.Response('', 404);
+          return productList(owner: owner, hint: owner ? '1' : null);
+        };
+        await start(t, sw);
+        final choose = sw ? 'Chagua bidhaa' : 'Choose items';
+        for (final label in [
+          sw ? 'Maduka' : 'Shops',
+          'Demo',
+          sw ? 'Mauzo ya haraka' : 'Quick sale',
+          choose,
+          sw ? 'Maziwa' : 'Milk',
+          sw ? 'Ongeza' : 'Add',
+          sw ? 'Malipo' : 'Checkout',
+          choose,
+          sw ? 'Ondoa' : 'Remove',
+        ]) {
+          await tap(t, label);
+        }
+        await t.tap(find.byIcon(Icons.arrow_back).first);
+        await settle(t);
+        expect(find.textContaining('45.90'), findsNothing);
+        expect(find.byType(TextField), findsOneWidget);
+        denied = true;
+        await tap(t, choose);
+        expect(find.text(choose), findsNothing);
+        expect(find.text(sw ? 'Maziwa' : 'Milk'), findsNothing);
+      });
+      testWidgets('quick item sale owner=$owner sw=$sw', (t) async {
+        signedIn = true;
+        final writes = <Map<String, dynamic>>[];
+        shops = (r) async {
+          final path = r.url.pathSegments.last;
+          if (path == 'shops') return page('Demo');
+          if (path == 'products')
+            return productList(owner: owner, hint: owner ? '1' : null);
+          expect(path, 'items');
+          writes.add(jsonDecode(r.body) as Map<String, dynamic>);
+          if (writes.length == 1) throw http.ClientException('lost');
+          return http.Response(
+            jsonEncode({'id': writes.last['request_id']}),
+            201,
+            headers: {'content-type': 'application/json'},
+          );
+        };
+        await start(t, sw);
+        await tap(t, sw ? 'Maduka' : 'Shops');
+        await tap(t, 'Demo');
+        await tap(t, sw ? 'Mauzo ya haraka' : 'Quick sale');
+        await tap(t, sw ? 'Chagua bidhaa' : 'Choose items');
+        final milk = sw ? 'Maziwa' : 'Milk';
+        await tap(t, milk);
+        final discount = sw ? 'Punguzo (KES)' : 'Discount (KES)';
+        expect(find.text(discount), owner ? findsOneWidget : findsNothing);
+        await t.enterText(find.byType(TextField).first, '0.5001');
+        await tap(t, sw ? 'Ongeza' : 'Add');
+        expect(writes, isEmpty);
+        await t.enterText(find.byType(TextField).first, '0.5');
+        if (owner) await t.enterText(find.byType(TextField).last, '0.05');
+        await tap(t, sw ? 'Ongeza' : 'Add');
+        final pay = sw ? 'Malipo' : 'Checkout';
+        await tap(t, pay);
+        expect(find.text(owner ? 'KES 22.90' : 'KES 22.95'), findsOneWidget);
+        await tap(t, sw ? 'Gawa malipo' : 'Split payment');
+        await t.enterText(find.byType(TextField), '10');
+        await tap(t, sw ? 'Hifadhi mauzo' : 'Record sale');
+        expect(writes.single, {
+          'request_id': writes.single['request_id'],
+          'cash_cents': '1000',
+          'mpesa_cents': owner ? '1290' : '1295',
+          'lines': [
+            {
+              'product_id': '12345678-1234-4234-8234-123456789abc',
+              'unit': 'L',
+              'quantity_thousandths': '500',
+              'discount_cents': owner ? '5' : '0',
+            },
+          ],
+        });
+        expect(find.byType(TextField), findsNothing);
+        await tap(t, sw ? 'Jaribu tena' : 'Try again');
+        expect(writes.last, writes.first);
+        expect(writes, hasLength(2));
+        await tap(t, sw ? 'Mauzo mapya' : 'New sale');
+        expect(find.text(writes.last['request_id']), findsNothing);
+        expect(find.byType(TextField), findsOneWidget);
+      });
       testWidgets('quick amount sale owner=$owner sw=$sw', (t) async {
         signedIn = true;
         final writes = <Map<String, dynamic>>[];

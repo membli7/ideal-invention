@@ -44,7 +44,7 @@ final class SaleLine {
 }
 
 /// Keep this exact payload for a retry, even if the catalog has changed.
-final class ItemSale {
+final class ItemSale implements SaleRequest {
   ItemSale.cash(String shop, List<SaleLine> lines) : this._(shop, lines, null);
   ItemSale.mpesa(String shop, List<SaleLine> lines)
     : this._(shop, lines, BigInt.zero);

@@ -3,7 +3,7 @@ import 'package:uuid/uuid.dart';
 import 'sale_values.dart';
 
 /// Retain this immutable request while the outcome of a sale is uncertain.
-final class AmountSale {
+final class AmountSale implements SaleRequest {
   factory AmountSale.cash(String shop, String amount) {
     final total = positiveCents(amount);
     return AmountSale._(shop, total, total);

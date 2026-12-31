@@ -3481,3 +3481,23 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   Next wire product selection, quantity, owner discounts and checkout
   to both signed-in clients and test both languages and lock behavior.
   The active request remains memory-only until offline work in T10.
+
+## 2026-12-31 · T8 · Pick products and complete online sales
+
+- Four browser_login_test cases failed on the missing item picker. Added
+  a searchable paged active catalog, positive quantities, owner-only
+  discounts, checkout and the same retry controls as amount sales.
+  Editing tests caught the previous total returning after the last row
+  was removed. Back now applies edits and clears obsolete tender inputs.
+- flutter test on browser_login_test and android_login_test filtered to
+  item passed 10 tests. Covered both languages, owner and attendant,
+  access loss, split tender, retry and Android lock cleanup. The 8
+  browser cases also passed in network-isolated Chromium with mock HTTP.
+  Reviewed session wiring, input limits and diff. Marked Swahili
+  needs-review. Clean make check passed 79 tests, 507 subtests, 307
+  Flutter tests, web build, lint, types, deployment and local scans.
+- Both hosted jobs passed for e26817d. Hosted project check passed for
+  a3fdd77. Other hosted runs pending at review. Daybreak usage_get still
+  returned credits_exhausted. No schema change, live payment verification,
+  physical timing or fluent review. Next support repeat taps on a product
+  as extra units on the same line and retest rounding and discounts.

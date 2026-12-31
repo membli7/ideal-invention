@@ -233,5 +233,10 @@
   "saleNext": "New sale",
   "saleInvalid": "Enter a positive amount with up to two decimal places. For a split, cash must be less than the total and above zero.",
   "saleHelp": "No items recorded. Stock stays unchanged and cost is unknown. Check M-Pesa payments yourself.",
-  "saleConflict": "This reference is already in use. Check the sale before entering it again."
+  "saleConflict": "This reference is already in use. Check the sale before entering it again.",
+  "chooseItems": "Choose items",
+  "saleCheckout": "Checkout",
+  "saleDiscount": "Discount (KES)",
+  "saleBadLine": "Check quantity (up to 3 decimal places) and discount (up to 2).",
+  "saleCheckItems": "Check prices and payment amounts. Confirm M-Pesa payments yourself."
 }

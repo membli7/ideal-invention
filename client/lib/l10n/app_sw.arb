@@ -861,5 +861,25 @@
   "saleConflict": "Kumbukumbu hii tayari imetumika. Hakiki mauzo kabla ya kuyaingiza tena.",
   "@saleConflict": {
     "description": "needs-review"
+  },
+  "chooseItems": "Chagua bidhaa",
+  "@chooseItems": {
+    "description": "needs-review"
+  },
+  "saleCheckout": "Malipo",
+  "@saleCheckout": {
+    "description": "needs-review"
+  },
+  "saleDiscount": "Punguzo (KES)",
+  "@saleDiscount": {
+    "description": "needs-review"
+  },
+  "saleBadLine": "Hakiki kiasi (hadi nafasi tatu za desimali) na punguzo (hadi nafasi mbili).",
+  "@saleBadLine": {
+    "description": "needs-review"
+  },
+  "saleCheckItems": "Hakiki bei na kiasi cha malipo. Thibitisha malipo ya M-Pesa mwenyewe.",
+  "@saleCheckItems": {
+    "description": "needs-review"
   }
 }

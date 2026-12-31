@@ -3,7 +3,13 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../accounts/login_challenge.dart';
 import '../shell/cents.dart';
+import '../catalog/product_page.dart';
+import '../catalog/product_query.dart';
+import '../purchases/quantity.dart';
 import 'amount_sale.dart';
+import 'item_picker.dart';
+import 'item_sale.dart';
+import 'sale_values.dart';
 
 class AmountPanel extends StatefulWidget {
   const AmountPanel({
@@ -11,11 +17,15 @@ class AmountPanel extends StatefulWidget {
     required this.shop,
     required this.name,
     required this.post,
+    required this.load,
+    this.postItems,
     required this.onBack,
     required this.onDenied,
   });
   final String shop, name;
   final Future<void> Function(AmountSale) post;
+  final Future<void> Function(ItemSale)? postItems;
+  final Future<ProductPage> Function(ProductQuery) load;
   final VoidCallback onBack;
   final ValueChanged<AuthFailure> onDenied;
   @override
@@ -31,7 +41,9 @@ class _AmountPanelState extends State<AmountPanel> {
   final _cash = TextEditingController();
   _Tender _tender = _Tender.cash;
   _Stage _stage = _Stage.entry;
-  AmountSale? _sale;
+  SaleRequest? _sale;
+  List<SaleLine>? _lines;
+  bool _picking = false;
 
   @override
   void dispose() {
@@ -41,6 +53,8 @@ class _AmountPanelState extends State<AmountPanel> {
   }
 
   void _reset() {
+    _lines = null;
+    _picking = false;
     _amount.clear();
     _cash.clear();
     _sale = null;
@@ -58,22 +72,34 @@ class _AmountPanelState extends State<AmountPanel> {
     final retry = _stage == _Stage.uncertain;
     FocusScope.of(context).unfocus();
     try {
-      _sale ??= switch (_tender) {
-        _Tender.cash => AmountSale.cash(widget.shop, _amount.text),
-        _Tender.mpesa => AmountSale.mpesa(widget.shop, _amount.text),
-        _Tender.split => AmountSale.split(
-          widget.shop,
-          _amount.text,
-          _cash.text,
-        ),
-      };
+      final lines = _lines;
+      _sale ??= lines != null
+          ? switch (_tender) {
+              _Tender.cash => ItemSale.cash(widget.shop, lines),
+              _Tender.mpesa => ItemSale.mpesa(widget.shop, lines),
+              _Tender.split => ItemSale.split(widget.shop, lines, _cash.text),
+            }
+          : switch (_tender) {
+              _Tender.cash => AmountSale.cash(widget.shop, _amount.text),
+              _Tender.mpesa => AmountSale.mpesa(widget.shop, _amount.text),
+              _Tender.split => AmountSale.split(
+                widget.shop,
+                _amount.text,
+                _cash.text,
+              ),
+            };
     } on FormatException {
       setState(() => _stage = _Stage.invalid);
       return;
     }
     setState(() => _stage = _Stage.sending);
     try {
-      await widget.post(_sale!);
+      final request = _sale!;
+      if (request is ItemSale) {
+        await widget.postItems!(request);
+      } else {
+        await widget.post(request as AmountSale);
+      }
       if (mounted) setState(() => _stage = _Stage.saved);
     } on Exception catch (e) {
       if (!mounted) return;
@@ -111,6 +137,25 @@ class _AmountPanelState extends State<AmountPanel> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
     final sale = _sale;
+    final lines = _lines;
+    if (_picking) {
+      return ItemPicker(
+        shop: widget.shop,
+        load: widget.load,
+        initial: lines ?? const [],
+        onDenied: widget.onDenied,
+        onCheckout: (rows) => setState(() {
+          if (rows.isNotEmpty || _lines != null) {
+            _amount.clear();
+            _cash.clear();
+            _tender = _Tender.cash;
+          }
+          _lines = rows.isEmpty ? null : rows;
+          _picking = false;
+          _stage = _Stage.entry;
+        }),
+      );
+    }
     final labels = {
       _Tender.cash: l.openingCash,
       _Tender.mpesa: l.openingMpesa,
@@ -142,7 +187,28 @@ class _AmountPanelState extends State<AmountPanel> {
                 ),
                 const SizedBox(height: 12),
                 if (sale == null) ...[
-                  _field(_amount, l.saleAmount),
+                  if (widget.postItems != null)
+                    OutlinedButton(
+                      onPressed: () => setState(() => _picking = true),
+                      child: Text(l.chooseItems),
+                    ),
+                  if (lines == null)
+                    _field(_amount, l.saleAmount)
+                  else ...[
+                    Text(
+                      money(
+                        lines.fold<BigInt>(
+                          BigInt.zero,
+                          (value, line) => value + line.total,
+                        ),
+                      ),
+                      style: Theme.of(context).textTheme.headlineSmall,
+                    ),
+                    for (final line in lines)
+                      Text(
+                        '${l.localeName == "sw" ? line.product.nameSw : line.product.nameEn} · ${showQuantity(line.thousandths, line.product.unit)} · ${money(line.total)}',
+                      ),
+                  ],
                   Wrap(
                     spacing: 8,
                     children: [
@@ -160,7 +226,7 @@ class _AmountPanelState extends State<AmountPanel> {
                   if (_tender == _Tender.split) _field(_cash, l.saleCashPart),
                   if (_stage == _Stage.invalid)
                     Text(
-                      l.saleInvalid,
+                      lines == null ? l.saleInvalid : l.saleCheckItems,
                       style: TextStyle(
                         color: Theme.of(context).colorScheme.error,
                       ),
@@ -168,7 +234,8 @@ class _AmountPanelState extends State<AmountPanel> {
                   const SizedBox(height: 12),
                   FilledButton(onPressed: _save, child: Text(l.saleRecord)),
                   const SizedBox(height: 12),
-                  Text(l.saleHelp),
+                  if (lines == null || _stage != _Stage.invalid)
+                    Text(lines == null ? l.saleHelp : l.saleCheckItems),
                 ] else ...[
                   Text(
                     money(sale.total),
