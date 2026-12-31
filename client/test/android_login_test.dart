@@ -135,6 +135,18 @@ void main() {
             );
           requests.add(r);
           switch (r.url.path) {
+            case '/shops/12345678-1234-4234-8234-123456789abc/sales/amount':
+              expect(r.headers['authorization'], 'Bearer ${'a' * 43}');
+              expect(r.headers['x-csrftoken'], 'z' * 32);
+              expect(r.method, 'POST');
+              final data = jsonDecode(r.body);
+              expect(data['cash_cents'], '3025');
+              expect(data['mpesa_cents'], '0');
+              return http.Response(
+                jsonEncode({'id': data['request_id']}),
+                201,
+                headers: {'content-type': 'application/json'},
+              );
             case '/auth/otp/request':
               return http.Response('untrusted', sendStatus);
             case '/auth/android/verify':
@@ -409,6 +421,40 @@ void main() {
     },
   );
   for (final sw in [true, false]) {
+    testWidgets('lock removes amount receipt sw=$sw', (t) async {
+      await start(t, sw ? 'sw' : 'en');
+      await submit(t, phone);
+      await submit(t, code);
+      await submit(t, pin);
+      await authorize(t);
+      for (final title in [
+        sw ? 'Maduka' : 'Shops',
+        'Duka',
+        sw ? 'Mauzo ya haraka' : 'Quick sale',
+      ]) {
+        final target = find.text(title);
+        await t.ensureVisible(target);
+        await t.pump();
+        await t.tap(target);
+        await t.pumpAndSettle();
+      }
+      await t.enterText(find.byType(TextField), '30.25');
+      await t.pumpAndSettle();
+      final save = find.text(sw ? 'Hifadhi mauzo' : 'Record sale');
+      await t.ensureVisible(save);
+      await t.pump();
+      await t.tap(save);
+      await t.pumpAndSettle();
+      expect(find.text('KES 30.25'), findsOneWidget);
+      final id = jsonDecode(requests.last.body)['request_id'] as String;
+      expect(find.text(id), findsOneWidget);
+      await resume(t);
+      expect(find.text(id), findsNothing);
+      expect(find.textContaining('30.25'), findsNothing);
+      await authorize(t);
+      expect(find.text(id), findsNothing);
+      expect(find.textContaining('30.25'), findsNothing);
+    });
     testWidgets('background lock clears owner purchase history sw=$sw', (
       t,
     ) async {

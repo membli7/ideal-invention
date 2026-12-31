@@ -821,5 +821,45 @@
   "openingError": "Imeshindikana kuonyesha salio la mwanzo.",
   "@openingError": {
     "description": "needs-review"
+  },
+  "saleTitle": "Mauzo ya haraka",
+  "@saleTitle": {
+    "description": "needs-review"
+  },
+  "saleAmount": "Jumla ya mauzo (KES)",
+  "@saleAmount": {
+    "description": "needs-review"
+  },
+  "saleCashPart": "Pesa taslimu zilizopokelewa (KES)",
+  "@saleCashPart": {
+    "description": "needs-review"
+  },
+  "saleSplit": "Gawa malipo",
+  "@saleSplit": {
+    "description": "needs-review"
+  },
+  "saleRecord": "Hifadhi mauzo",
+  "@saleRecord": {
+    "description": "needs-review"
+  },
+  "saleSaved": "Mauzo yamehifadhiwa",
+  "@saleSaved": {
+    "description": "needs-review"
+  },
+  "saleNext": "Mauzo mapya",
+  "@saleNext": {
+    "description": "needs-review"
+  },
+  "saleInvalid": "Weka kiasi zaidi ya sifuri chenye hadi nafasi mbili za desimali. Ukigawa malipo, pesa taslimu ziwe zaidi ya sifuri na chini ya jumla.",
+  "@saleInvalid": {
+    "description": "needs-review"
+  },
+  "saleHelp": "Hakuna bidhaa zilizoorodheshwa. Idadi ya bidhaa haitabadilika na gharama haijulikani. Hakiki malipo ya M-Pesa mwenyewe.",
+  "@saleHelp": {
+    "description": "needs-review"
+  },
+  "saleConflict": "Kumbukumbu hii tayari imetumika. Hakiki mauzo kabla ya kuyaingiza tena.",
+  "@saleConflict": {
+    "description": "needs-review"
   }
 }

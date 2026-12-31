@@ -99,6 +99,7 @@ class _BrowserLoginState extends State<BrowserLogin>
                 history: api.history,
                 openings: api.openings,
                 postOpening: api.postOpening,
+                postAmount: api.postAmount,
                 assignments: AssignmentDirectory(api.recipients, api.assign),
                 deliveries: DeliveryInbox(api.deliveries, api.receive),
                 suppliers: SupplierDirectory(api.suppliers, api.createSupplier),

@@ -223,5 +223,15 @@
   "openingRefresh": "Refresh balances",
   "openingConflict": "The balance changed. Refresh before trying again.",
   "openingUncertain": "Save unconfirmed. Retry this request or refresh to check.",
-  "openingError": "Could not load opening balances."
+  "openingError": "Could not load opening balances.",
+  "saleTitle": "Quick sale",
+  "saleAmount": "Sale total (KES)",
+  "saleCashPart": "Cash received (KES)",
+  "saleSplit": "Split payment",
+  "saleRecord": "Record sale",
+  "saleSaved": "Sale recorded",
+  "saleNext": "New sale",
+  "saleInvalid": "Enter a positive amount with up to two decimal places. For a split, cash must be less than the total and above zero.",
+  "saleHelp": "No items recorded. Stock stays unchanged and cost is unknown. Check M-Pesa payments yourself.",
+  "saleConflict": "This reference is already in use. Check the sale before entering it again."
 }

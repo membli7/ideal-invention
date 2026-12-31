@@ -74,6 +74,7 @@ void main() {
       if (path == '/shops/${other["id"]}/products' ||
           path == '/shops' ||
           path == '/shops/${current["id"]}/purchase-history' ||
+          path == '/shops/${current["id"]}/sales/amount' ||
           path == '/shops/${current["id"]}/opening-balances' ||
           path == '/shops/${current["id"]}/opening-reversals' ||
           path == '/shops/${current["id"]}/stock' ||
@@ -593,7 +594,106 @@ void main() {
       expect(find.text(sw ? 'Ununuzi mpya' : 'New purchase'), findsOneWidget);
       expect(t.takeException(), isNull);
     });
+    testWidgets('quick amount sale double tap and rejection sw=$sw', (t) async {
+      signedIn = true;
+      final pendingSale = Completer<void>();
+      final ids = <String>[];
+      shops = (r) async {
+        final path = r.url.pathSegments.last;
+        if (path == 'shops') return page('Demo');
+        if (path == 'products') return productList(owner: false);
+        expect(path, 'amount');
+        ids.add(jsonDecode(r.body)['request_id'] as String);
+        await pendingSale.future;
+        return http.Response('', ids.length == 1 ? 400 : 404);
+      };
+      await start(t, sw);
+      await tap(t, sw ? 'Maduka' : 'Shops');
+      await tap(t, 'Demo');
+      await tap(t, sw ? 'Mauzo ya haraka' : 'Quick sale');
+      await t.enterText(find.byType(TextField), '5');
+      await settle(t);
+      final save = sw ? 'Hifadhi mauzo' : 'Record sale';
+      await t.tap(find.text(save));
+      await t.tap(find.text(save));
+      await t.pump();
+      pendingSale.complete();
+      await settle(t);
+      expect(ids, hasLength(1));
+      expect(find.text(sw ? 'Jaribu tena' : 'Try again'), findsNothing);
+      expect(find.byType(TextField), findsOneWidget);
+      await t.enterText(find.byType(TextField), '3');
+      await settle(t);
+      await tap(t, save);
+      expect(ids, hasLength(2));
+      expect(ids.first, isNot(ids.last));
+      expect(find.text(save), findsNothing);
+      expect(find.text(ids.last), findsNothing);
+    });
     for (final owner in [true, false]) {
+      testWidgets('quick amount sale owner=$owner sw=$sw', (t) async {
+        signedIn = true;
+        final writes = <Map<String, dynamic>>[];
+        shops = (r) async {
+          final path = r.url.pathSegments.last;
+          if (path == 'shops') return page('Demo');
+          if (path == 'products')
+            return productList(owner: owner, hint: owner ? '1' : null);
+          expect(path, 'amount');
+          writes.add(jsonDecode(r.body) as Map<String, dynamic>);
+          if (writes.length == 1) throw http.ClientException('lost');
+          if (writes.length == 2) return http.Response('', 400);
+          if (writes.length == 5) return http.Response('', 409);
+          return http.Response(
+            jsonEncode({'id': writes.last['request_id']}),
+            201,
+            headers: {'content-type': 'application/json'},
+          );
+        };
+        await start(t, sw);
+        await tap(t, sw ? 'Maduka' : 'Shops');
+        await tap(t, 'Demo');
+        await tap(t, sw ? 'Mauzo ya haraka' : 'Quick sale');
+        final save = sw ? 'Hifadhi mauzo' : 'Record sale';
+        final next = sw ? 'Mauzo mapya' : 'New sale';
+        await t.enterText(find.byType(TextField), '1.001');
+        await settle(t);
+        await tap(t, save);
+        expect(writes, isEmpty);
+        await t.enterText(find.byType(TextField), '4.25');
+        await settle(t);
+        await tap(t, sw ? 'Gawa malipo' : 'Split payment');
+        await t.enterText(find.byType(TextField).last, '2');
+        await settle(t);
+        await tap(t, save);
+        expect(writes.single['cash_cents'], '200');
+        expect(writes.single['mpesa_cents'], '225');
+        expect(find.byType(TextField), findsNothing);
+        expect(find.text(next), findsNothing);
+        await tap(t, sw ? 'Jaribu tena' : 'Try again');
+        expect(writes.last, writes.first);
+        expect(find.byType(TextField), findsNothing);
+        expect(find.text(next), findsNothing);
+        await tap(t, sw ? 'Jaribu tena' : 'Try again');
+        expect(writes.last, writes.first);
+        expect(find.text('KES 4.25'), findsOneWidget);
+        await tap(t, next);
+        await t.enterText(find.byType(TextField), '2');
+        await settle(t);
+        await tap(t, 'M-Pesa');
+        await tap(t, save);
+        expect(writes.last['mpesa_cents'], '200');
+        expect(writes.last['request_id'], isNot(writes.first['request_id']));
+        await tap(t, next);
+        await t.enterText(find.byType(TextField), '5');
+        await settle(t);
+        await tap(t, save);
+        expect(writes.last['cash_cents'], '500');
+        expect(find.text(next), findsNothing);
+        expect(find.text(save), findsNothing);
+        expect(writes.length, 5);
+        expect(t.takeException(), isNull);
+      });
       testWidgets(
         'opening balances protected review and retry owner=$owner sw=$sw',
         (t) async {

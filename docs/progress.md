@@ -3353,3 +3353,27 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   jobs pending. Next wire the amount screen for owners and attendants,
   test lost acknowledgments, lock and conflicts in both languages.
   No offline persistence or real device timing verified.
+
+## 2026-12-31 · T8 · Quick amount sale in English and Swahili
+
+- Both hosted jobs passed for 34b3f15 (52913927309). The project job
+  passed for 6d3dc78. Further hosted results pending.
+- flutter test --no-pub test/browser_login_test.dart --plain-name
+  "quick amount sale" failed four cases on the missing control. Two
+  more exposed first-attempt rejection offering only retry. Wait for
+  field scrolling in widget tests. Allow correction after a definitive
+  initial rejection. A lost response retains one immutable ID, including
+  if the retry itself is rejected. No second post on a double tap.
+- Six 320 × 568 quick sale cases passed in both Flutter VM and isolated
+  Chromium (--platform chrome). The two exact amount and invalid input
+  tests also passed in Chromium. Fonts stayed offline. All 20 Android
+  login widget cases passed, including clearing receipts on PIN lock.
+  Reviewed both bindings, conflicts, access loss and translations.
+  Clean make check passed 73 tests, 461 subtests, 293 Flutter tests,
+  web build, lint, types, deployment checks and mandatory local scans.
+- Mock HTTP. No physical timing, end-to-end device sale, human language
+  review or verification of M-Pesa funds. Swahili marked needs-review.
+  Pending retries are in memory only. Durable offline handling belongs
+  to T10. Next reconcile hosted results and test item basket validation,
+  exact server pricing, duplicate products and per-role discounts before
+  posting stock. Item sales, credit and returns remain open.

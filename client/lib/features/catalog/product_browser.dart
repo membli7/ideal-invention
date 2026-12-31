@@ -4,6 +4,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../accounts/login_challenge.dart';
 import '../ledger/opening_panel.dart';
 import '../purchases/stock_panel.dart';
+import '../sales/amount_panel.dart';
 import '../shell/format.dart';
 import '../shell/shop_page.dart';
 import 'csv_panel.dart';
@@ -45,6 +46,7 @@ class _ProductBrowserState extends State<ProductBrowser> {
   final _input = TextEditingController();
   ProductSummary? _photo;
   bool _barcode = false;
+  bool _selling = false;
   bool _ledger = false;
   bool _stock = false;
   BarcodeCamera? _scanning;
@@ -143,6 +145,20 @@ class _ProductBrowserState extends State<ProductBrowser> {
       );
     }
     final l = AppLocalizations.of(context)!;
+    final sell = widget.workspace?.postAmount;
+    if (_selling && sell != null && _page != null) {
+      return AmountPanel(
+        key: ValueKey(widget.shopId),
+        shop: widget.shopId,
+        name: widget.name,
+        post: sell,
+        onBack: () => setState(() => _selling = false),
+        onDenied: (error) {
+          widget.workspace?.clear(widget.shopId);
+          widget.onDenied(error);
+        },
+      );
+    }
     final openings = widget.workspace?.openings;
     final post = widget.workspace?.postOpening;
     final ledgerAvailable =
@@ -291,6 +307,14 @@ class _ProductBrowserState extends State<ProductBrowser> {
               key: ValueKey(_applied),
               padding: const EdgeInsets.all(16),
               children: [
+                if (sell != null && page != null && !busy && !_applied.archived)
+                  FilledButton(
+                    onPressed: () {
+                      FocusScope.of(context).unfocus();
+                      setState(() => _selling = true);
+                    },
+                    child: Text(l.saleTitle),
+                  ),
                 Wrap(
                   alignment: WrapAlignment.spaceBetween,
                   crossAxisAlignment: WrapCrossAlignment.center,
