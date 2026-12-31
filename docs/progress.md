@@ -3377,3 +3377,22 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   to T10. Next reconcile hosted results and test item basket validation,
   exact server pricing, duplicate products and per-role discounts before
   posting stock. Item sales, credit and returns remain open.
+
+## 2026-12-31 · T8 · Canonical item basket and tender checks
+
+- Both hosted jobs passed for 6d3dc78. Require one line per product,
+  sorted UUIDs, current units, server pricing, owner-only discounts
+  and exact payment. Assumed a 100-line bound as for purchases.
+  python -m pytest -q tests/test_sale_basket.py first failed on missing
+  sales.basket. A further test exposed duplicate pricing when internal
+  callers repeated a parsed line. Reject duplicates in both paths.
+- Six focused tests and 36 subtests passed. Line trace covered 101/101.
+  Independent Decimal comparison passed 3,000 two-line baskets including
+  discounts, mixed cost availability and sales beyond available stock.
+  Reviewed the diff and separation of request fields from private values.
+  Clean make check passed 79 tests, 497 subtests, 293 Flutter tests,
+  web build, lint, types, deployment checks and mandatory local scans.
+- Hosted results pending. No schema or route changes. Next verify locked
+  shop-scoped catalog and inventory snapshots, exclude reversed receipts
+  and prevent a catalog edit from racing a sale. Item posting, returns,
+  credit and itemised receipt workflows remain incomplete.

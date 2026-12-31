@@ -219,3 +219,18 @@ tender, verifies both journal totals and records the audit event in the
 same transaction. The application cannot insert a sale journal directly.
 Opening balances and their reversals remain separate chains, including
 when an account ID happens to match a receipt ID.
+
+## T8 · Item basket before posting
+
+Use one line per product and sort by product UUID. Repeated taps must
+increase quantity on the same line so two entries cannot independently
+consume the same balance or divide a rounding decision. Use the same
+100-line limit as purchases for a bounded request. Accept only the
+product ID, unit, positive thousandths and a nonnegative line discount
+in cents. Only the owner may supply a nonzero discount.
+
+Resolve active products in the selected shop and lock stock before
+pricing. A changed unit conflicts. Recalculate from server prices and
+reject a tender mismatch. The priced basket contains private cost
+information and must stay inside the posting service. Identical retries
+must use the stored result before looking up current prices or stock.
