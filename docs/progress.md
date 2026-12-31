@@ -3444,3 +3444,21 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   Hosted Android for 74991c9 and CI for this step pending at review.
   Next test strict POST /shops/{shop_id}/sales/items including tampered
   baskets and role checks. No item sale route or client in this step.
+
+## 2026-12-31 · T8 · Item sale endpoint
+
+- Two new sales.http_checks tests failed with 404 before adding the
+  endpoint. Owners and attendants can now submit shop-scoped baskets.
+  Shared the bounded JSON parser with stock writes. Verified duplicate
+  keys, client prices and costs, noncanonical quantities, excess bytes,
+  changed retries, disallowed discounts, revocation and another shop.
+  Reviewed the route, request limits and ID-only response.
+- PostgreSQL 19 schema drift check, migrate, manage.py test accounts (59)
+  and restricted unittest (176) passed. pytest tests/test_permission_matrix.py
+  passed 4 tests and 313 subtests including anonymous access and CSRF.
+  Ruff and mypy --strict passed. Clean make check passed 79 tests,
+  507 subtests, 293 Flutter tests, web build, deployment and local scans.
+- No schema changes. CI for this step and e26817d pending at review.
+  Next test immutable Flutter basket requests with exact thousandths,
+  half-up line pricing, split tender and authenticated retries on both
+  platforms. The seller still needs to verify any M-Pesa payment.

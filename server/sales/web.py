@@ -1,56 +1,46 @@
-"""Accept an unitemised sale without exposing account or cost information."""
+"""Record seller-reported tender and return only the sale ID."""
 
 import re
 from uuid import UUID
 
-from django.http import HttpRequest, HttpResponse, JsonResponse
-from django.views.decorators.cache import never_cache
-from django.views.decorators.debug import sensitive_variables
-from django.views.decorators.http import require_POST
-
-from accounts.payload import parse_fields
-from accounts.principal import principal
-from shops.creation import RequestConflict
-from shops.scope import ShopNotVisible
+from accounts.models import User
+from shops.write import Payload, write_endpoint
 
 from .amounts import record_amount
+from .posting import record_items
 
 
-def _cents(raw: str) -> int:
-    if not re.fullmatch(r"0|[1-9][0-9]{0,18}", raw):
+def _cents(raw: object) -> int:
+    if not isinstance(raw, str) or not re.fullmatch(r"0|[1-9][0-9]{0,18}", raw):
         raise ValueError
     return int(raw)
 
 
-@never_cache
-@require_POST
-@sensitive_variables()
-def amount(request: HttpRequest, shop_id: UUID) -> HttpResponse:
-    user = principal(request)
-    if user is None:
-        return HttpResponse(status=401, headers={"WWW-Authenticate": "Bearer"})
-    data = parse_fields(
-        request,
-        {"request_id", "amount_cents", "cash_cents", "mpesa_cents"},
-        max_bytes=2048,
+def _amount(user: User, shop: UUID, key: UUID, data: Payload) -> UUID:
+    if data.keys() != {"amount_cents", "cash_cents", "mpesa_cents"}:
+        raise ValueError
+    return record_amount(
+        user,
+        shop,
+        key,
+        _cents(data["amount_cents"]),
+        cash=_cents(data["cash_cents"]),
+        mpesa=_cents(data["mpesa_cents"]),
     )
-    if isinstance(data, HttpResponse):
-        return data
-    try:
-        result = record_amount(
-            user,
-            shop_id,
-            UUID(data["request_id"]),
-            _cents(data["amount_cents"]),
-            cash=_cents(data["cash_cents"]),
-            mpesa=_cents(data["mpesa_cents"]),
-        )
-    except ShopNotVisible:
-        return HttpResponse(status=404)
-    except PermissionError:
-        return HttpResponse(status=403)
-    except RequestConflict:
-        return HttpResponse(status=409)
-    except ValueError:
-        return HttpResponse(status=400)
-    return JsonResponse({"id": str(result)}, status=201)
+
+
+def _items(user: User, shop: UUID, key: UUID, data: Payload) -> UUID:
+    if data.keys() != {"lines", "cash_cents", "mpesa_cents"}:
+        raise ValueError
+    return record_items(
+        user,
+        shop,
+        key,
+        data["lines"],
+        cash=_cents(data["cash_cents"]),
+        mpesa=_cents(data["mpesa_cents"]),
+    )
+
+
+amount = write_endpoint(_amount)
+items = write_endpoint(_items, 65536)

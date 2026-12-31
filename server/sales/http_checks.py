@@ -1,4 +1,4 @@
-"""End-to-end authorization and wire format for amount sales."""
+"""End-to-end authorization and wire format for sales."""
 
 from __future__ import annotations
 
@@ -12,12 +12,14 @@ from django.test import Client, SimpleTestCase, override_settings
 from accounts.android_tokens import issue_tokens, revoke_access
 from accounts.models import User
 from accounts.sms import MemorySmsProvider
+from catalog.creation import create_product
+from catalog.creation_checks import details
 from shops.changes import change_staff
 from shops.creation import create_shop
 from shops.permissions import Action
 from shops.scope import shop_scope
 
-from .models import AmountSaleRecord
+from .models import AmountSaleRecord, Sale
 
 if TYPE_CHECKING:
     from django.test.client import _MonkeyPatchedWSGIResponse
@@ -174,3 +176,77 @@ class SaleHttpTests(SimpleTestCase):
             self.post("{}", self.token, content_type="text/plain").status_code, 415
         )
         self.assert_empty()
+
+    def test_items_checked_prices_discounts_and_replay(self) -> None:
+        self.path = f"/shops/{self.shop}/sales/items"
+        product = create_product(self.owner, self.shop, details())
+        row = {
+            "product_id": str(product),
+            "unit": "kg",
+            "quantity_thousandths": "500",
+            "discount_cents": "0",
+        }
+        body = {
+            "request_id": str(uuid4()),
+            "lines": [row],
+            "cash_cents": "1000",
+            "mpesa_cents": "275",
+        }
+        discount = {
+            **body,
+            "request_id": str(uuid4()),
+            "lines": [{**row, "discount_cents": "1"}],
+            "mpesa_cents": "274",
+        }
+        self.assertEqual(self.post(discount, self.attendant).status_code, 403)
+        for data, token in ((body, self.attendant), (discount, self.token)):
+            for _ in range(2):
+                reply = self.post(data, token)
+                self.assertEqual(reply.status_code, 201)
+                self.assertEqual(reply.json(), {"id": data["request_id"]})
+                self.assertIn("no-store", reply["Cache-Control"])
+            self.assertEqual(
+                self.post({**data, "cash_cents": "999"}, token).status_code, 409
+            )
+        self.assertEqual(self.post(body, self.outside).status_code, 404)
+        revoke_access(self.attendant)
+        self.assertEqual(self.post(body, self.attendant).status_code, 401)
+
+    def test_reject_item_injection_and_ambiguous_json(self) -> None:
+        self.path = f"/shops/{self.shop}/sales/items"
+        product = create_product(self.owner, self.shop, details())
+        row = {
+            "product_id": str(product),
+            "unit": "kg",
+            "quantity_thousandths": "1000",
+            "discount_cents": "0",
+        }
+        body = {
+            "request_id": str(uuid4()),
+            "lines": [row],
+            "cash_cents": "2550",
+            "mpesa_cents": "0",
+        }
+        for bad in (
+            {**body, "cash_cents": "1"},
+            {**body, "mpesa_cents": False},
+            {**body, "account_id": str(uuid4())},
+            {**body, "lines": [row, row], "cash_cents": "5100"},
+            {**body, "lines": [{**row, "cost_cents": "0"}]},
+            {**body, "lines": [{**row, "sell_price_cents": "1"}]},
+            json.dumps(body).replace('"unit":', '"unit":"kg","unit":'),
+            {**body, "lines": [{**row, "quantity_thousandths": 1000}]},
+            {**body, "cash_cents": "02550"},
+            {**body, "cash_cents": None},
+            {**body, "lines": "wrong"},
+        ):
+            self.assertEqual(self.post(bad, self.attendant).status_code, 400)
+        self.assertEqual(self.post("x" * 65537, self.token).status_code, 413)
+        self.assertEqual(
+            self.post(body, self.token, path=self.path + "?x=1").status_code, 400
+        )
+        self.assertEqual(
+            self.post("{}", self.token, content_type="text/plain").status_code, 415
+        )
+        with shop_scope(self.owner, self.shop, Action.RECORD_SALE):
+            self.assertFalse(Sale.objects.filter(shop_id=self.shop).exists())

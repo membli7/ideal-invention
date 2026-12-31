@@ -462,3 +462,24 @@ Success and exact replay return 201 with only the receipt ID in `id`.
 A changed request or conflicting key returns 409. Missing authentication
 returns 401, CSRF failure 403 and missing shop membership 404. Invalid
 input returns 400, oversized input 413 and unsupported media 415.
+
+### T8 · Itemised cash and M-Pesa sale
+
+POST `/shops/{shop_id}/sales/items` uses the authentication, tender,
+request ID and response rules above. Send up to 65,536 bytes of JSON.
+Replace `amount_cents` with `lines`, an array of 1–100 distinct products.
+Each line has exactly four strings.
+
+| Field | Required value |
+| --- | --- |
+| product_id | Canonical lowercase UUIDv4 of an active shop product |
+| unit | Exact current catalog unit |
+| quantity_thousandths | Positive quantity in thousandths of the unit |
+| discount_cents | Fixed whole-line deduction in cents, zero for attendants |
+
+The server rounds each line half-up to cents using the current selling
+price, then deducts its discount. Tenders must match the positive total.
+A stale unit returns 409. An attendant discount returns 403. A hidden
+product returns 404. The server rejects client prices, costs, duplicate
+JSON fields and repeated products. Retry an uncertain result with the
+same request ID, basket and tender. The response omits purchase costs.
