@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 from datetime import datetime
+from decimal import Decimal
 from uuid import UUID
 
 from django.db import models
 
+from catalog.models import Product
 from shops.models import Membership, Shop
 
 
@@ -43,5 +45,84 @@ class AmountSaleRecord(models.Model):
                     mpesa_cents=models.F("unitemised_cents") - models.F("cash_cents"),
                 ),
                 name="sale_exact_amount",
+            ),
+        )
+
+
+class Sale(models.Model):
+    """Canonical request and tender only. Costs live on private lines."""
+
+    id: models.UUIDField[UUID, UUID] = models.UUIDField(
+        primary_key=True, editable=False
+    )
+    shop_id: UUID
+    actor_id: UUID
+    shop: models.ForeignKey[Shop, Shop] = models.ForeignKey(
+        Shop, on_delete=models.PROTECT
+    )
+    actor: models.ForeignKey[Membership, Membership] = models.ForeignKey(
+        Membership, on_delete=models.PROTECT
+    )
+
+    items: models.JSONField[list[dict[str, str]], list[dict[str, str]]] = (
+        models.JSONField()
+    )
+    cash_cents: models.BigIntegerField[int, int] = models.BigIntegerField()
+    mpesa_cents: models.BigIntegerField[int, int] = models.BigIntegerField()
+    created_at: models.DateTimeField[datetime, datetime] = models.DateTimeField(
+        auto_now_add=True
+    )
+
+    class Meta:
+        constraints = (
+            models.CheckConstraint(
+                condition=models.Q(cash_cents__gte=0, mpesa_cents__gte=0)
+                & (models.Q(cash_cents__gt=0) | models.Q(mpesa_cents__gt=0)),
+                name="sale_positive_tender",
+            ),
+        )
+
+
+class SaleLine(models.Model):
+    id: models.UUIDField[UUID, UUID] = models.UUIDField(
+        primary_key=True, editable=False
+    )
+    sale_id: UUID
+    shop_id: UUID
+    product_id: UUID
+    shop: models.ForeignKey[Shop, Shop] = models.ForeignKey(
+        Shop, on_delete=models.PROTECT
+    )
+    sale: models.ForeignKey[Sale, Sale] = models.ForeignKey(
+        Sale, on_delete=models.PROTECT
+    )
+    product: models.ForeignKey[Product, Product] = models.ForeignKey(
+        Product, on_delete=models.PROTECT
+    )
+    unit: models.CharField[str, str] = models.CharField(max_length=32)
+    quantity: models.DecimalField[Decimal, Decimal] = models.DecimalField(
+        max_digits=16, decimal_places=3
+    )
+    unit_price_cents: models.BigIntegerField[int, int] = models.BigIntegerField()
+    discount_cents: models.BigIntegerField[int, int] = models.BigIntegerField()
+    revenue_cents: models.BigIntegerField[int, int] = models.BigIntegerField()
+    cost_cents: models.BigIntegerField[int | None, int | None] = models.BigIntegerField(
+        null=True
+    )
+
+    class Meta:
+        constraints = (
+            models.UniqueConstraint(
+                fields=("sale", "product"), name="one_line_per_sold_product"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(
+                    quantity__gt=0,
+                    unit_price_cents__gt=0,
+                    discount_cents__gte=0,
+                    revenue_cents__gte=0,
+                    cost_cents__gte=0,
+                ),
+                name="sale_line_bounds",
             ),
         )

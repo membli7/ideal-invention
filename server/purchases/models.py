@@ -7,6 +7,7 @@ from decimal import Decimal
 from django.db import models
 
 from catalog.models import MAX_CENTS, MAX_QUANTITY, Product
+from sales.models import SaleLine
 from shops.models import Membership, Shop
 
 
@@ -210,6 +211,10 @@ class StockMovement(models.Model):
     )
     reconcile_cents: models.BigIntegerField[int, int] = models.BigIntegerField()
 
+    sale_line_id: uuid.UUID | None
+    sale_line: models.OneToOneField[SaleLine | None, SaleLine | None] = (
+        models.OneToOneField(SaleLine, null=True, on_delete=models.PROTECT)
+    )
     adjusted_by_id: uuid.UUID | None
     adjusted_by: models.ForeignKey[Membership | None, Membership | None] = (
         models.ForeignKey(Membership, null=True, on_delete=models.PROTECT)
@@ -224,36 +229,51 @@ class StockMovement(models.Model):
     class Meta:
         constraints = (
             models.CheckConstraint(
-                condition=(
-                    models.Q(
-                        adjusted_by__isnull=True,
-                        adjusted_at__isnull=True,
-                        reason__isnull=True,
-                    )
-                    & (
+                condition=models.Q(sale_line__isnull=True)
+                & (
+                    (
                         models.Q(
-                            receipt__isnull=False,
-                            line__isnull=False,
-                            reversal__isnull=True,
-                            reverses__isnull=True,
+                            adjusted_by__isnull=True,
+                            adjusted_at__isnull=True,
+                            reason__isnull=True,
                         )
-                        | models.Q(
-                            receipt__isnull=True,
-                            line__isnull=True,
-                            reversal__isnull=False,
-                            reverses__isnull=False,
+                        & (
+                            models.Q(
+                                receipt__isnull=False,
+                                line__isnull=False,
+                                reversal__isnull=True,
+                                reverses__isnull=True,
+                            )
+                            | models.Q(
+                                receipt__isnull=True,
+                                line__isnull=True,
+                                reversal__isnull=False,
+                                reverses__isnull=False,
+                            )
                         )
+                    )
+                    | models.Q(
+                        receipt__isnull=True,
+                        line__isnull=True,
+                        reversal__isnull=True,
+                        reverses__isnull=True,
+                        adjusted_by__isnull=False,
+                        adjusted_at__isnull=False,
+                        reason__isnull=False,
+                        reason__in=("damage", "theft", "expiry", "count"),
+                        shortfall=0,
+                        reconcile_cents=0,
                     )
                 )
                 | models.Q(
+                    sale_line__isnull=False,
+                    adjusted_by__isnull=True,
+                    adjusted_at__isnull=True,
+                    reason__isnull=True,
                     receipt__isnull=True,
                     line__isnull=True,
                     reversal__isnull=True,
                     reverses__isnull=True,
-                    adjusted_by__isnull=False,
-                    adjusted_at__isnull=False,
-                    reason__isnull=False,
-                    reason__in=("damage", "theft", "expiry", "count"),
                     shortfall=0,
                     reconcile_cents=0,
                 ),

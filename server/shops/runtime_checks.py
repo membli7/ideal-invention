@@ -39,6 +39,8 @@ class RuntimeTests(TestCase):
                 "ledger_journalrecord",
                 "ledger_ledgerentry",
                 "sales_amountsalerecord",
+                "sales_sale",
+                "sales_saleline",
                 "catalog_product",
                 "catalog_productchange",
                 "catalog_productphoto",

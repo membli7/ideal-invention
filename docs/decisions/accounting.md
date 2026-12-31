@@ -249,3 +249,20 @@ has a known value of zero. A positive balance with missing value stays
 unpriced. Reject a partial lookup if any product is missing or archived.
 The owner helper denies attendants. Their posting path must calculate
 cost privately without granting them any stock value reads.
+
+## T8 · Atomic item sales
+
+Record the canonical basket and tender under the active actor. Check
+replays before reading today's prices. Cash and M-Pesa debits cover the
+discounted sales credit. Add the known COGS debit and equal inventory
+credit only for the known subtotal. A missing line cost remains null,
+including when the sale contains other lines with a known cost. Reports
+must check the lines before presenting a margin.
+
+Under the shop stock lock the owner service checks the Python valuation.
+For both roles a private PostgreSQL trigger independently reads current
+products in UUID order, computes cost using exact numeric arithmetic,
+posts immutable lines and one stock movement per line, checks both sides
+of the journal and appends the audit event. Any failure rolls back the
+receipt and its effects together. Attendants can replay their own
+request without selecting any priced lines or ledger entries.

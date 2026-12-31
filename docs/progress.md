@@ -3422,3 +3422,25 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   inventory entries. Keep unknown cost explicit. This snapshot helper
   is private to owners. Attendant posting must keep valuation inside
   the trusted database boundary. No item posting or offline queue yet.
+
+## 2026-12-31 · T8 · Post item sales, stock and journal entries together
+
+- Restricted unittest sales.posting_checks first failed to import Sale.
+  Seven tests now cover split tenders, owner discounts, forged input,
+  cross-shop access, replay, concurrent allocation of 51 and 50 cents,
+  negative stock, explicit unknown costs and rollback on journal conflict.
+  Fixed a strict mypy fixture annotation. Focused trace covered 77/79
+  posting service lines.
+- PostgreSQL 19 makemigrations --check --dry-run and migrate passed.
+  manage.py test accounts passed 59 tests. Restricted unittest passed
+  174 tests under shop_app. Upgrading from 74991c9 then running
+  sales.posting_checks, sales.amount_checks, sales.snapshot_checks,
+  ledger.posting_checks and purchases.reversal_checks passed 32 tests.
+- Reviewed schema and diff, forced RLS, restricted function privileges,
+  search path, locks, journal balance and isolation of valuation from
+  attendants. Clean make check passed 79 tests, 497 subtests, 293 Flutter
+  tests, web build, lint, types, deployment checks and local scans.
+- Both hosted jobs passed for fe712f5 on retry, 455f20d and 12d238d.
+  Hosted Android for 74991c9 and CI for this step pending at review.
+  Next test strict POST /shops/{shop_id}/sales/items including tampered
+  baskets and role checks. No item sale route or client in this step.
