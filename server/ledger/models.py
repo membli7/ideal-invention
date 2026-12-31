@@ -81,7 +81,7 @@ class JournalRecord(models.Model):
         constraints = (
             models.UniqueConstraint(
                 fields=("shop", "source_id"),
-                condition=models.Q(previous__isnull=True),
+                condition=models.Q(previous__isnull=True, event="opening"),
                 name="ledger_one_opening",
             ),
             models.CheckConstraint(
@@ -89,8 +89,14 @@ class JournalRecord(models.Model):
                 & (
                     models.Q(event="opening")
                     | models.Q(event="reversal", previous__isnull=False)
+                )
+                | models.Q(
+                    event="sale",
+                    previous__isnull=True,
+                    source_id=models.F("id"),
+                    line_count__in=(2, 3),
                 ),
-                name="ledger_opening_shape",
+                name="ledger_journal_shape",
             ),
         )
 

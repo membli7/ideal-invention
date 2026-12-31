@@ -59,6 +59,9 @@ class AuditEvent(models.Model):
                     subject_id__isnull=False,
                 )
                 | models.Q(
+                    action="RECORD_SALE", reason="POSTED", subject_id__isnull=False
+                )
+                | models.Q(
                     action="ADJUST_STOCK",
                     reason__in=("DAMAGE", "THEFT", "EXPIRY", "COUNT"),
                     subject_id__isnull=False,

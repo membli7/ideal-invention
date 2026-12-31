@@ -199,3 +199,23 @@ Never derive amounts from a new selling price or today's stock. Only
 restore the allocated cost to inventory for goods that can be resold.
 Unknown cost remains unknown. A return may affect quantity without
 moving money when its allocated refund is zero.
+
+## T8 · Recording an unitemised sale
+
+Accept positive integer cents matched by nonnegative cash and M-Pesa
+shares. This records tender only. It does not verify any M-Pesa message.
+Debit each tender received and credit sales once. Keep the full amount
+as unitemised revenue with unknown COGS. Do not move stock.
+
+The server locks the acting account alongside staff changes and rechecks
+access before writing. The receipt UUID also identifies the journal.
+An exact retry by the same member in the same shop returns the original
+ID. Changed fields and collisions with another journal are conflicts.
+The shop owner can see all receipts. Attendants can see only their own
+receipts and cannot select accounts or read the ledger.
+
+A private database trigger derives accounts from the selected shop and
+tender, verifies both journal totals and records the audit event in the
+same transaction. The application cannot insert a sale journal directly.
+Opening balances and their reversals remain separate chains, including
+when an account ID happens to match a receipt ID.

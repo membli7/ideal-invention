@@ -3295,3 +3295,28 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   Next check both hosted jobs including photo, restart and APK checks.
   Continue T8 with restricted database tests for idempotent amount sales,
   cash and M-Pesa journal balance and attendant isolation.
+
+## 2026-12-31 · T8 · Persist unitemised cash and M-Pesa sales
+
+- GitHub run 52842213026 passed both jobs on f7f0de0, including Android.
+  Recovered the same tree after workspace cleanup. Rebuilt the uncommitted
+  tests and service. Require one immutable receipt, balanced journal and
+  audit event per accepted key. Record unknown cost without moving stock.
+- Restricted unittest sales.amount_checks first failed on missing
+  sales.amounts. Earlier combined tests caught a recursive ledger policy.
+  Moved predecessor validation into the existing link trigger. Direct
+  application sale journals remain denied. Reviewed actor locking,
+  scoped trigger permissions, account selection, conflict rollback and
+  the diff. No endpoint or new dependency.
+- PostgreSQL 19.0 makemigrations --check --dry-run and migrate passed.
+  Fresh database manage.py test accounts passed 59. Restricted unittest
+  suite passed 157, including concurrent replay, isolation and revocation.
+  Migrated from f7f0de0 and reran 14 sale and opening tests successfully.
+  Focused line trace covered 49/52 service and 31/31 model lines.
+- Gitleaks flagged adjacent query arguments in a test. Asserted the actor
+  separately and retained all scanner rules. Clean make check passed
+  73 tests, 451 subtests, 282 Flutter tests, web build, lint, types,
+  deployment checks and local scans. Daybreak reports credits exhausted.
+  Hosted jobs pending. Next verify the authenticated amount sale POST,
+  including CSRF, browser and Android access, retries and forbidden fields.
+  Item sales, credit, refunds, receipts and client workflows remain open.
