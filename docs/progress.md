@@ -3396,3 +3396,29 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   shop-scoped catalog and inventory snapshots, exclude reversed receipts
   and prevent a catalog edit from racing a sale. Item posting, returns,
   credit and itemised receipt workflows remain incomplete.
+
+## 2026-12-31 · T8 · Read stable item prices and inventory values
+
+- Restricted unittest sales.snapshot_checks first failed on the missing
+  helper. A concurrent edit then changed the price before the transaction
+  finished. Catalog changes now take the stock lock after the actor lock.
+  Verified lock timeout in a second connection and success after release.
+  Adding the sales table to the expected RLS set exposed a missing app
+  in the test inventory. Included sales and verified forced row security.
+- PostgreSQL 19 migrate, schema drift check, manage.py test accounts
+  (59) and restricted unittest (167) passed. Six new tests cover current
+  price, receipt reversal, free versus unknown stock, stale access,
+  archival, concurrency and cross-shop isolation. Focused line trace
+  covered 45/45 helper lines. Reviewed the diff and lock ordering.
+  Clean make check passed 79 tests, 497 subtests, 293 Flutter tests,
+  web build, lint, types, deployment checks and mandatory local scans.
+- No schema or route change. Hosted project checks passed for fe712f5
+  and 455f20d. On fe712f5 Android job 163820610568 passed four vault
+  tests then lost its VM service connection before the photo test ran.
+  One fresh runner requested. Reconcile the retry and later hosted jobs
+  on resume. No retry policy expanded. Daybreak still unavailable.
+- Next write restricted database tests for atomic item sales linked to
+  immutable lines, stock movements, balanced tender, known COGS and
+  inventory entries. Keep unknown cost explicit. This snapshot helper
+  is private to owners. Attendant posting must keep valuation inside
+  the trusted database boundary. No item posting or offline queue yet.

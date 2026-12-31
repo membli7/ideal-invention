@@ -234,3 +234,18 @@ pricing. A changed unit conflicts. Recalculate from server prices and
 reject a tender mismatch. The priced basket contains private cost
 information and must stay inside the posting service. Identical retries
 must use the stored result before looking up current prices or stock.
+
+## T8 · Private item valuation snapshots
+
+For the owner posting path, load the current catalog and movement heads
+under the existing shop stock lock. Catalog changes take the same lock
+after locking the actor. A committed price edit either precedes the
+snapshot or waits for the transaction to finish. A snapshot must stay
+inside that transaction.
+
+For a depleted product, look back to the most recent positive quantity
+with a known value, excluding undone receipts. An explicitly free lot
+has a known value of zero. A positive balance with missing value stays
+unpriced. Reject a partial lookup if any product is missing or archived.
+The owner helper denies attendants. Their posting path must calculate
+cost privately without granting them any stock value reads.

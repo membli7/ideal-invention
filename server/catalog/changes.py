@@ -7,6 +7,7 @@ from django.db import IntegrityError
 from psycopg.errors import CheckViolation, RestrictViolation, UniqueViolation
 
 from accounts.models import User
+from purchases.locking import lock_stock
 from shops.creation import RequestConflict
 from shops.permissions import Action
 from shops.scope import ShopNotVisible, shop_scope
@@ -60,6 +61,8 @@ def change_product(
             .exists()
         ):
             raise PermissionError
+        # Sale snapshots and catalog edits must agree on the unit and price.
+        lock_stock(shop_id)
         row = Product.objects.filter(shop_id=shop_id, pk=product_id).first()
         if row is None:
             raise ShopNotVisible
