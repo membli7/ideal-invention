@@ -20,6 +20,7 @@ import '../purchases/stock_page.dart';
 import '../purchases/suppliers.dart';
 import '../sales/amount_sale.dart';
 import '../sales/item_sale.dart';
+import '../sales/receipt.dart';
 import '../shell/shop_page.dart';
 import 'browser_cookie_stub.dart'
     if (dart.library.js_interop) 'browser_cookie_web.dart';
@@ -134,6 +135,12 @@ final class BrowserAuthApi implements PhoneLogin {
         if (_closed) throw const AuthFailure();
         return page;
       });
+
+  Future<SaleReceipt> receipt(ReceiptQuery query) => _exclusive(() async {
+    final page = await query.read(_client, _origin);
+    if (_closed) throw const AuthFailure();
+    return page;
+  });
 
   Future<Openings> openings(OpeningQuery query) => _exclusive(() async {
     final page = await query.read(_client, _origin);

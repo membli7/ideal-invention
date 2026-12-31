@@ -3562,3 +3562,29 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
 - Next test and add authenticated receipt display in both languages,
   verify totals and identity in Flutter and retry failed reads without
   replaying a sale. No external receipt sharing or live payments.
+
+## 2026-12-31 · T8 · View saved receipts on Android and web
+
+- Receipt tests first failed on a missing reader and four bilingual
+  checkout cases failed on the missing action. View receipt now reads
+  the original sale on demand, checks identity and tender, rejects
+  private fields and inconsistent totals and displays Nairobi time.
+  A failed lookup retries only GET. Android lock removes the details.
+  Reviewed diff, request bounds, active sessions and no-store contract.
+- flutter test passed 12 focused widget cases. Six cases passed in
+  isolated Chromium with mocked HTTP. flutter test --coverage across
+  sale requests, receipt parsing and both login suites passed 113 tests
+  with 480/499 Flutter sales lines hit. This is feature coverage only.
+  Clean make check passed 79 tests, 516 subtests, 312 Flutter tests,
+  web build, lint, types, deployment checks and local scans. No migrations.
+- Project checks passed for 82ab8b6 and 00c79f1. Android job 163834498865
+  passed vault and photo then failed to start DDS before restart tests.
+  The runner refused to replace an installation. Job 163825262305 on
+  74991c9 passed vault then stalled after the photo APK install until
+  the 30-minute job limit. Requested one fresh runner for each, without
+  changing retry guards. Reconcile both reruns and latest CI on resume.
+- Next T8 step after verification is a restricted database test for an
+  owner-only partial return using the original line, cumulative refund
+  and cost, duplicate key and over-return rejection. Credit sales and
+  returns remain open. No physical timing, fluent review or offline
+  recovery verified. Daybreak unavailable. No deployment or release.

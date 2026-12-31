@@ -110,6 +110,35 @@ void main() {
             expect(r.headers['authorization'], 'Bearer ${'a' * 43}');
             return productList(owner: true, hint: '1');
           }
+          if (r.url.path.startsWith(
+            '/shops/12345678-1234-4234-8234-123456789abc/sales/receipts/',
+          )) {
+            expect(r.method, 'GET');
+            expect(r.headers['authorization'], 'Bearer ${'a' * 43}');
+            final posted = jsonDecode(requests.last.body);
+            expect(r.url.pathSegments.last, posted['request_id']);
+            return http.Response(
+              jsonEncode({
+                'id': posted['request_id'],
+                'sold_at': '2026-12-31T16:48:45+00:00',
+                'kind': 'items',
+                'cash_cents': '4590',
+                'mpesa_cents': '0',
+                'total_cents': '4590',
+                'lines': [
+                  {
+                    ...posted['lines'].single as Map,
+                    'name_en': 'Milk',
+                    'name_sw': 'Maziwa',
+                    'unit_price_cents': '4590',
+                    'revenue_cents': '4590',
+                  },
+                ],
+              }),
+              200,
+              headers: {'content-type': 'application/json'},
+            );
+          }
           if (r.url.path == '/shops') {
             expect(r.headers['authorization'], 'Bearer ${'a' * 43}');
             shopReads++;
@@ -465,7 +494,16 @@ void main() {
       expect(find.text('KES 45.90'), findsOneWidget);
       final id = jsonDecode(requests.last.body)['request_id'] as String;
       expect(find.text(id), findsOneWidget);
+      final read = find.text(sw ? 'Angalia risiti' : 'View receipt');
+      await t.ensureVisible(read);
+      await t.pump();
+      await t.tap(read);
+      await t.pumpAndSettle();
+      expect(find.textContaining('19:48:45'), findsOneWidget);
+      expect(find.text(sw ? 'Maziwa' : 'Milk'), findsOneWidget);
       await resume(t);
+      expect(find.textContaining('19:48:45'), findsNothing);
+
       expect(find.text(id), findsNothing);
       expect(find.textContaining('45.90'), findsNothing);
       await authorize(t);

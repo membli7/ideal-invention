@@ -9,6 +9,8 @@ import '../purchases/quantity.dart';
 import 'amount_sale.dart';
 import 'item_picker.dart';
 import 'item_sale.dart';
+import 'receipt.dart';
+import 'receipt_view.dart';
 import 'sale_values.dart';
 
 class AmountPanel extends StatefulWidget {
@@ -19,6 +21,7 @@ class AmountPanel extends StatefulWidget {
     required this.post,
     required this.load,
     this.postItems,
+    this.receipt,
     required this.onBack,
     required this.onDenied,
   });
@@ -26,6 +29,7 @@ class AmountPanel extends StatefulWidget {
   final Future<void> Function(AmountSale) post;
   final Future<void> Function(ItemSale)? postItems;
   final Future<ProductPage> Function(ProductQuery) load;
+  final Future<SaleReceipt> Function(ReceiptQuery)? receipt;
   final VoidCallback onBack;
   final ValueChanged<AuthFailure> onDenied;
   @override
@@ -260,6 +264,14 @@ class _AmountPanelState extends State<AmountPanel> {
                   ],
                   if (_stage == _Stage.conflict) Text(l.saleConflict),
                   Text(sale.id),
+                  if (_stage == _Stage.saved && widget.receipt != null)
+                    ReceiptView(
+                      key: ValueKey(sale.id),
+                      shop: widget.shop,
+                      sale: sale,
+                      load: widget.receipt!,
+                      onDenied: widget.onDenied,
+                    ),
                 ],
               ],
             ),

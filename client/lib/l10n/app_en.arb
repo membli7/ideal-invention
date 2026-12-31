@@ -238,5 +238,8 @@
   "saleCheckout": "Checkout",
   "saleDiscount": "Discount (KES)",
   "saleBadLine": "Check quantity (up to 3 decimal places) and discount (up to 2).",
-  "saleCheckItems": "Check prices and payment amounts. Confirm M-Pesa payments yourself."
+  "saleCheckItems": "Check prices and payment amounts. Confirm M-Pesa payments yourself.",
+  "viewReceipt": "View receipt",
+  "receiptError": "The sale was saved. Try loading the receipt again.",
+  "receiptMissing": "Original item details are unavailable."
 }

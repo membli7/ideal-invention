@@ -881,5 +881,17 @@
   "saleCheckItems": "Hakiki bei na kiasi cha malipo. Thibitisha malipo ya M-Pesa mwenyewe.",
   "@saleCheckItems": {
     "description": "needs-review"
+  },
+  "viewReceipt": "Angalia risiti",
+  "@viewReceipt": {
+    "description": "needs-review"
+  },
+  "receiptError": "Mauzo yamehifadhiwa. Jaribu kupakua risiti tena.",
+  "@receiptError": {
+    "description": "needs-review"
+  },
+  "receiptMissing": "Maelezo ya awali ya bidhaa hayapatikani.",
+  "@receiptMissing": {
+    "description": "needs-review"
   }
 }

@@ -66,6 +66,8 @@ void main() {
     Uri.parse('https://shop.example.test'),
     MockClient((r) async {
       final path = r.url.path;
+      if (path.startsWith('/shops/${current["id"]}/sales/receipts/'))
+        return shops(r);
       if (path ==
           '/shops/${current["id"]}/products/12345678-1234-4234-8234-123456789abc/photo')
         return shops(r);
@@ -713,12 +715,39 @@ void main() {
       });
       testWidgets('quick item sale owner=$owner sw=$sw', (t) async {
         signedIn = true;
+        var reads = 0;
         final writes = <Map<String, dynamic>>[];
         shops = (r) async {
           final path = r.url.pathSegments.last;
           if (path == 'shops') return page('Demo');
           if (path == 'products')
             return productList(owner: owner, hint: owner ? '1' : null);
+          if (r.method == 'GET') {
+            expect(path, writes.last['request_id']);
+            if (++reads == 1) return http.Response('', 503);
+            final last = writes.last;
+            return http.Response(
+              jsonEncode({
+                'id': path,
+                'sold_at': '2026-12-31T20:59:00+00:00',
+                'kind': 'items',
+                'cash_cents': '1000',
+                'mpesa_cents': last['mpesa_cents'],
+                'total_cents': owner ? '2290' : '2295',
+                'lines': [
+                  {
+                    ...last['lines'].single as Map,
+                    'unit_price_cents': '4590',
+                    'name_en': 'Milk',
+                    'name_sw': 'Maziwa',
+                    'revenue_cents': owner ? '2290' : '2295',
+                  },
+                ],
+              }),
+              200,
+              headers: {'content-type': 'application/json'},
+            );
+          }
           expect(path, 'items');
           writes.add(jsonDecode(r.body) as Map<String, dynamic>);
           if (writes.length == 1) throw http.ClientException('lost');
@@ -765,6 +794,13 @@ void main() {
         expect(find.byType(TextField), findsNothing);
         await tap(t, sw ? 'Jaribu tena' : 'Try again');
         expect(writes.last, writes.first);
+        expect(writes, hasLength(2));
+        await tap(t, sw ? 'Angalia risiti' : 'View receipt');
+        expect(find.textContaining('23:59:00'), findsNothing);
+        expect(writes, hasLength(2));
+        await tap(t, sw ? 'Angalia risiti' : 'View receipt');
+        expect(find.textContaining('23:59:00'), findsOneWidget);
+        expect(find.textContaining(milk), findsOneWidget);
         expect(writes, hasLength(2));
         await tap(t, sw ? 'Mauzo mapya' : 'New sale');
         expect(find.text(writes.last['request_id']), findsNothing);
