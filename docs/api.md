@@ -440,3 +440,25 @@ operation and keep it for identical retries. Success returns 201 and
 - POST `/shops/{shop_id}/opening-reversals` accepts only `request_id` and
   `opening_id`. The server derives both reversal lines from the opening.
   On conflict refresh the current state before preparing another change.
+
+### T8 · Unitemised cash and M-Pesa sale
+
+POST `/shops/{shop_id}/sales/amount` accepts an active owner or attendant
+with the same exclusive session or bearer and CSRF rules as other shop
+writes. Send a JSON object up to 2,048 bytes with exactly four strings.
+
+| Field | Required value |
+| --- | --- |
+| request_id | Canonical lowercase UUIDv4 retained across retries |
+| amount_cents | Positive KES cents, at most 9223372036854775807 |
+| cash_cents | Nonnegative cash received |
+| mpesa_cents | Nonnegative M-Pesa tender recorded by the seller |
+
+Use ASCII digits without leading zeros except for zero itself. The two
+tenders must add up to the amount. Recording tender does not verify an
+M-Pesa transaction. No credit, discount, cost or account fields are accepted.
+
+Success and exact replay return 201 with only the receipt ID in `id`.
+A changed request or conflicting key returns 409. Missing authentication
+returns 401, CSRF failure 403 and missing shop membership 404. Invalid
+input returns 400, oversized input 413 and unsupported media 415.

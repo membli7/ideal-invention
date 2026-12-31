@@ -10,6 +10,7 @@ from catalog.web import products
 from ledger import web as ledger_web
 from purchases import post_web
 from purchases.web import deliveries, history, stock, suppliers
+from sales import web as sales_web
 from shops.web import audit_history, memberships, shops
 
 
@@ -36,6 +37,7 @@ urlpatterns = [
     path("shops/<uuid:shop_id>/stock", stock),
     path("shops/<uuid:shop_id>/opening-balances", ledger_web.openings),
     path("shops/<uuid:shop_id>/opening-reversals", ledger_web.reversals),
+    path("shops/<uuid:shop_id>/sales/amount", sales_web.amount),
     path("shops/<uuid:shop_id>/products/import/preview", preview_products),
     path("shops/<uuid:shop_id>/products/<uuid:product_id>/photo", product_photo),
     path("shops/<uuid:shop_id>/products/<uuid:product_id>/edit", edit_product),

@@ -1,0 +1,176 @@
+"""End-to-end authorization and wire format for amount sales."""
+
+from __future__ import annotations
+
+import json
+from itertools import count
+from typing import TYPE_CHECKING
+from uuid import uuid4
+
+from django.test import Client, SimpleTestCase, override_settings
+
+from accounts.android_tokens import issue_tokens, revoke_access
+from accounts.models import User
+from accounts.sms import MemorySmsProvider
+from shops.changes import change_staff
+from shops.creation import create_shop
+from shops.permissions import Action
+from shops.scope import shop_scope
+
+from .models import AmountSaleRecord
+
+if TYPE_CHECKING:
+    from django.test.client import _MonkeyPatchedWSGIResponse
+
+numbers = count()
+
+
+@override_settings(ALLOWED_HOSTS=["testserver"])
+class SaleHttpTests(SimpleTestCase):
+    databases = "__all__"
+
+    def setUp(self) -> None:
+        self.client = Client(enforce_csrf_checks=True)
+        self.client.get("/auth/csrf", secure=True)
+        self.owner, self.staff, other = [
+            User.objects.create_user("0763" + str(next(numbers)).zfill(6))
+            for _ in range(3)
+        ]
+        self.token, self.attendant, self.outside = [
+            issue_tokens(user).access for user in (self.owner, self.staff, other)
+        ]
+        self.shop = create_shop(self.owner, uuid4(), "Store")
+        change_staff(self.owner, self.shop, uuid4(), self.staff.pk, True)
+        self.path = f"/shops/{self.shop}/sales/amount"
+        self.data = {
+            "request_id": str(uuid4()),
+            "amount_cents": "9223372036854775807",
+            "cash_cents": "1",
+            "mpesa_cents": "9223372036854775806",
+        }
+
+    def post(
+        self,
+        body: object,
+        token: str | None = None,
+        *,
+        path: str = "",
+        content_type: str = "application/json",
+    ) -> _MonkeyPatchedWSGIResponse:
+        headers = {
+            "Origin": "https://testserver",
+            "X-CSRFToken": self.client.cookies["csrftoken"].value,
+        }
+        if token:
+            headers["Authorization"] = "Bearer " + token
+        return self.client.post(
+            path or self.path,
+            body,
+            content_type=content_type,
+            secure=True,
+            headers=headers,
+        )
+
+    def test_attendant_exact_retry_and_conflicts(self) -> None:
+        for _ in range(2):
+            reply = self.post(self.data, self.attendant)
+            self.assertEqual(reply.status_code, 201)
+            self.assertEqual(reply.json(), {"id": self.data["request_id"]})
+            self.assertIn("no-store", reply["Cache-Control"])
+        altered = {
+            **self.data,
+            "cash_cents": "0",
+            "mpesa_cents": self.data["amount_cents"],
+        }
+        for body, token in ((self.data, self.token), (altered, self.attendant)):
+            reply = self.post(body, token)
+            self.assertEqual((reply.status_code, reply.content), (409, b""))
+        with shop_scope(self.owner, self.shop, Action.RECORD_SALE):
+            self.assertEqual(
+                AmountSaleRecord.objects.filter(shop_id=self.shop).count(), 1
+            )
+
+    def test_browser_owner_and_mixed_credentials(self) -> None:
+        sms = MemorySmsProvider()
+        proof = {"phone": self.owner.phone_normalized, "request_id": str(uuid4())}
+        with override_settings(LOGIN_SMS_PROVIDER=sms):
+            self.assertEqual(
+                self.post(proof, path="/auth/otp/request").status_code, 202
+            )
+            proof.update(code=sms.messages[-1].code, attempt_id=str(uuid4()))
+            self.assertEqual(self.post(proof, path="/auth/otp/verify").status_code, 204)
+        self.assertEqual(self.post(self.data, self.token).status_code, 401)
+        self.assertEqual(self.post(self.data).status_code, 201)
+
+    def test_revoked_access_and_outsider(self) -> None:
+        change_staff(self.owner, self.shop, uuid4(), self.staff.pk, False)
+        revoke_access(self.token)
+        for token, status in (
+            (self.outside, 404),
+            (self.attendant, 404),
+            (self.token, 401),
+            ("", 401),
+        ):
+            reply = self.post(self.data, token)
+            self.assertEqual((reply.status_code, reply.content), (status, b""))
+        self.assert_empty()
+
+    def assert_empty(self) -> None:
+        with shop_scope(self.owner, self.shop, Action.RECORD_SALE):
+            self.assertFalse(
+                AmountSaleRecord.objects.filter(shop_id=self.shop).exists()
+            )
+
+    def test_only_canonical_amount_and_tender(self) -> None:
+        valid = {
+            "request_id": self.data["request_id"],
+            "amount_cents": "1",
+            "cash_cents": "1",
+            "mpesa_cents": "0",
+        }
+        for name in (
+            "account_id",
+            "shop_id",
+            "discount_cents",
+            "cost_cents",
+            "actor_id",
+            "credit_cents",
+            "verified",
+        ):
+            self.assertEqual(
+                self.post({**valid, name: "1"}, self.attendant).status_code, 400
+            )
+        for bad in (
+            True,
+            1,
+            "01",
+            "+1",
+            "1\n",
+            "١",
+            "0.01",
+            "-1",
+            "",
+            "9223372036854775808",
+        ):
+            self.assertEqual(
+                self.post(
+                    {**valid, "amount_cents": bad, "cash_cents": bad}, self.token
+                ).status_code,
+                400,
+            )
+        for body in (
+            {**valid, "request_id": "bad"},
+            {**valid, "mpesa_cents": "1"},
+            {**valid, "amount_cents": "0", "cash_cents": "0"},
+            json.dumps(valid)[:-1] + ',"cash_cents":"1"}',
+            {},
+        ):
+            self.assertEqual(self.post(body, self.token).status_code, 400)
+        self.assertEqual(
+            self.post(valid, self.token, path=self.path + "?extra=x").status_code, 400
+        )
+        self.assertEqual(self.post("x" * 2049, self.token).status_code, 413)
+        self.assertEqual(
+            self.post("{}", self.token, content_type="text/plain").status_code, 415
+        )
+        self.assert_empty()

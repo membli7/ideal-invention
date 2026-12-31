@@ -3320,3 +3320,22 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   Hosted jobs pending. Next verify the authenticated amount sale POST,
   including CSRF, browser and Android access, retries and forbidden fields.
   Item sales, credit, refunds, receipts and client workflows remain open.
+
+## 2026-12-31 · T8 · Submit amount sales over authenticated HTTP
+
+- Four sales.http_checks tests first failed on the missing route.
+  Require an active member, CSRF, one credential type, canonical strings,
+  exact tender and stable retries. Return only the ID on success. Reviewed
+  the diff, permission matrix, payload bounds and denial paths. Browser
+  and Android tests reject mixed credentials, revoked access, foreign
+  shops, duplicate fields and injected accounts, cost and discounts.
+- PostgreSQL 19 migrate and drift check passed. manage.py test accounts
+  passed 59 and restricted unittest passed 161. Focused line trace
+  covered 44/45 web lines. Bandit flagged the test helper's empty token
+  default. Changed absent token to None without any scanner exceptions.
+  Clean make check passed 73 tests, 461 subtests, 282 Flutter tests, web
+  build, lint, types, deployment checks and mandatory local scans.
+- No schema change. Hosted checks pending. Next connect both Flutter
+  transports and test quick sale for both roles and languages. Preserve
+  the ID on uncertain saves. No live payments, device timing or offline
+  durability verified. Item sales, returns and credit are still open.
