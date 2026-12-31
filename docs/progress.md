@@ -3462,3 +3462,22 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   Next test immutable Flutter basket requests with exact thousandths,
   half-up line pricing, split tender and authenticated retries on both
   platforms. The seller still needs to verify any M-Pesa payment.
+
+## 2026-12-31 · T8 · Authenticated Flutter basket requests
+
+- flutter test test/item_sale_test.dart first failed on missing SaleLine
+  and ItemSale. Preview prices with exact integer thousandths and BigInt
+  cents. Apply one half-up rounding per line. Send no prices or costs.
+  Reviewed immutable nested data, duplicate rejection, active Android
+  session checks, CSRF, response ID validation and retry identity.
+- flutter test on item_sale_test and amount_sale_test passed 7 tests.
+  All 4 item tests passed in isolated Chromium, including a total above
+  JavaScript safe integer precision, overflow and mocked HTTP retries.
+  Remote font loading blocked in isolation. flutter analyze passed.
+  Clean make check passed 79 tests, 507 subtests, 297 Flutter tests,
+  web build, lint, types, deployment checks and local scans.
+- No migrations. Hosted project check passed for e26817d. Later CI,
+  Android completion and physical timing remain unverified at review.
+  Next wire product selection, quantity, owner discounts and checkout
+  to both signed-in clients and test both languages and lock behavior.
+  The active request remains memory-only until offline work in T10.
