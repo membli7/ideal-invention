@@ -83,6 +83,24 @@ class _PickerState extends State<ItemPicker> {
     }
   }
 
+  void _select(ProductSummary product) {
+    final index = _rows.indexWhere((row) => row.product.id == product.id);
+    setState(() {
+      _bad = false;
+      if (index >= 0) {
+        try {
+          _rows[index] = _rows[index].addUnit(product);
+        } on FormatException {
+          _bad = true;
+        }
+      } else {
+        _selected = product;
+        _quantity.text = '1';
+        _discount.clear();
+      }
+    });
+  }
+
   void _add(ProductSummary product) {
     if (_selected != product) return;
     try {
@@ -119,7 +137,10 @@ class _PickerState extends State<ItemPicker> {
           tooltip: MaterialLocalizations.of(context).backButtonTooltip,
           icon: const Icon(Icons.arrow_back),
           onPressed: selected != null
-              ? () => setState(() => _selected = null)
+              ? () => setState(() {
+                  _selected = null;
+                  _bad = false;
+                })
               : _busy
               ? null
               : () => widget.onCheckout(List.unmodifiable(_rows)),
@@ -155,6 +176,7 @@ class _PickerState extends State<ItemPicker> {
                     child: Text(l.addLine),
                   ),
                 ] else ...[
+                  if (_bad) Text(l.saleBadLine),
                   if (_rows.isNotEmpty) ...[
                     FilledButton(
                       onPressed: _busy
@@ -170,7 +192,10 @@ class _PickerState extends State<ItemPicker> {
                             '${name(row.product)} · ${showQuantity(row.thousandths, row.product.unit)} · ${money(row.total)}',
                           ),
                           TextButton(
-                            onPressed: () => setState(() => _rows.remove(row)),
+                            onPressed: () => setState(() {
+                              _rows.remove(row);
+                              _bad = false;
+                            }),
                             child: Text(l.removeLine),
                           ),
                         ],
@@ -202,18 +227,16 @@ class _PickerState extends State<ItemPicker> {
                     for (final product in page.products)
                       ListTile(
                         title: Text(name(product)),
+                        trailing: _rows.any((r) => r.product.id == product.id)
+                            ? const Icon(Icons.add)
+                            : null,
                         subtitle: Text(
                           '${money(BigInt.from(product.sellPriceCents))} / ${product.unit}',
                         ),
                         enabled:
-                            _rows.length < 100 &&
-                            !_rows.any((r) => r.product.id == product.id),
-                        onTap: () => setState(() {
-                          _selected = product;
-                          _quantity.text = '1';
-                          _discount.clear();
-                          _bad = false;
-                        }),
+                            _rows.length < 100 ||
+                            _rows.any((row) => row.product.id == product.id),
+                        onTap: () => _select(product),
                       ),
                     if (page.next != null)
                       TextButton(

@@ -31,6 +31,27 @@ final class SaleLine {
     total = gross - discountCents;
   }
 
+  /// A repeated tap adds one unit, keeping a fixed whole-line discount.
+  SaleLine addUnit(ProductSummary current) {
+    if (current.id != product.id ||
+        current.unit != product.unit ||
+        current.sellPriceCents != product.sellPriceCents ||
+        thousandths > 9007199254740991 - 1000) {
+      throw const FormatException();
+    }
+    String decimal(String digits, int scale) {
+      final padded = digits.padLeft(scale + 1, '0');
+      final point = padded.length - scale;
+      return '${padded.substring(0, point)}.${padded.substring(point)}';
+    }
+
+    return SaleLine(
+      current,
+      decimal((thousandths + 1000).toString(), 3),
+      discount: decimal(discountCents.toString(), 2),
+    );
+  }
+
   final ProductSummary product;
   late final int thousandths;
   late final BigInt total, discountCents;

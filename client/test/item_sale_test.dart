@@ -38,6 +38,21 @@ void main() {
   final tea = product(id, '101');
   final half = SaleLine(tea, '0.5');
 
+  test('merge repeated units before rounding and reject stale or excessive quantities', () {
+    final extended = half.addUnit(tea);
+    expect(extended.thousandths, 1500);
+    expect(extended.total, BigInt.from(152));
+    final small = product(id, '1');
+    final full = SaleLine(small, '9007199254740.991');
+    expect(() => full.addUnit(small), throwsFormatException);
+    expect(() => half.addUnit(small), throwsFormatException);
+    expect(() => half.addUnit(product(second, '101')), throwsFormatException);
+    final owner = product(id, '101', owner: true);
+    final row = SaleLine(owner, '1', discount: '0.11');
+    expect(() => row.addUnit(tea), throwsFormatException);
+    expect(row.addUnit(owner).total, BigInt.from(191));
+  });
+
   test(
     'round each line half up, then apply owner discount without sending prices',
     () {

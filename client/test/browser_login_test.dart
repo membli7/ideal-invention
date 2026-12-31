@@ -595,6 +595,51 @@ void main() {
       expect(find.text(sw ? 'Ununuzi mpya' : 'New purchase'), findsOneWidget);
       expect(t.takeException(), isNull);
     });
+    testWidgets('repeated item tap increases a single discounted line sw=$sw', (
+      t,
+    ) async {
+      signedIn = true;
+      final writes = <Map<String, dynamic>>[];
+      shops = (r) async {
+        final path = r.url.pathSegments.last;
+        if (path == 'shops') return page('Demo');
+        if (path == 'products') return productList(owner: true, hint: '1');
+        expect(path, 'items');
+        writes.add(jsonDecode(r.body) as Map<String, dynamic>);
+        return http.Response(
+          jsonEncode({'id': writes.last['request_id']}),
+          201,
+          headers: {'content-type': 'application/json'},
+        );
+      };
+      await start(t, sw);
+      final milk = sw ? 'Maziwa' : 'Milk';
+      for (final label in [
+        sw ? 'Maduka' : 'Shops',
+        'Demo',
+        sw ? 'Mauzo ya haraka' : 'Quick sale',
+        sw ? 'Chagua bidhaa' : 'Choose items',
+        milk,
+      ]) {
+        await tap(t, label);
+      }
+      await t.enterText(find.byType(TextField).first, '0.5');
+      await t.enterText(find.byType(TextField).last, '0.05');
+      await tap(t, sw ? 'Ongeza' : 'Add');
+      await tap(t, milk);
+      expect(find.textContaining('1.500 L'), findsOneWidget);
+      await tap(t, sw ? 'Malipo' : 'Checkout');
+      await tap(t, sw ? 'Hifadhi mauzo' : 'Record sale');
+      expect(writes.single['cash_cents'], '6880');
+      expect(writes.single['lines'], [
+        {
+          'product_id': '12345678-1234-4234-8234-123456789abc',
+          'unit': 'L',
+          'quantity_thousandths': '1500',
+          'discount_cents': '5',
+        },
+      ]);
+    });
     testWidgets('quick amount sale double tap and rejection sw=$sw', (t) async {
       signedIn = true;
       final pendingSale = Completer<void>();

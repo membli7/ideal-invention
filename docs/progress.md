@@ -3501,3 +3501,23 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   returned credits_exhausted. No schema change, live payment verification,
   physical timing or fluent review. Next support repeat taps on a product
   as extra units on the same line and retest rounding and discounts.
+
+## 2026-12-31 · T8 · Repeated taps add one unit to one line
+
+- Two new browser_login_test cases first failed because the second tap
+  left the selected quantity unchanged. Merge one unit before rounding
+  and retain the fixed whole-line discount. Reject changed prices or
+  units, lost discount rights and quantities outside exact range.
+- flutter test passed 12 item widget cases and 5 request tests. The
+  isolated Chromium run filtered to item passed 11 cases. Reviewed
+  bounds, immutable line replacement and the single-line payload.
+  flutter analyze and clean make check passed 79 tests, 507 subtests,
+  310 Flutter tests, web build, lint, types, deployment and local scans.
+  No schema change. A restricted PostgreSQL rerun of the four sales
+  suites passed 26 tests. A focused trace hit 32/32 sales web lines,
+  77/79 posting, 45/45 snapshot and 49/52 amount service lines.
+- Both hosted jobs passed for a3fdd77. Project check passed for 79d4a09.
+  Android on 74991c9 and later jobs remain to reconcile. Next test
+  original bilingual receipt values across catalog edits and retries,
+  keeping costs private and restricting staff to their own receipts.
+  Credit, posted returns and offline recovery remain outstanding.
