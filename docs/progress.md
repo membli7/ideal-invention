@@ -3521,3 +3521,24 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   original bilingual receipt values across catalog edits and retries,
   keeping costs private and restricting staff to their own receipts.
   Credit, posted returns and offline recovery remain outstanding.
+
+## 2026-12-31 · T8 · Preserve customer-facing receipt details
+
+- Restricted unittest sales.receipt_checks initially failed to import the
+  reader. Now the database replaces any submitted snapshot with names,
+  quantities, units and selling values under product locks. The reader
+  checks membership and actor under forced RLS. Reviewed the allowlist,
+  private function privileges, search path and unchanged cost isolation.
+- PostgreSQL 19 makemigrations --check --dry-run, migrate, manage.py test
+  accounts (59) and restricted unittest (179) passed. Corrected a fixture
+  path in the disposable upgrade harness. Migrated a database containing
+  an item sale from the previous schema and checked original tender and
+  null details. All 29 sales tests passed on that upgrade. Tests cover
+  direct snapshot forgery, renamed products, repricing, replay and scope.
+- Fixed Ruff mutable migration defaults. Strict mypy and clean make check
+  passed 79 tests, 507 subtests, 310 Flutter tests, web build, deployment
+  checks and local scans. Both hosted jobs passed for 79d4a09 and the
+  project job passed for 3a67376. Other hosted results pending at review.
+- Next add authenticated GET /shops/{shop_id}/sales/receipts/{sale_id},
+  test no-store and permission boundaries and then read it on the client.
+  Older item sales cannot supply reliable original product names.

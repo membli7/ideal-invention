@@ -67,6 +67,10 @@ class Sale(models.Model):
     items: models.JSONField[list[dict[str, str]], list[dict[str, str]]] = (
         models.JSONField()
     )
+    # Older sales have no original product labels. Never guess from today's catalog.
+    receipt_lines: models.JSONField[
+        list[dict[str, str]] | None, list[dict[str, str]] | None
+    ] = models.JSONField(null=True)
     cash_cents: models.BigIntegerField[int, int] = models.BigIntegerField()
     mpesa_cents: models.BigIntegerField[int, int] = models.BigIntegerField()
     created_at: models.DateTimeField[datetime, datetime] = models.DateTimeField(

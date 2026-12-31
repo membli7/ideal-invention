@@ -266,3 +266,17 @@ posts immutable lines and one stock movement per line, checks both sides
 of the journal and appends the audit event. Any failure rolls back the
 receipt and its effects together. Attendants can replay their own
 request without selecting any priced lines or ledger entries.
+
+## T8 · Historical receipt details
+
+The item sale keeps an immutable customer-facing copy of both product
+names, unit, selling price, quantity, line discount and revenue. The
+database derives it under the product locks and replaces any supplied
+copy. A rejected sale rolls back the snapshot too. Sale lines remain
+the private source of inventory costs. Owners can read the shop's
+receipts and attendants can read their own while still members.
+
+For a sale predating this snapshot, keep the original tender and mark
+item details unavailable (null). Reading today's catalog could attach
+a renamed product or a changed selling price to an old sale. An amount
+sale instead has an empty list because no items were recorded.
