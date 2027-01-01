@@ -3734,3 +3734,32 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   response and test both dispositions, split payments and session loss.
   Keep costs private. Test English and Swahili before enabling the UI.
   Credit sales, physical timing and fluent language review remain open.
+
+## 2027-01-01 · T8 · Bind Flutter refunds to the original receipt
+
+- Re-read AGENTS.md, task.md and the full progress record. Verified
+  8894760 against the GitHub tree. No concurrent changes. Both hosted
+  jobs passed on 239c56c. Hosted run 53076392372 for 8894760 was still in progress.
+- flutter test --no-pub test/item_return_test.dart first failed on
+  missing ItemReturn. Bind an immutable operation to one parsed receipt,
+  shop and original line. Share quantity validation with sales. Reject
+  foreign lines and impossible tender. Because only the server knows
+  previous returns, the client permits the two adjacent whole-cent
+  amounts when a share is fractional. The server enforces the exact one.
+  Reviewed Android session guards, CSRF, acknowledgment checks and diff.
+- Fixed a test fixture scope error. flutter test --coverage passed 14
+  sale, receipt and refund tests with 23/23 item_return.dart lines hit.
+  The system Chromium launcher had no binary. Stopped the stalled launcher.
+  Retried flutter test --platform chrome in isolated loopback with
+  checksum-verified Debian Chromium Headless Shell. All 14 passed with
+  mock HTTP including lost responses, wrong acknowledgments, identical
+  retries and closed sessions. A lifecycle warning appeared after success.
+- Clean make check passed 84 tests, 526 subtests, 316 Flutter tests,
+  web build, analysis, types, deployment and local scans. git diff --check
+  passed. No migration or user-facing strings. Daybreak usage_get still
+  reports credits_exhausted. No physical timing, release or live payment.
+- Next reconcile both hosted jobs. Write failing browser and Android
+  widget tests for an owner-only return form on saved item receipts.
+  Require explicit disposition, quantity and actual tender. Keep the same
+  request for uncertain retries. Clear private state on lock and test
+  en and sw, including small screens. UI and credit sales remain open.

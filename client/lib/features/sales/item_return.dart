@@ -1,0 +1,51 @@
+import 'package:uuid/uuid.dart';
+
+import 'receipt.dart';
+import 'sale_values.dart';
+
+enum Disposition { resalable, discarded }
+
+BigInt _tender(String raw) =>
+    const {'0', '0.0', '0.00'}.contains(raw) ? BigInt.zero : positiveCents(raw);
+
+/// Retain the exact request until its acknowledgment is confirmed.
+final class ItemReturn {
+  ItemReturn(
+    SaleReceipt receipt,
+    ReceiptLine line,
+    Disposition disposition, {
+    required String quantity,
+    required String cash,
+    required String mpesa,
+  }) {
+    if (receipt.lines?.contains(line) != true) throw const FormatException();
+    final units = saleQuantity(quantity);
+    final sold = BigInt.from(line.thousandths);
+    final notes = _tender(cash), mobile = _tender(mpesa);
+    final total = notes + mobile;
+    // The difference of two cumulative allocations is either the floor
+    // or ceiling of this share. Only the server knows which applies.
+    final numerator = line.revenue * units;
+    if (units > sold ||
+        notes > receipt.cash ||
+        mobile > receipt.mpesa ||
+        total < numerator ~/ sold ||
+        total > (numerator + sold - BigInt.one) ~/ sold) {
+      throw const FormatException();
+    }
+    path = '/shops/${receipt.source.shop}/sales/returns';
+    data = Map.unmodifiable({
+      'request_id': id,
+      'sale_id': receipt.source.id,
+      'product_id': line.product,
+      'quantity_thousandths': units.toString(),
+      'cash_cents': notes.toString(),
+      'mpesa_cents': mobile.toString(),
+      'disposition': disposition.name,
+    });
+  }
+
+  final String id = const Uuid().v4();
+  late final String path;
+  late final Map<String, String> data;
+}

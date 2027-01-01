@@ -5,17 +5,10 @@ import 'package:uuid/uuid.dart';
 import '../catalog/product_page.dart';
 import 'sale_values.dart';
 
-final _quantity = RegExp(r'^(0|[1-9][0-9]{0,12})(?:\.([0-9]{1,3}))?$');
-
 /// A local quote only. The server prices the basket again under lock.
 final class SaleLine {
   SaleLine(this.product, String quantity, {String discount = '0'}) {
-    final match = _quantity.firstMatch(quantity);
-    if (match == null) throw const FormatException();
-    final units = BigInt.parse(match[1]! + (match[2] ?? '').padRight(3, '0'));
-    if (units <= BigInt.zero || units > BigInt.from(9007199254740991)) {
-      throw const FormatException();
-    }
+    final units = saleQuantity(quantity);
     thousandths = units.toInt();
     final gross =
         (BigInt.from(product.sellPriceCents) * units + BigInt.from(500)) ~/

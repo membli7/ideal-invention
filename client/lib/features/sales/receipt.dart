@@ -82,7 +82,8 @@ final class ReceiptLine {
 }
 
 final class SaleReceipt {
-  SaleReceipt._(this.soldAt, this.cash, this.mpesa, this.lines);
+  SaleReceipt._(this.source, this.soldAt, this.cash, this.mpesa, this.lines);
+  final ReceiptQuery source;
   final DateTime soldAt;
   final BigInt cash, mpesa;
   final List<ReceiptLine>? lines;
@@ -127,11 +128,11 @@ final class ReceiptQuery {
           total == BigInt.zero)
         throw const AuthFailure();
       if (kind == 'items' && rows == null)
-        return SaleReceipt._(date, cash, mpesa, null);
+        return SaleReceipt._(this, date, cash, mpesa, null);
       if (rows is! List<Object?> || rows.length > 100)
         throw const AuthFailure();
       if (kind == 'amount' && rows.isEmpty)
-        return SaleReceipt._(date, cash, mpesa, const []);
+        return SaleReceipt._(this, date, cash, mpesa, const []);
       final lines = List<ReceiptLine>.unmodifiable(
         rows.map(ReceiptLine._parse),
       );
@@ -139,7 +140,7 @@ final class ReceiptQuery {
           lines.map((r) => r.product).toSet().length != lines.length ||
           lines.fold<BigInt>(BigInt.zero, (sum, r) => sum + r.revenue) != total)
         throw const AuthFailure();
-      return SaleReceipt._(date, cash, mpesa, lines);
+      return SaleReceipt._(this, date, cash, mpesa, lines);
     }
     throw const AuthFailure();
   }

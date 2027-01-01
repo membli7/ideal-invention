@@ -19,6 +19,7 @@ import '../purchases/order.dart';
 import '../purchases/stock_page.dart';
 import '../purchases/suppliers.dart';
 import '../sales/amount_sale.dart';
+import '../sales/item_return.dart';
 import '../sales/item_sale.dart';
 import '../sales/receipt.dart';
 import '../shell/shop_page.dart';
@@ -85,6 +86,9 @@ final class BrowserAuthApi implements PhoneLogin {
       _create(write.path, write.data, write.id);
 
   Future<void> postItems(ItemSale write) =>
+      _create(write.path, write.data, write.id);
+
+  Future<void> postReturn(ItemReturn write) =>
       _create(write.path, write.data, write.id);
 
   Future<void> adjust(Adjustment write) =>

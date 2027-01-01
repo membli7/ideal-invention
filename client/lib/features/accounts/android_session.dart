@@ -15,6 +15,7 @@ import '../purchases/order.dart';
 import '../purchases/stock_page.dart';
 import '../purchases/suppliers.dart';
 import '../sales/amount_sale.dart';
+import '../sales/item_return.dart';
 import '../sales/item_sale.dart';
 import '../sales/receipt.dart';
 import '../shell/shop_page.dart';
@@ -205,6 +206,10 @@ final class AndroidSession implements LocalLock, PhoneLogin {
 
   Future<void> postItems(ItemSale write) => _withSession(
     (tokens, active) => _api.postItems(tokens, write, active: active),
+  );
+
+  Future<void> postReturn(ItemReturn write) => _withSession(
+    (tokens, active) => _api.postReturn(tokens, write, active: active),
   );
 
   Future<void> adjust(Adjustment write) => _withSession(

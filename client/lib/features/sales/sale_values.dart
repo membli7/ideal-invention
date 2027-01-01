@@ -19,3 +19,15 @@ abstract interface class SaleRequest {
   BigInt get cashCents;
   BigInt get mpesaCents;
 }
+
+final _quantity = RegExp(r'^(0|[1-9][0-9]{0,12})(?:\.([0-9]{1,3}))?$');
+
+BigInt saleQuantity(String quantity) {
+  final match = _quantity.firstMatch(quantity);
+  if (match == null) throw const FormatException();
+  final units = BigInt.parse(match[1]! + (match[2] ?? '').padRight(3, '0'));
+  if (units <= BigInt.zero || units > BigInt.from(9007199254740991)) {
+    throw const FormatException();
+  }
+  return units;
+}
