@@ -19,6 +19,7 @@ import '../purchases/order.dart';
 import '../purchases/stock_page.dart';
 import '../purchases/suppliers.dart';
 import '../sales/amount_sale.dart';
+import '../sales/credit_customers.dart';
 import '../sales/item_return.dart';
 import '../sales/item_sale.dart';
 import '../sales/receipt.dart';
@@ -103,6 +104,9 @@ final class BrowserAuthApi implements PhoneLogin {
   Future<void> receive(DeliveryReceipt write) =>
       _create(write.path, write.data, write.id);
 
+  Future<void> createCustomer(CustomerWrite write) =>
+      _create(write.path, write.data, write.id);
+
   Future<void> createSupplier(SupplierWrite write) =>
       _create(write.path, write.data, write.id);
 
@@ -159,6 +163,12 @@ final class BrowserAuthApi implements PhoneLogin {
   });
 
   Future<DeliveryPage> deliveries(DeliveryQuery query) => _exclusive(() async {
+    final page = await query.read(_client, _origin);
+    if (_closed) throw const AuthFailure();
+    return page;
+  });
+
+  Future<CustomerPage> customers(CustomerQuery query) => _exclusive(() async {
     final page = await query.read(_client, _origin);
     if (_closed) throw const AuthFailure();
     return page;

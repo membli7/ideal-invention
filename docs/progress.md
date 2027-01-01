@@ -3986,3 +3986,34 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   customer queries and retry-safe creation under both authentication
   methods. Connect the owner picker to the amount form for full and
   split credit. Itemised credit and returns against credit are open.
+
+## 2027-01-01 · T8 · Flutter customer requests for credit
+
+- Reconciled b1ac6e1 and verified the archive against the staged tree.
+  Both hosted jobs for 0162b13 passed in run 53172261234 including
+  Android restart. The earlier intermittent DDS failure remains
+  unexplained. Project checks passed for b1ac6e1 in run 53173214186.
+  Android was still running.
+- flutter test --no-pub test/credit_customers_test.dart initially
+  failed to compile because CustomerQuery and CustomerWrite were
+  missing. Implemented shop-scoped ID and label pages, immutable
+  retries, strict fields, printable labels and UUIDv4 validation.
+  Use existing HTTPS, CSRF and response ID checks on both clients.
+  Keep labels out of URLs and distinguish equal labels by ID.
+- Reviewed the staged diff and rejection paths. All three focused
+  tests passed on the VM and with --platform chrome in isolated
+  Chromium using mocked HTTP. A lifecycle channel warning followed
+  the browser tests. A separate local test decoded three Django
+  responses containing 107 synthetic 120-code-point labels with
+  non-BMP characters. All IDs and labels matched across pages.
+  flutter test --coverage passed 136 tests in seven suites, hitting
+  713/741 sales lines and 34/34 in credit_customers.dart.
+- git diff --check and clean make check passed 84 tests, 537 subtests,
+  335 Flutter tests, lint, types, deployment checks, local scans and
+  web build. No schema, endpoint, dependency or display strings changed.
+  Daybreak unavailable. No device timing, fluent review or live calls.
+- Next reconcile hosted results and test owner-only customer choice
+  and creation in the amount form in both languages. Hide credit for
+  attendants and item sales. Clear private state on lock or shop change,
+  preserve IDs on uncertain replies and verify full and split credit.
+  Itemised credit and returns against credit remain separate T8 steps.
