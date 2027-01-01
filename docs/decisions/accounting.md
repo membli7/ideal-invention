@@ -352,8 +352,10 @@ Resolve the UUID under the selling owner's current shop transaction
 before posting any credit share. A missing or inaccessible reference
 cannot support credit. A retry must match shop, actor, ID and label.
 Creation records an audit event with identifiers only and creates no
-debt, revenue or cash flow. Contact details, lists, repayments and
-anonymisation remain in T13.
+debt, revenue or cash flow. Only expose IDs and labels in bounded pages to
+the owner choosing a credit recipient. Keep labels out of query strings.
+Contact details, customer management, repayments and anonymisation
+remain in T13.
 
 ## T8 · Recording an amount sale on credit
 

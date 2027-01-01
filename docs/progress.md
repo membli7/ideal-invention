@@ -3953,3 +3953,36 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   safe retries and no contact fields. The credit request is not yet
   available from the sales screen. Item credit and returns against
   credit remain open, as do physical timing and fluent review.
+
+## 2027-01-01 · T8 · Customer choices for credit sales
+
+- Reconciled 0162b13 and its downloaded tree. No concurrent change.
+  Run 53171472765 passed project checks but DDS failed to start at
+  restart verification before the test ran. The runner correctly
+  refused to replace the existing installation.
+  Project checks passed for 0162b13 in run 53172261234.
+  Android was still running.
+- Before implementation, restricted HTTP checks saw two unexpected
+  404s and a missing page limit. pytest tests/test_permission_matrix.py
+  then failed on the new route until both methods were registered.
+  Retest passed 4 tests and 342 subtests. Reviewed git diff including
+  authorization, CSRF, no-store responses, role and shop isolation,
+  idempotency, token revocation and the service test registration.
+- Owners can create and page through private references. Limit each
+  page to 50 IDs and labels. Sign continuation cursors for the shop,
+  membership and access version. Recheck access on each request.
+  Never match by label. No new dependency, schema or display strings.
+- PostgreSQL 19 makemigrations --check --dry-run and fresh migrate
+  passed. Isolated Django tests passed 21 focused checks, 59 account
+  tests and 205 restricted tests. Separate HTTP checks created 107
+  synthetic references twice, read pages of 50, 50 and 7 in order,
+  rejected cursors in another shop of the same owner and confirmed
+  no debt or journal entry. No external customer data.
+- git diff --check and clean make check passed 84 tests and 537
+  subtests, 332 Flutter tests, web build, lint, types, deployment
+  checks and local security scans. Daybreak usage_get still reported
+  credits_exhausted. Physical timing and fluent review remain open.
+- Next check hosted project and Android results, then test Flutter
+  customer queries and retry-safe creation under both authentication
+  methods. Connect the owner picker to the amount form for full and
+  split credit. Itemised credit and returns against credit are open.

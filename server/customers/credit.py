@@ -2,6 +2,7 @@
 
 from uuid import UUID
 
+from django.core import signing
 from django.db import IntegrityError, transaction
 from psycopg.errors import UniqueViolation
 
@@ -57,3 +58,31 @@ def create_customer(user: User, shop_id: UUID, key: UUID, label: str) -> UUID:
             ).exists():
                 raise RequestConflict from None
     return key
+
+
+PAGE_SIZE = 50
+
+
+def customer_choices(
+    user: User, shop_id: UUID, cursor: str | None
+) -> dict[str, object]:
+    """Return only the private labels and keys needed to assign credit."""
+    with shop_scope(user, shop_id, Action.MANAGE_CREDIT) as actor:
+        rows = Customer.objects.filter(shop_id=shop_id)
+        signer = signing.Signer(
+            salt=f"customers.credit.{shop_id}.{actor.pk}.{actor.access_version}"
+        )
+        if cursor is not None:
+            if not 1 <= len(cursor) <= 512 or not cursor.isascii():
+                raise ValueError
+            try:
+                after = UUID(signer.unsign(cursor))
+            except signing.BadSignature:
+                raise ValueError from None
+            rows = rows.filter(pk__gt=after)
+        items = list(rows.order_by("pk").values_list("pk", "label")[: PAGE_SIZE + 1])
+        page = items[:PAGE_SIZE]
+        return {
+            "customers": [{"id": str(key), "label": label} for key, label in page],
+            "next": signer.sign(str(page[-1][0])) if len(items) > PAGE_SIZE else None,
+        }

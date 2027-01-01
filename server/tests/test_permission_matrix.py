@@ -14,6 +14,7 @@ from catalog.photo_web import product_photo
 from catalog.preview_web import confirm_products, preview_products
 from catalog.web import products
 from config.urls import health
+from customers.web import customers
 from ledger import web as ledger_web
 from purchases import post_web
 from purchases.web import deliveries, history, stock, suppliers
@@ -58,6 +59,7 @@ MATRIX = (
     Endpoint("shops/<uuid:shop_id>/stock", stock, "GET"),
     Endpoint("shops/<uuid:shop_id>/opening-balances", ledger_web.openings, "GET, POST"),
     Endpoint("shops/<uuid:shop_id>/opening-reversals", ledger_web.reversals, "POST"),
+    Endpoint("shops/<uuid:shop_id>/customers", customers, "GET, POST"),
     Endpoint("shops/<uuid:shop_id>/sales/amount", sales_web.amount, "POST"),
     Endpoint("shops/<uuid:shop_id>/sales/items", sales_web.items, "POST"),
     Endpoint("shops/<uuid:shop_id>/sales/returns", sales_web.returns, "POST"),

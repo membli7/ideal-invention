@@ -441,6 +441,25 @@ operation and keep it for identical retries. Success returns 201 and
   `opening_id`. The server derives both reversal lines from the opening.
   On conflict refresh the current state before preparing another change.
 
+### T8 · Customer references for credit
+
+Only owners may use `/shops/{shop_id}/customers`. Use one authenticated
+session or bearer identity, with the usual CSRF protection on writes.
+Responses are private and must never be cached. An attendant receives
+403 and an inaccessible shop returns 404.
+
+- GET without a body returns `customers` with at most 50 objects containing
+  only `id` and `label` in UUID order. Labels can repeat. Select by ID.
+  Pass the returned `next` string as the sole `cursor` parameter for the
+  next page. Null ends the list. The signature binds the cursor to this
+  shop, membership and access version. A malformed cursor returns 400.
+  Restart from the first page to refresh after creating a customer.
+- POST accepts up to 2048 bytes of JSON with exactly `request_id`
+  (canonical lowercase UUIDv4) and `label` (1–120 printable characters
+  without surrounding whitespace). No query parameters. A successful
+  request or identical replay returns 201 with `id` equal to the
+  request ID. Conflicting reuse returns 409. This creates no debt.
+
 ### T8 · Unitemised sale
 
 POST `/shops/{shop_id}/sales/amount` accepts an active owner or attendant
