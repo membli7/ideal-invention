@@ -499,3 +499,23 @@ an empty array. For `items`, each original line includes the four input
 fields plus `name_en`, `name_sw`, `unit_price_cents` and `revenue_cents`
 after discount. A null value for `lines` means details were unavailable
 for that historical item sale. Keep the recorded tender and total visible.
+
+### T8 · Return one item
+
+POST `/shops/{shop_id}/sales/returns` requires an active owner. Send JSON
+up to 2,048 bytes, without query fields. Authenticate using the existing
+browser or Android flow. Use a fresh UUIDv4 `request_id` per operation
+and retry with the identical body. The response contains only `id`.
+
+- Use the original `sale_id` and `product_id` UUIDs from an item receipt.
+- Provide positive `quantity_thousandths` and nonnegative `cash_cents`
+  and `mpesa_cents` as canonical digit strings.
+- Set `disposition` to `resalable` to restore stock or `discarded` to
+  record goods that cannot be resold. The server derives cost and checks
+  the refund against cumulative quantity, discount and remaining tender.
+
+Initial success and exact retries return 201. Invalid quantity or tender,
+unexpected fields and malformed JSON return 400. Missing authentication
+returns 401, failed CSRF or attendant access 403, hidden or missing
+shop or line 404, changed replay 409, oversized body 413 and unsupported
+media 415. Responses are not cacheable. No payment is initiated.

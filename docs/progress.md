@@ -3706,3 +3706,31 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   within the shop. Require explicit disposition, quantity and refund
   tender, reject supplied costs and verify duplicate handling. Bilingual
   app returns and credit sales remain open.
+
+## 2027-01-01 · T8 · Return items from a saved receipt
+
+- Verified 239c56c on main by comparing the downloaded tree to the
+  tested index. Both hosted jobs passed on 1a17c31. Run 53075957175 for 239c56c was still in progress.
+- On the isolated candidate, the first HTTP test returned 404 on the
+  missing route. The matrix then caught missing URL registration. Added
+  POST /shops/{shop_id}/sales/returns with a 2,048-byte limit, exact
+  fields and mandatory disposition. Resolve one immutable line by sale
+  and product in the owner's selected shop and recheck before posting.
+  Return only the operation ID. No cost input or output. Reviewed diff.
+- Fixed the negative fixture's type annotation. pytest permission matrix
+  passed 4 tests and 332 subtests. Isolated PostgreSQL 19 migration and
+  drift checks, manage.py test accounts (59), restricted unittest (192)
+  and 19 focused HTTP and refund checks passed. Separate Django cookie
+  client checks passed for CSRF, a second shop under the same owner,
+  mixed credentials, query, size, media type, duplicate fields and replay.
+  The 69-test sales line trace covered 838/848 executable Python sales
+  lines excluding tests and migrations. No overall coverage claim.
+- git diff --check and clean make check passed 84 tests, 526 subtests,
+  312 Flutter tests, web build, lint, types, deployment and local scans.
+  No migration, new dependencies or app strings. Daybreak credits
+  exhausted. No live payment, deployment or release.
+- Next reconcile hosted jobs and start Flutter tests for owner-only
+  returns from item receipts. Preserve a request ID through an uncertain
+  response and test both dispositions, split payments and session loss.
+  Keep costs private. Test English and Swahili before enabling the UI.
+  Credit sales, physical timing and fluent language review remain open.

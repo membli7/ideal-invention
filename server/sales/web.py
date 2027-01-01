@@ -1,6 +1,7 @@
 """Post sales and retrieve individual receipts without private valuations."""
 
 import re
+from decimal import Decimal
 from uuid import UUID
 
 from django.http import HttpRequest, HttpResponse, JsonResponse
@@ -11,11 +12,12 @@ from django.views.decorators.http import require_GET
 from accounts.models import User
 from accounts.principal import principal
 from shops.scope import ShopNotVisible
-from shops.write import Payload, write_endpoint
+from shops.write import Payload, request_uuid, write_endpoint
 
 from .amounts import record_amount
 from .posting import record_items
 from .receipts import receipt
+from .refunds import return_receipt_item
 
 
 def _cents(raw: object) -> int:
@@ -50,6 +52,33 @@ def _items(user: User, shop: UUID, key: UUID, data: Payload) -> UUID:
     )
 
 
+def _return_item(user: User, shop: UUID, key: UUID, data: Payload) -> UUID:
+    if data.keys() != {
+        "sale_id",
+        "product_id",
+        "quantity_thousandths",
+        "cash_cents",
+        "mpesa_cents",
+        "disposition",
+    }:
+        raise ValueError
+    units = data["quantity_thousandths"]
+    if not isinstance(units, str) or not re.fullmatch(r"[1-9][0-9]{0,15}", units):
+        raise ValueError
+    return return_receipt_item(
+        user,
+        shop,
+        key,
+        request_uuid(data["sale_id"]),
+        request_uuid(data["product_id"]),
+        Decimal(f"{units}e-3"),
+        disposition=data["disposition"],
+        cash=_cents(data["cash_cents"]),
+        mpesa=_cents(data["mpesa_cents"]),
+    )
+
+
+returns = write_endpoint(_return_item)
 amount = write_endpoint(_amount)
 items = write_endpoint(_items, 65536)
 

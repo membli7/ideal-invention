@@ -171,3 +171,32 @@ def _record(
             ):
                 raise IntegrityError("Return valuation mismatch")
     return key
+
+
+def return_receipt_item(
+    user: User,
+    shop_id: UUID,
+    key: UUID,
+    sale_id: UUID,
+    product_id: UUID,
+    quantity: Decimal,
+    *,
+    disposition: object,
+    cash: int,
+    mpesa: int,
+) -> UUID:
+    """An original receipt uniquely identifies a line by product within the shop."""
+    if disposition == "resalable":
+        operation = record_resalable_return
+    elif disposition == "discarded":
+        operation = record_discarded_return
+    else:
+        raise ValueError
+    # Sale lines are immutable. Recheck the actor under lock when posting.
+    with shop_scope(user, shop_id, Action.MANAGE_LEDGER):
+        line = SaleLine.objects.filter(
+            shop_id=shop_id, sale_id=sale_id, product_id=product_id
+        ).first()
+        if line is None:
+            raise ShopNotVisible
+    return operation(user, shop_id, key, line.id, quantity, cash=cash, mpesa=mpesa)

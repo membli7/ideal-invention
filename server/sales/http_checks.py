@@ -318,3 +318,78 @@ class SaleHttpTests(SimpleTestCase):
         self.assertEqual(get(root + key, self.attendant).status_code, 404)
         revoke_access(self.token)
         self.assertEqual(get(url, self.token).status_code, 401)
+
+    def test_owner_partial_returns_from_an_attendant_receipt(self) -> None:
+        root = f"/shops/{self.shop}/sales/"
+        product = str(create_product(self.owner, self.shop, details()))
+        sale = str(uuid4())
+        row = {
+            "product_id": product,
+            "unit": "kg",
+            "quantity_thousandths": "1000",
+            "discount_cents": "0",
+        }
+        receipt = {
+            "request_id": sale,
+            "lines": [row],
+            "cash_cents": "1550",
+            "mpesa_cents": "1000",
+        }
+        self.assertEqual(
+            self.post(receipt, self.attendant, path=root + "items").status_code, 201
+        )
+        self.path = root + "returns"
+        payload = {
+            "request_id": str(uuid4()),
+            "sale_id": sale,
+            "product_id": product,
+            "quantity_thousandths": "500",
+            "cash_cents": "275",
+            "mpesa_cents": "1000",
+            "disposition": "resalable",
+        }
+        for token, status in ((None, 401), (self.attendant, 403), (self.outside, 404)):
+            denied = self.post(payload, token)
+            self.assertEqual((denied.status_code, denied.content), (status, b""))
+        for field in ("sale_id", "product_id"):
+            hidden = self.post({**payload, field: str(uuid4())}, self.token)
+            self.assertEqual((hidden.status_code, hidden.content), (404, b""))
+        invalid: tuple[dict[str, object], ...] = (
+            {"quantity_thousandths": "0500"},
+            {"quantity_thousandths": 500},
+            {"quantity_thousandths": "0"},
+            {"quantity_thousandths": "1001"},
+            {"cash_cents": "276"},
+            {"cash_cents": True},
+            {"sale_id": sale.upper() + " "},
+            {"cost_cents": "0"},
+            {"disposition": "sell"},
+            {"disposition": []},
+            {"disposition": True},
+            {"line_id": str(uuid4())},
+        )
+        for changed in invalid:
+            with self.subTest(changed=changed):
+                self.assertEqual(
+                    self.post({**payload, **changed}, self.token).status_code, 400
+                )
+        for _ in range(2):
+            response = self.post(payload, self.token)
+            self.assertEqual(response.status_code, 201)
+            self.assertEqual(response.json(), {"id": payload["request_id"]})
+            self.assertIn("no-store", response["Cache-Control"])
+        changed_disposition = {**payload, "disposition": "discarded"}
+        self.assertEqual(self.post(changed_disposition, self.token).status_code, 409)
+        final = {
+            **changed_disposition,
+            "request_id": str(uuid4()),
+            "cash_cents": "1275",
+            "mpesa_cents": "0",
+        }
+        self.assertEqual(self.post(final, self.token).status_code, 201)
+        self.assertEqual(
+            self.post({**final, "request_id": str(uuid4())}, self.token).status_code,
+            400,
+        )
+        revoke_access(self.token)
+        self.assertEqual(self.post(payload, self.token).status_code, 401)

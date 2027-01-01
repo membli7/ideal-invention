@@ -60,6 +60,7 @@ MATRIX = (
     Endpoint("shops/<uuid:shop_id>/opening-reversals", ledger_web.reversals, "POST"),
     Endpoint("shops/<uuid:shop_id>/sales/amount", sales_web.amount, "POST"),
     Endpoint("shops/<uuid:shop_id>/sales/items", sales_web.items, "POST"),
+    Endpoint("shops/<uuid:shop_id>/sales/returns", sales_web.returns, "POST"),
     Endpoint(
         "shops/<uuid:shop_id>/sales/receipts/<uuid:sale_id>",
         sales_web.read_receipt,
