@@ -27,15 +27,19 @@ def allocate_return(
     if not 0 <= start < end <= total:
         raise ValueError
 
-    def share(cents: int) -> int:
-        if type(cents) is not int or not 0 <= cents < 2**63:
-            raise ValueError
-        # Subtract cumulative allocations so repeated tiny refunds cannot
-        # consume extra cents and the final return absorbs the remainder.
-        return rounded_ratio(cents, end, total) - rounded_ratio(cents, start, total)
-
     return ReturnShare(
-        share(revenue_cents),
-        None if cost_cents is None else share(cost_cents),
+        allocated_cents(revenue_cents, total, start, end),
+        None if cost_cents is None else allocated_cents(cost_cents, total, start, end),
         Decimal(f"{total - end}e-3"),
     )
+
+
+def allocated_cents(cents: int, total: int, start: int, end: int) -> int:
+    """Allocate an interval in original units, without re-rounding its parts."""
+    if (
+        type(cents) is not int
+        or not 0 <= cents < 2**63
+        or not 0 <= start < end <= total
+    ):
+        raise ValueError
+    return rounded_ratio(cents, end, total) - rounded_ratio(cents, start, total)

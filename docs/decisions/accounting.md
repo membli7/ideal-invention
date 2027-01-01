@@ -299,3 +299,23 @@ The database serializes return allocations per receipt and rechecks
 the quantity, original cost and cumulative payments under row security.
 This step has no HTTP route. Resalable goods need their own stock
 movement and cost reversal before they can be accepted.
+
+## T8 · Valuing a resalable return
+
+Compute the cost reversal from the same cumulative interval as the
+refund. Include previous non-resalable returns in that interval. When
+the shop has negative stock, use the first returned units to cover the
+shortfall. Split the interval at exactly that quantity using the original
+line ratio. Only the remaining cost belongs to positive units on hand.
+Track the covered amount separately for reconciliation.
+
+For example, sell three units costing two cents in total. Starting
+at minus one unit, return two. The cumulative cost at one unit and
+at two units is one cent in both cases. The first cent covers the
+shortfall and the remaining unit carries zero cents. Splitting the
+rounded one-cent refund cost in half would misstate stock value.
+
+A known zero cost is distinct from missing cost. Preserve unknown cost
+for any covered shortfall with no basis. A positive balance containing
+unpriced units has unknown total value. Zero units carry zero cents.
+This calculation alone does not change stock or create a journal.

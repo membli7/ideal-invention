@@ -3651,3 +3651,28 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
 - Next reconcile both hosted jobs. Test resalable partial returns against
   known, unknown and negative stock before adding the stock movement and
   original cost reversal. Return API, bilingual screens and credit remain open.
+
+## 2027-01-01 · T8 · Value resalable returns across stock shortfalls
+
+- Verified f3d7ad9 on main by comparing the downloaded archive to the
+  staged tree. Hosted run 53074657811 was still in progress during local verification.
+- pytest tests/test_sale_restock.py first failed on the missing module.
+  The stock calculation now splits a return at zero using its original
+  cumulative cost interval. Splitting a rounded share again can put an
+  extra cent into inventory. Covered stock is marked for reconciliation.
+  Preserve unknown cost and distinguish it from a free item. No database
+  posting, API or app action for resalable items yet.
+- Fixed strict typing of nullable costs in tests. pytest on test_sale_restock
+  and test_sale_returns passed all ten cases. An independent Decimal
+  half-up comparison passed 25,000 examples (seed 20270101). An isolated
+  PostgreSQL sales trace passed 62 tests and hit 742/750 Python sales
+  lines including 44/44 for restock, excluding tests and migrations.
+- Reviewed diff and boundary cases. git diff --check and clean make check
+  passed 84 tests, 516 subtests, 312 Flutter tests, web build, lint, types,
+  deployment and local scans. No schema changes or new data access.
+  Daybreak credits exhausted. No live payment, deployment or release.
+- Next reconcile hosted checks, then implement the restricted database cases for
+  a resalable refund that restores stock once and reverses original COGS
+  in the same transaction. Include zero refunds, unknown costs and
+  concurrent retries. An isolated trial of these tests failed first on
+  the missing record_resalable_return service. Keep discarded goods out of stock.
