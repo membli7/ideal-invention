@@ -164,6 +164,20 @@ void main() {
             );
           requests.add(r);
           switch (r.url.path) {
+            case '/shops/12345678-1234-4234-8234-123456789abc/sales/returns':
+              expect(r.headers['authorization'], 'Bearer ${'a' * 43}');
+              expect(r.headers['x-csrftoken'], 'z' * 32);
+              expect(r.method, 'POST');
+              final data = jsonDecode(r.body);
+              expect(data['disposition'], 'discarded');
+              expect(data['cash_cents'], '2295');
+              expect(data['mpesa_cents'], '0');
+              expect(data['quantity_thousandths'], '500');
+              return http.Response(
+                jsonEncode({'id': data['request_id']}),
+                201,
+                headers: {'content-type': 'application/json'},
+              );
             case '/shops/12345678-1234-4234-8234-123456789abc/sales/items':
               expect(r.headers['authorization'], 'Bearer ${'a' * 43}');
               expect(r.headers['x-csrftoken'], 'z' * 32);
@@ -463,53 +477,98 @@ void main() {
     },
   );
   for (final sw in [true, false]) {
-    testWidgets('lock removes item receipt sw=$sw', (t) async {
-      await start(t, sw ? 'sw' : 'en');
-      await submit(t, phone);
-      await submit(t, code);
-      await submit(t, pin);
-      await authorize(t);
-      for (final title in [
-        sw ? 'Maduka' : 'Shops',
-        'Duka',
-        sw ? 'Mauzo ya haraka' : 'Quick sale',
-        sw ? 'Chagua bidhaa' : 'Choose items',
-        sw ? 'Maziwa' : 'Milk',
-        sw ? 'Ongeza' : 'Add',
-        sw ? 'Malipo' : 'Checkout',
-      ]) {
-        final target = find.text(title);
-        await t.ensureVisible(target);
-        await t.pump();
-        await t.tap(target);
+    for (final returning in ['none', 'editing', 'discarded']) {
+      testWidgets('lock removes item receipt sw=$sw returning=$returning', (
+        t,
+      ) async {
+        await start(t, sw ? 'sw' : 'en');
+        await submit(t, phone);
+        await submit(t, code);
+        await submit(t, pin);
+        await authorize(t);
+        for (final title in [
+          sw ? 'Maduka' : 'Shops',
+          'Duka',
+          sw ? 'Mauzo ya haraka' : 'Quick sale',
+          sw ? 'Chagua bidhaa' : 'Choose items',
+          sw ? 'Maziwa' : 'Milk',
+          sw ? 'Ongeza' : 'Add',
+          sw ? 'Malipo' : 'Checkout',
+        ]) {
+          final target = find.text(title);
+          await t.ensureVisible(target);
+          await t.pump();
+          await t.tap(target);
+          await t.pumpAndSettle();
+        }
+
         await t.pumpAndSettle();
-      }
+        final save = find.text(sw ? 'Hifadhi mauzo' : 'Record sale');
+        await t.ensureVisible(save);
+        await t.pump();
+        await t.tap(save);
+        await t.pumpAndSettle();
+        expect(find.text('KES 45.90'), findsOneWidget);
+        final id = jsonDecode(requests.last.body)['request_id'] as String;
+        expect(find.text(id), findsOneWidget);
+        final read = find.text(sw ? 'Angalia risiti' : 'View receipt');
+        await t.ensureVisible(read);
+        await t.pump();
+        await t.tap(read);
+        await t.pumpAndSettle();
+        expect(find.textContaining('19:48:45'), findsOneWidget);
+        expect(find.text(sw ? 'Maziwa' : 'Milk'), findsOneWidget);
+        final action = sw ? 'Rudisha bidhaa' : 'Return item';
+        if (returning != 'none') {
+          final button = find.text(action);
+          await t.ensureVisible(button);
+          await t.pump();
+          await t.tap(button);
+          await t.pumpAndSettle();
+          await t.enterText(find.byType(TextField).first, '0.125');
+          expect(
+            find.text(sw ? 'Haiwezi kuuzwa tena' : 'Cannot be resold'),
+            findsOneWidget,
+          );
+          expect(find.text('0.125'), findsOneWidget);
+          if (returning == 'discarded') {
+            await t.enterText(find.byType(TextField).first, '0.5');
+            await t.enterText(find.byType(TextField).at(1), '22.95');
+            await t.enterText(find.byType(TextField).last, '0');
+            await t.pumpAndSettle();
+            for (final label in [
+              sw ? 'Haiwezi kuuzwa tena' : 'Cannot be resold',
+              sw ? 'Hifadhi bidhaa iliyorudishwa' : 'Record return',
+            ]) {
+              final target = find.text(label);
+              await t.ensureVisible(target);
+              await t.pump();
+              await t.tap(target);
+              await t.pumpAndSettle();
+            }
+            expect(
+              find.text(
+                sw ? 'Bidhaa iliyorudishwa imehifadhiwa' : 'Return recorded',
+              ),
+              findsOneWidget,
+            );
+            expect(find.textContaining('KES 22.95'), findsOneWidget);
+            expect(jsonDecode(requests.last.body)['sale_id'], id);
+          }
+        }
+        await resume(t);
+        expect(find.text(action), findsNothing);
+        expect(find.textContaining('22.95'), findsNothing);
+        expect(find.text('0.125'), findsNothing);
+        expect(find.textContaining('19:48:45'), findsNothing);
 
-      await t.pumpAndSettle();
-      final save = find.text(sw ? 'Hifadhi mauzo' : 'Record sale');
-      await t.ensureVisible(save);
-      await t.pump();
-      await t.tap(save);
-      await t.pumpAndSettle();
-      expect(find.text('KES 45.90'), findsOneWidget);
-      final id = jsonDecode(requests.last.body)['request_id'] as String;
-      expect(find.text(id), findsOneWidget);
-      final read = find.text(sw ? 'Angalia risiti' : 'View receipt');
-      await t.ensureVisible(read);
-      await t.pump();
-      await t.tap(read);
-      await t.pumpAndSettle();
-      expect(find.textContaining('19:48:45'), findsOneWidget);
-      expect(find.text(sw ? 'Maziwa' : 'Milk'), findsOneWidget);
-      await resume(t);
-      expect(find.textContaining('19:48:45'), findsNothing);
-
-      expect(find.text(id), findsNothing);
-      expect(find.textContaining('45.90'), findsNothing);
-      await authorize(t);
-      expect(find.text(id), findsNothing);
-      expect(find.textContaining('45.90'), findsNothing);
-    });
+        expect(find.text(id), findsNothing);
+        expect(find.textContaining('45.90'), findsNothing);
+        await authorize(t);
+        expect(find.text(id), findsNothing);
+        expect(find.textContaining('45.90'), findsNothing);
+      });
+    }
     testWidgets('lock removes amount receipt sw=$sw', (t) async {
       await start(t, sw ? 'sw' : 'en');
       await submit(t, phone);

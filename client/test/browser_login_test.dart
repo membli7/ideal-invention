@@ -77,6 +77,7 @@ void main() {
           path == '/shops' ||
           path == '/shops/${current["id"]}/purchase-history' ||
           path == '/shops/${current["id"]}/sales/items' ||
+          path == '/shops/${current["id"]}/sales/returns' ||
           path == '/shops/${current["id"]}/sales/amount' ||
           path == '/shops/${current["id"]}/opening-balances' ||
           path == '/shops/${current["id"]}/opening-reversals' ||
@@ -716,6 +717,7 @@ void main() {
       testWidgets('quick item sale owner=$owner sw=$sw', (t) async {
         signedIn = true;
         var reads = 0;
+        final refunds = <String>[];
         final writes = <Map<String, dynamic>>[];
         shops = (r) async {
           final path = r.url.pathSegments.last;
@@ -745,6 +747,15 @@ void main() {
                 ],
               }),
               200,
+              headers: {'content-type': 'application/json'},
+            );
+          }
+          if (path == 'returns') {
+            refunds.add(r.body);
+            if (refunds.length == 1) throw http.ClientException('lost refund');
+            return http.Response(
+              jsonEncode({'id': jsonDecode(r.body)['request_id']}),
+              201,
               headers: {'content-type': 'application/json'},
             );
           }
@@ -802,6 +813,45 @@ void main() {
         expect(find.textContaining('23:59:00'), findsOneWidget);
         expect(find.textContaining(milk), findsOneWidget);
         expect(writes, hasLength(2));
+        final action = sw ? 'Rudisha bidhaa' : 'Return item';
+        expect(find.text(action), owner ? findsOneWidget : findsNothing);
+        if (owner) {
+          await tap(t, action);
+          final record = sw ? 'Hifadhi bidhaa iliyorudishwa' : 'Record return';
+          await tap(t, record);
+          expect(refunds, isEmpty);
+          await tap(t, sw ? 'Rudisha kwenye stoo' : 'Return to stock');
+          await t.enterText(find.byType(TextField).at(0), '0.25');
+          await t.enterText(find.byType(TextField).at(1), '5');
+          await t.enterText(find.byType(TextField).at(2), '6.45');
+          await settle(t);
+          await tap(t, record);
+          expect(find.byType(TextField), findsNothing);
+          expect(find.text(sw ? 'Mauzo mapya' : 'New sale'), findsNothing);
+          expect(find.textContaining('0.250 L'), findsOneWidget);
+          expect(find.textContaining('KES 11.45'), findsOneWidget);
+          expect(find.textContaining('KES 22.90'), findsNothing);
+          final submitted = jsonDecode(refunds.single);
+          expect(submitted, {
+            'request_id': submitted['request_id'],
+            'sale_id': writes.first['request_id'],
+            'product_id': '12345678-1234-4234-8234-123456789abc',
+            'quantity_thousandths': '250',
+            'cash_cents': '500',
+            'mpesa_cents': '645',
+            'disposition': 'resalable',
+          });
+          await tap(t, sw ? 'Jaribu tena' : 'Try again');
+          expect(refunds, [refunds.first, refunds.first]);
+          expect(find.textContaining('KES 11.45'), findsOneWidget);
+          expect(
+            find.text(
+              sw ? 'Bidhaa iliyorudishwa imehifadhiwa' : 'Return recorded',
+            ),
+            findsOneWidget,
+          );
+          expect(writes, hasLength(2));
+        }
         await tap(t, sw ? 'Mauzo mapya' : 'New sale');
         expect(find.text(writes.last['request_id']), findsNothing);
         expect(find.byType(TextField), findsOneWidget);

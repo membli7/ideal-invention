@@ -16,7 +16,9 @@ class ReceiptView extends StatefulWidget {
     required this.sale,
     required this.load,
     required this.onDenied,
+    this.onReturn,
   });
+  final void Function(SaleReceipt, ReceiptLine)? onReturn;
   final String shop;
   final SaleRequest sale;
   final Future<SaleReceipt> Function(ReceiptQuery) load;
@@ -40,7 +42,10 @@ class _ReceiptState extends State<ReceiptView> {
     try {
       final data = await widget.load(ReceiptQuery(widget.shop, sale.id));
       if (!mounted) return;
-      if (data.cash != sale.cashCents || data.mpesa != sale.mpesaCents)
+      if (data.source.shop != widget.shop ||
+          data.source.id != sale.id ||
+          data.cash != sale.cashCents ||
+          data.mpesa != sale.mpesaCents)
         throw const AuthFailure();
       setState(() => _data = data);
     } on Exception catch (e) {
@@ -95,6 +100,11 @@ class _ReceiptState extends State<ReceiptView> {
                     if (row.discount > BigInt.zero)
                       Text('${l.saleDiscount} · ${money(row.discount)}'),
                     Text(money(row.revenue)),
+                    if (widget.onReturn != null)
+                      OutlinedButton(
+                        onPressed: () => widget.onReturn?.call(data, row),
+                        child: Text(l.returnItem),
+                      ),
                   ],
                 ),
               ),

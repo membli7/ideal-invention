@@ -8,9 +8,11 @@ import '../catalog/product_query.dart';
 import '../purchases/quantity.dart';
 import 'amount_sale.dart';
 import 'item_picker.dart';
+import 'item_return.dart';
 import 'item_sale.dart';
 import 'receipt.dart';
 import 'receipt_view.dart';
+import 'return_panel.dart';
 import 'sale_values.dart';
 
 class AmountPanel extends StatefulWidget {
@@ -21,6 +23,7 @@ class AmountPanel extends StatefulWidget {
     required this.post,
     required this.load,
     this.postItems,
+    this.postReturn,
     this.receipt,
     required this.onBack,
     required this.onDenied,
@@ -28,6 +31,7 @@ class AmountPanel extends StatefulWidget {
   final String shop, name;
   final Future<void> Function(AmountSale) post;
   final Future<void> Function(ItemSale)? postItems;
+  final Future<void> Function(ItemReturn)? postReturn;
   final Future<ProductPage> Function(ProductQuery) load;
   final Future<SaleReceipt> Function(ReceiptQuery)? receipt;
   final VoidCallback onBack;
@@ -48,6 +52,7 @@ class _AmountPanelState extends State<AmountPanel> {
   SaleRequest? _sale;
   List<SaleLine>? _lines;
   bool _picking = false;
+  (SaleReceipt, ReceiptLine)? _returning;
 
   @override
   void dispose() {
@@ -57,6 +62,7 @@ class _AmountPanelState extends State<AmountPanel> {
   }
 
   void _reset() {
+    _returning = null;
     _lines = null;
     _picking = false;
     _amount.clear();
@@ -142,6 +148,21 @@ class _AmountPanelState extends State<AmountPanel> {
     final l = AppLocalizations.of(context)!;
     final sale = _sale;
     final lines = _lines;
+    final selected = _returning;
+    final postReturn = widget.postReturn;
+    if (selected != null && postReturn != null) {
+      return ReturnPanel(
+        receipt: selected.$1,
+        line: selected.$2,
+        post: postReturn,
+        onBack: () => setState(() => _returning = null),
+        onNew: () => setState(_reset),
+        onDenied: (error) {
+          setState(_reset);
+          widget.onDenied(error);
+        },
+      );
+    }
     if (_picking) {
       return ItemPicker(
         shop: widget.shop,
@@ -270,6 +291,10 @@ class _AmountPanelState extends State<AmountPanel> {
                       shop: widget.shop,
                       sale: sale,
                       load: widget.receipt!,
+                      onReturn: postReturn == null
+                          ? null
+                          : (data, line) =>
+                                setState(() => _returning = (data, line)),
                       onDenied: widget.onDenied,
                     ),
                 ],

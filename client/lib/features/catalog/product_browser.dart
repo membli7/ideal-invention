@@ -155,6 +155,7 @@ class _ProductBrowserState extends State<ProductBrowser> {
         receipt: widget.workspace?.receipt,
         load: widget.load,
         postItems: widget.workspace?.postItems,
+        postReturn: _page!.canManage ? widget.workspace?.postReturn : null,
         onBack: () => setState(() => _selling = false),
         onDenied: (error) {
           widget.workspace?.clear(widget.shopId);

@@ -101,6 +101,7 @@ class _BrowserLoginState extends State<BrowserLogin>
                 postOpening: api.postOpening,
                 postAmount: api.postAmount,
                 postItems: api.postItems,
+                postReturn: api.postReturn,
                 receipt: api.receipt,
                 assignments: AssignmentDirectory(api.recipients, api.assign),
                 deliveries: DeliveryInbox(api.deliveries, api.receive),

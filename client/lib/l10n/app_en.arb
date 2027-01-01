@@ -241,5 +241,15 @@
   "saleCheckItems": "Check prices and payment amounts. Confirm M-Pesa payments yourself.",
   "viewReceipt": "View receipt",
   "receiptError": "The sale was saved. Try loading the receipt again.",
-  "receiptMissing": "Original item details are unavailable."
+  "receiptMissing": "Original item details are unavailable.",
+  "returnItem": "Return item",
+  "returnStock": "Return to stock",
+  "returnDiscard": "Cannot be resold",
+  "returnHelp": "Enter the amount already refunded for this item. Use 0 for an unused payment method. This records a refund and does not send money.",
+  "returnCash": "Cash refunded (KES)",
+  "returnMpesa": "M-Pesa refunded (KES)",
+  "returnRecord": "Record return",
+  "returnInvalid": "Choose what happens to the item. Check the quantity, amounts and any earlier returns.",
+  "returnSaved": "Return recorded",
+  "returnConflict": "This reference is already in use. Check the return before recording it again."
 }

@@ -893,5 +893,45 @@
   "receiptMissing": "Maelezo ya awali ya bidhaa hayapatikani.",
   "@receiptMissing": {
     "description": "needs-review"
+  },
+  "returnItem": "Rudisha bidhaa",
+  "@returnItem": {
+    "description": "needs-review"
+  },
+  "returnStock": "Rudisha kwenye stoo",
+  "@returnStock": {
+    "description": "needs-review"
+  },
+  "returnDiscard": "Haiwezi kuuzwa tena",
+  "@returnDiscard": {
+    "description": "needs-review"
+  },
+  "returnHelp": "Weka kiasi ambacho tayari umemrudishia mteja kwa bidhaa hii. Weka 0 kwa njia ya malipo ambayo hukutumia. Hii ni rekodi tu, hakuna pesa zitakazotumwa.",
+  "@returnHelp": {
+    "description": "needs-review"
+  },
+  "returnCash": "Pesa taslimu zilizorudishwa (KES)",
+  "@returnCash": {
+    "description": "needs-review"
+  },
+  "returnMpesa": "Pesa zilizorudishwa kwa M-Pesa (KES)",
+  "@returnMpesa": {
+    "description": "needs-review"
+  },
+  "returnRecord": "Hifadhi bidhaa iliyorudishwa",
+  "@returnRecord": {
+    "description": "needs-review"
+  },
+  "returnInvalid": "Chagua hatua ya kuchukua kwa bidhaa. Hakiki kiasi cha bidhaa, pesa na bidhaa zilizorudishwa awali.",
+  "@returnInvalid": {
+    "description": "needs-review"
+  },
+  "returnSaved": "Bidhaa iliyorudishwa imehifadhiwa",
+  "@returnSaved": {
+    "description": "needs-review"
+  },
+  "returnConflict": "Nambari hii imetumika tayari. Hakiki rekodi ya bidhaa iliyorudishwa kabla ya kuiweka tena.",
+  "@returnConflict": {
+    "description": "needs-review"
   }
 }

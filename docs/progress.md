@@ -3763,3 +3763,32 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   Require explicit disposition, quantity and actual tender. Keep the same
   request for uncertain retries. Clear private state on lock and test
   en and sw, including small screens. UI and credit sales remain open.
+
+## 2027-01-01 · T8 · Return an item from the current receipt
+
+- Read AGENTS.md, task.md and progress in full. Scratch maintenance
+  interrupted the earlier widget run. Restored 1158be9 from GitHub and
+  verified the tree. No concurrent changes. Hosted project and Android
+  jobs passed on both 8894760 and 1158be9.
+- Recreated tests before the form. Four cases failed without an owner
+  return action. Another four caught the original price being shown for
+  partial returns. Show the submitted quantity and refund instead.
+  Fixed the mock route and settled scrolling before tapping on a small
+  screen. Reviewed diff, permission checks and private state on lock.
+- Require an owner, the original shop and receipt, disposition, quantity
+  and actual cash and M-Pesa refunded. No payment initiated. Resubmit
+  the same operation after an uncertain response. Never replay the sale.
+  No action for amount-only, unavailable or attendant receipts.
+- flutter test --no-pub on browser_login_test and android_login_test
+  passed 10 focused cases. Four browser cases also passed with --platform
+  chrome in isolated Chromium using mock HTTP at 320 × 568. The remote
+  font request failed offline. flutter test --coverage passed 121 cases\n  including both login suites and four sales suites, hitting 618/646\n  Flutter sales lines. Verified all ten new translation pairs.
+- Clean make check passed 84 tests, 526 subtests, 320 Flutter tests,
+  web build, lint, types, deployment and local security scans. git diff
+  --check passed. No schema or dependency changes. Daybreak usage_get
+  reported credits_exhausted. No fluent Swahili or physical device review.
+  Swahili additions are marked needs-review.
+- Next reconcile both hosted jobs. Return access is limited to the
+  current item receipt. Test opening an older receipt by sale ID under
+  owner scope, including a foreign shop, before extending the UI.
+  Credit sales and device timing remain open. No deployment or release.

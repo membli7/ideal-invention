@@ -33,6 +33,8 @@ final class ItemReturn {
         total > (numerator + sold - BigInt.one) ~/ sold) {
       throw const FormatException();
     }
+    thousandths = units.toInt();
+    refundCents = total;
     path = '/shops/${receipt.source.shop}/sales/returns';
     data = Map.unmodifiable({
       'request_id': id,
@@ -46,6 +48,8 @@ final class ItemReturn {
   }
 
   final String id = const Uuid().v4();
+  late final int thousandths;
+  late final BigInt refundCents;
   late final String path;
   late final Map<String, String> data;
 }
