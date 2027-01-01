@@ -3855,3 +3855,38 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   once and only actual receipts in cash flow. Do not enable credit in
   the API until debt and receipt totals are consistent. Item credit,
   physical device timing and fluent language review remain unverified.
+
+## 2027-01-01 · T8 · Unitemised sales with a credit share
+
+- Reconciled e09daab with its downloaded tree. Hosted project checks passed
+  in run 53138510522. Android was still running. No concurrent changes.
+- Restricted unittest failed on the missing DebtEntry. Added owner-only
+  credit to record_amount. Validate the customer in the selling shop.
+  Post cash, M-Pesa, receivable, sale and one dated debt in a single
+  transaction. Retry comparison includes customer and unpaid amount.
+  Receipt totals include credit without a customer ID or label. Public
+  credit input remains closed. No new endpoint, dependency or UI.
+- Reviewed policies, triggers, calculated totals and grants. A disposable
+  reverse SQL test inside a transaction showed that a SELECT by the
+  migration role missed stored credit under forced row security.
+  Replaced it with a table constraint check. The same test then refused
+  rollback on credit history. No production data or deployment.
+- Isolated PostgreSQL 19 makemigrations --check --dry-run and migrate
+  passed, including an upgrade from e09daab with 8 checks before and
+  16 after. manage.py test accounts passed 59 tests. Restricted unittest
+  passed 200, including concurrent maximum-cent retries and denied
+  direct writes. A separate 45-test trace hit 849/879 executable Python
+  sales lines excluding tests and migrations. No overall coverage claim.
+- Seed 20270101, 100 synthetic sales and 100 retries matched independent
+  account and debt sums. Django test client confirmed owner-only receipt
+  access, 404 for attendant and outsider, 401 anonymous. The first POST
+  test omitted CSRF. Rechecked 403 without CSRF and 400 for credit
+  fields with valid CSRF. No sensitive customer details in the response.
+- git diff --check and clean make check passed 84 tests, 527 subtests,
+  328 Flutter tests, web build, types, lint, deployment checks and local
+  security scans. Daybreak credits exhausted. No physical timing or
+  fluent language review.
+- Next reconcile both hosted jobs. Test Flutter receipt decoding and
+  bilingual display of the unpaid portion for amount sales while
+  preserving paid-only receipts and rejecting inconsistent totals.
+  Credit entry, itemised credit and credit returns remain open in T8.

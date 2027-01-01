@@ -7,6 +7,7 @@ from uuid import UUID
 from django.db import models
 
 from catalog.models import Product
+from customers.models import Customer
 from shops.models import Membership, Shop
 
 
@@ -27,6 +28,11 @@ class AmountSaleRecord(models.Model):
     unitemised_cents: models.BigIntegerField[int, int] = models.BigIntegerField()
     cash_cents: models.BigIntegerField[int, int] = models.BigIntegerField()
     mpesa_cents: models.BigIntegerField[int, int] = models.BigIntegerField()
+    credit_cents: models.BigIntegerField[int, int] = models.BigIntegerField(default=0)
+    customer_id: UUID | None
+    customer: models.ForeignKey[Customer | None, Customer | None] = models.ForeignKey(
+        Customer, on_delete=models.PROTECT, null=True
+    )
     created_at: models.DateTimeField[datetime, datetime] = models.DateTimeField(
         auto_now_add=True
     )
@@ -42,7 +48,13 @@ class AmountSaleRecord(models.Model):
                     unitemised_cents__gt=0,
                     cash_cents__gte=0,
                     mpesa_cents__gte=0,
-                    mpesa_cents=models.F("unitemised_cents") - models.F("cash_cents"),
+                    credit_cents=models.F("unitemised_cents")
+                    - models.F("cash_cents")
+                    - models.F("mpesa_cents"),
+                )
+                & (
+                    models.Q(credit_cents=0, customer__isnull=True)
+                    | models.Q(credit_cents__gt=0, customer__isnull=False)
                 ),
                 name="sale_exact_amount",
             ),

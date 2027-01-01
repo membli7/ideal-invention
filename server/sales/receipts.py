@@ -23,6 +23,7 @@ def receipt(user: User, shop: UUID, key: UUID) -> dict[str, object]:
         row = sale or amounts.first()
         if row is None:
             raise ShopNotVisible
+        credit = row.credit_cents if isinstance(row, AmountSaleRecord) else 0
         return {
             "id": str(row.pk),
             "kind": "items" if sale else "amount",
@@ -30,5 +31,6 @@ def receipt(user: User, shop: UUID, key: UUID) -> dict[str, object]:
             "lines": sale.receipt_lines if sale else [],
             "cash_cents": str(row.cash_cents),
             "mpesa_cents": str(row.mpesa_cents),
-            "total_cents": str(row.cash_cents + row.mpesa_cents),
+            "total_cents": str(row.cash_cents + row.mpesa_cents + credit),
+            **({"credit_cents": str(credit)} if credit else {}),
         }

@@ -6,6 +6,7 @@ from django.db import IntegrityError, transaction
 from psycopg.errors import UniqueViolation
 
 from accounts.models import User
+from customers.credit import resolve_customer
 from shops.creation import RequestConflict
 from shops.models import Membership
 from shops.permissions import Action
@@ -17,7 +18,15 @@ from .pricing import amount_sale
 
 
 def record_amount(
-    user: User, shop_id: UUID, key: UUID, cents: int, *, cash: int = 0, mpesa: int = 0
+    user: User,
+    shop_id: UUID,
+    key: UUID,
+    cents: int,
+    *,
+    cash: int = 0,
+    mpesa: int = 0,
+    credit: int = 0,
+    customer_id: UUID | None = None,
 ) -> UUID:
     if not isinstance(key, UUID) or key.version != 4:
         raise ValueError
@@ -36,7 +45,16 @@ def record_amount(
             access_version=actor.access_version,
         ).exists():
             raise ShopNotVisible
-        tender = settle((amount_sale(cents),), actor.role, cash=cash, mpesa=mpesa)
+        tender = settle(
+            (amount_sale(cents),),
+            actor.role,
+            cash=cash,
+            mpesa=mpesa,
+            credit=credit,
+            customer_id=customer_id,
+        )
+        if tender.customer_id is not None:
+            resolve_customer(actor, tender.customer_id)
         sale = AmountSaleRecord(
             id=key,
             shop_id=shop_id,
@@ -44,6 +62,8 @@ def record_amount(
             unitemised_cents=tender.unitemised_cents,
             cash_cents=tender.cash_cents,
             mpesa_cents=tender.mpesa_cents,
+            credit_cents=tender.credit_cents,
+            customer_id=tender.customer_id,
         )
         try:
             with transaction.atomic():
@@ -58,6 +78,8 @@ def record_amount(
                 unitemised_cents=cents,
                 cash_cents=cash,
                 mpesa_cents=mpesa,
+                credit_cents=credit,
+                customer_id=customer_id,
             ).exists():
                 raise RequestConflict from None
     return key

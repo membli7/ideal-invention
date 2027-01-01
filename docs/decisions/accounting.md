@@ -354,3 +354,26 @@ cannot support credit. A retry must match shop, actor, ID and label.
 Creation records an audit event with identifiers only and creates no
 debt, revenue or cash flow. Contact details, lists, repayments and
 anonymisation remain in T13.
+
+## T8 · Recording an amount sale on credit
+
+A positive credit share requires the selected shop's owner and an
+existing customer in that shop. The amount, customer ID and all three
+shares belong to the retry comparison. The original sale remains
+unitemised with unknown cost. On the sale date debit only actual cash
+and M-Pesa received, debit receivables for the unpaid share and credit
+sales once for the full amount. Omit zero lines.
+
+The same transaction creates an immutable debt row for the credit
+share, keyed by journal ID and dated at the sale time. This row is the
+customer detail for the journal debit. Never count it as a second
+receivable. Preserve the original sale total and credit amount on its
+receipt without exposing the customer label or ID. No credit input on
+the public sale routes until client support and access tests are ready.
+
+The database uses a restrictive insert policy in addition to the
+existing membership policy. Mutually exclusive trigger conditions
+separate paid and credit sales. See PostgreSQL 19
+[policy composition](https://www.postgresql.org/docs/19/sql-createpolicy.html)
+and [trigger conditions](https://www.postgresql.org/docs/19/sql-createtrigger.html).
+The reverse migration refuses to remove stored credit history.

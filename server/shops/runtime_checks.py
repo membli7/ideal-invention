@@ -51,6 +51,7 @@ class RuntimeTests(TestCase):
                 "sales_saleline",
                 "sales_itemreturn",
                 "customers_customer",
+                "customers_debtentry",
                 "catalog_product",
                 "catalog_productchange",
                 "catalog_productphoto",
