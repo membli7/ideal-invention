@@ -9,14 +9,18 @@ if [[ $# != 1 || ! $1 =~ ^emulator-[0-9]+$ ]]; then
 fi
 serial=$1
 device() {
-    adb -s "$serial" shell "$@" | tr -d '\r'
+    timeout 10s adb -s "$serial" shell "$@" 2>/dev/null | tr -d '\r'
+}
+check_installation() {
+    local emulator packages
+    emulator=$(device getprop ro.kernel.qemu) || return 1
+    [[ $emulator == 1 ]] || return 1
+    packages=$(device pm list packages ke.shop.ideal_invention) || return 1
+    [[ $packages == "$1" ]]
 }
 require_empty() {
-    [[ $(device getprop ro.kernel.qemu) == 1 ]] || exit 1
-    local packages
-    packages=$(device pm list packages ke.shop.ideal_invention) || exit 1
-    if [[ -n "$packages" ]]; then
-        echo "Refusing to replace an existing installation." >&2
+    if ! check_installation ""; then
+        echo "Cannot confirm an empty emulator. Refusing to replace an existing installation." >&2
         exit 1
     fi
 }
@@ -56,13 +60,24 @@ run_group() {
     fi
     if [[ $1 == "$restart" ]]; then
         # Flutter's integration harness subscribes to a DDS-only stream.
-        wait_stopped || return 1
-        run_test --dds --no-uninstall --dart-define=RESTART_STAGE=prepare "$1" || return 1
-        local packages
-        packages=$(device pm list packages ke.shop.ideal_invention) || return 1
-        [[ $packages == package:ke.shop.ideal_invention ]] || return 1
-        wait_stopped || return 1
-        run_test --dds --dart-define=RESTART_STAGE=verify "$1"
+        # Recheck the installation after waiting for process exit.
+        if ! wait_stopped || ! check_installation ""; then
+            echo "Restart preflight failed: prepare" >&2
+            return 1
+        fi
+        if ! run_test --dds --no-uninstall --dart-define=RESTART_STAGE=prepare "$1"; then
+            echo "Restart stage failed: prepare" >&2
+            return 1
+        fi
+        local prepared=package:ke.shop.ideal_invention
+        if ! check_installation "$prepared" || ! wait_stopped || ! check_installation "$prepared"; then
+            echo "Restart preflight failed: verify" >&2
+            return 1
+        fi
+        if ! run_test --dds --dart-define=RESTART_STAGE=verify "$1"; then
+            echo "Restart stage failed: verify" >&2
+            return 1
+        fi
     else
         run_test "$1"
     fi

@@ -3588,3 +3588,33 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   and cost, duplicate key and over-return rejection. Credit sales and
   returns remain open. No physical timing, fluent review or offline
   recovery verified. Daybreak unavailable. No deployment or release.
+
+## 2027-01-01 · T8 · Guard both Android restart stages
+
+- Re-read project instructions and restored matching 6e2b0f5 from GitHub
+  after scratch cleanup interrupted the prior check. No concurrent changes.
+  Both hosted jobs passed on 82ab8b6 after retry and on 00c79f1. Project
+  checks passed for 649b457 and 6e2b0f5. On both, vault and photo passed
+  but DDS failed to start before the first restart test. Fresh Android
+  job 163837940740 on 74991c9 passed prepare, then the VM service
+  connection timed out. Automatic approval review declined an Android
+  rerun on 649b457 citing a retry limit. No further rerun requested.
+- The pinned Flutter integration_test_device.dart starts DDS before VM
+  attachment. Neither error establishes a failing PIN assertion. Six
+  new simulated cases failed before the fix. Now check emulator status
+  and expected package state again after process waits, bound device
+  queries and distinguish prepare from verify without logging device
+  output. No retry expansion or removal of installations. Reviewed diff.
+- bash -n tools/test-android.sh and python3 tools/test_android_runner.py
+  passed (11 tests). The first make check raced offline package setup.
+  After the verified cache finished loading, git diff --check and clean
+  make check passed 79 tests, 516 subtests, 312 Flutter tests, web build,
+  lint, types, deployment and local scans. No schema change. Daybreak
+  usage_get returned credits_exhausted. No local KVM or proven cause
+  of intermittent DDS startup failures.
+- Previous isolated pytest tests/test_sale_returns.py passed 5 tests and
+  an independent Decimal half-up comparison with seed 20261231 passed
+  20,000 random return partitions including unknown costs. No return
+  posting yet. Next reconcile both hosted jobs for these guards. Inspect
+  any restart stage diagnostic. Once green, test owner-only partial returns,
+  duplicate keys and over-returns under the restricted database login.
