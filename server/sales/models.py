@@ -133,7 +133,7 @@ class SaleLine(models.Model):
 
 
 class ItemReturn(models.Model):
-    """Accepted quantity against an immutable sale line. No restock in this path."""
+    """Accepted quantity against an immutable sale line. Only resalable goods go back into stock."""
 
     id: models.UUIDField[UUID, UUID] = models.UUIDField(
         primary_key=True, editable=False
@@ -149,6 +149,11 @@ class ItemReturn(models.Model):
     )
     line: models.ForeignKey[SaleLine, SaleLine] = models.ForeignKey(
         SaleLine, on_delete=models.PROTECT
+    )
+    resalable: models.BooleanField[bool, bool] = models.BooleanField(default=False)
+    # Set by the database only for resalable goods, after locking the receipt.
+    returned_before: models.DecimalField[Decimal | None, Decimal | None] = (
+        models.DecimalField(max_digits=16, decimal_places=3, null=True)
     )
     quantity: models.DecimalField[Decimal, Decimal] = models.DecimalField(
         max_digits=16, decimal_places=3

@@ -1,4 +1,4 @@
-"""Owner refunds for goods that cannot be resold. Never restock those goods."""
+"""Owner refunds with an explicit, immutable decision on stock restoration."""
 
 from decimal import Decimal
 from uuid import UUID
@@ -10,6 +10,7 @@ from psycopg.errors import CheckViolation, UniqueViolation
 from accounts.models import User
 from ledger.models import JournalRecord
 from purchases.locking import lock_stock
+from purchases.models import StockMovement
 from purchases.valuation import quantity_thousandths
 from shops.creation import RequestConflict
 from shops.models import Membership
@@ -17,7 +18,9 @@ from shops.permissions import Action
 from shops.scope import ShopNotVisible, shop_scope
 
 from .models import ItemReturn, SaleLine
+from .restock import plan_restock
 from .returns import allocate_return
+from .snapshots import locked_snapshots
 
 
 def record_discarded_return(
@@ -27,6 +30,37 @@ def record_discarded_return(
     line_id: UUID,
     quantity: Decimal,
     *,
+    cash: int = 0,
+    mpesa: int = 0,
+) -> UUID:
+    return _record(
+        user, shop_id, key, line_id, quantity, cash=cash, mpesa=mpesa, resalable=False
+    )
+
+
+def record_resalable_return(
+    user: User,
+    shop_id: UUID,
+    key: UUID,
+    line_id: UUID,
+    quantity: Decimal,
+    *,
+    cash: int = 0,
+    mpesa: int = 0,
+) -> UUID:
+    return _record(
+        user, shop_id, key, line_id, quantity, cash=cash, mpesa=mpesa, resalable=True
+    )
+
+
+def _record(
+    user: User,
+    shop_id: UUID,
+    key: UUID,
+    line_id: UUID,
+    quantity: Decimal,
+    *,
+    resalable: bool,
     cash: int = 0,
     mpesa: int = 0,
 ) -> UUID:
@@ -61,12 +95,13 @@ def record_discarded_return(
         previous = returns.filter(pk=key).first()
         if previous:
             if (
+                previous.resalable,
                 previous.actor_id,
                 previous.line_id,
                 previous.quantity,
                 previous.cash_cents,
                 previous.mpesa_cents,
-            ) != (actor.pk, line_id, quantity, cash, mpesa):
+            ) != (resalable, actor.pk, line_id, quantity, cash, mpesa):
                 raise RequestConflict
             return key
         line = SaleLine.objects.filter(shop_id=shop_id, pk=line_id).first()
@@ -80,6 +115,18 @@ def record_discarded_return(
         )
         if share.refund_cents != cash + mpesa:
             raise ValueError
+        plan = None
+        if resalable:
+            snapshot = locked_snapshots(actor, {line.product_id})[line.product_id]
+            if snapshot.unit != line.unit:
+                raise RequestConflict
+            plan = plan_restock(
+                snapshot.before,
+                line.quantity,
+                line.cost_cents,
+                prior["total"],
+                quantity,
+            )
         # Positive refunds reserve the key through the journal primary key.
         if (
             not share.refund_cents
@@ -92,6 +139,7 @@ def record_discarded_return(
                 shop_id=shop_id,
                 actor=actor,
                 line=line,
+                resalable=resalable,
                 quantity=quantity,
                 cash_cents=cash,
                 mpesa_cents=mpesa,
@@ -106,4 +154,20 @@ def record_discarded_return(
             ):
                 raise ValueError from None
             raise
+        if plan is not None:
+            move = StockMovement.objects.get(
+                shop_id=shop_id, product_id=line.product_id, item_return_id=key
+            )
+            if (
+                move.after_quantity,
+                move.after_cents,
+                move.shortfall,
+                move.reconcile_cents,
+            ) != (
+                plan.after.quantity,
+                plan.after.value_cents,
+                plan.shortfall,
+                plan.reconcile_cents,
+            ):
+                raise IntegrityError("Return valuation mismatch")
     return key

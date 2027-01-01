@@ -3676,3 +3676,33 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   in the same transaction. Include zero refunds, unknown costs and
   concurrent retries. An isolated trial of these tests failed first on
   the missing record_resalable_return service. Keep discarded goods out of stock.
+
+## 2027-01-01 · T8 · Restore resalable goods and reverse original cost
+
+- Verified 1a17c31 and downloaded its matching tree. Both hosted jobs
+  passed on f3d7ad9. Project checks passed on 1a17c31, Android still running.
+- Restricted sales.restock_checks first failed importing the missing
+  record_resalable_return. An owner can now choose a resalable or
+  discarded return in the service. Include that decision in replay
+  checks. The database derives the prior quantity, writes one linked
+  stock movement, reverses known cost and posts the refund and audit in
+  one transaction. The service independently checks the stock result.
+  Unknown cost stays null. The app role cannot directly insert a return
+  movement. Reviewed the diff, trigger scope, grants and ledger balance.
+- Corrected strict typing of a fixture UUID. On isolated PostgreSQL 19,
+  makemigrations --check --dry-run, migrate on empty, manage.py test
+  accounts (59) and restricted unittest (191) passed. Upgrading from
+  1a17c31 after 12 tests preserved seven existing discarded returns.
+  All three migrations applied and 41 post-upgrade tests passed.
+- An independent Decimal comparison verified stock and journal values for
+  200 partial returns with 200 retries (seed 20270101). The 68-test
+  sales trace hit 796/806 executable Python sales lines, excluding tests
+  and migrations. No overall coverage claim. git diff --check and clean
+  make check passed 84 tests, 516 subtests, 312 Flutter tests, web build,
+  lint, types, deployment and local scans. Daybreak credits exhausted.
+- No live payment, deployment or release. Next reconcile hosted jobs
+  then finish testing the isolated owner-only return API against the permission matrix and
+  restricted login. Resolve the original line by receipt and product
+  within the shop. Require explicit disposition, quantity and refund
+  tender, reject supplied costs and verify duplicate handling. Bilingual
+  app returns and credit sales remain open.

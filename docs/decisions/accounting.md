@@ -319,3 +319,24 @@ A known zero cost is distinct from missing cost. Preserve unknown cost
 for any covered shortfall with no basis. A positive balance containing
 unpriced units has unknown total value. Zero units carry zero cents.
 This calculation alone does not change stock or create a journal.
+
+## T8 · Posting a resalable return
+
+Require the owner to choose the disposition explicitly. An identical
+retry preserves it. Refuse to change it by reusing a key. Existing
+returns remain non-resalable. Require an active product in the original
+unit for stock restoration. A new entry references one original sale
+line. Record the prior returned quantity under the receipt lock.
+
+Post one stock movement and a single balanced journal in the refund
+transaction. For the known original cost allocation debit inventory and
+credit COGS. The full reversal includes the portion covering negative
+stock. Keep that portion separate from the value of units on hand.
+When cost is unknown, retain null for the cost and for the value of any
+shortfall covered. Never create a cost entry without a known basis.
+A zero-cent refund may still reverse cost. Record an audit event even
+when both pairs of journal entries are absent.
+
+The database derives the movement and amounts. The service compares
+the result to its own calculation under the stock lock before commit.
+An inconsistency, key conflict or posting error rolls back every part.
