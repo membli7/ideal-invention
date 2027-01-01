@@ -280,3 +280,22 @@ For a sale predating this snapshot, keep the original tender and mark
 item details unavailable (null). Reading today's catalog could attach
 a renamed product or a changed selling price to an old sale. An amount
 sale instead has an empty list because no items were recorded.
+
+## T8 · Refunds for items that cannot be resold
+
+The first return service handles a single original sale line and only
+goods confirmed unsuitable for resale. An owner records the actual cash
+and M-Pesa refunded. Require the exact cumulative revenue allocation.
+Cap each tender across all lines at what that receipt collected by that
+method. No payment is initiated or verified. Reject other settlement
+arrangements until their accounting rules are defined.
+
+Preserve the original allocated cost, including unknown cost, for audit.
+Leave stock and COGS unchanged because no goods re-enter inventory.
+Debit sales returns and credit the refunded tender accounts atomically.
+A zero-cent share records the quantity and audit event without creating
+a zero-value journal. The service uses a shop lock for replay checks.
+The database serializes return allocations per receipt and rechecks
+the quantity, original cost and cumulative payments under row security.
+This step has no HTTP route. Resalable goods need their own stock
+movement and cost reversal before they can be accepted.

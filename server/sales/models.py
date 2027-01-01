@@ -130,3 +130,47 @@ class SaleLine(models.Model):
                 name="sale_line_bounds",
             ),
         )
+
+
+class ItemReturn(models.Model):
+    """Accepted quantity against an immutable sale line. No restock in this path."""
+
+    id: models.UUIDField[UUID, UUID] = models.UUIDField(
+        primary_key=True, editable=False
+    )
+    shop_id: UUID
+    actor_id: UUID
+    line_id: UUID
+    shop: models.ForeignKey[Shop, Shop] = models.ForeignKey(
+        Shop, on_delete=models.PROTECT
+    )
+    actor: models.ForeignKey[Membership, Membership] = models.ForeignKey(
+        Membership, on_delete=models.PROTECT
+    )
+    line: models.ForeignKey[SaleLine, SaleLine] = models.ForeignKey(
+        SaleLine, on_delete=models.PROTECT
+    )
+    quantity: models.DecimalField[Decimal, Decimal] = models.DecimalField(
+        max_digits=16, decimal_places=3
+    )
+    cash_cents: models.BigIntegerField[int, int] = models.BigIntegerField()
+    mpesa_cents: models.BigIntegerField[int, int] = models.BigIntegerField()
+    cost_cents: models.BigIntegerField[int | None, int | None] = models.BigIntegerField(
+        null=True
+    )
+    created_at: models.DateTimeField[datetime, datetime] = models.DateTimeField(
+        auto_now_add=True
+    )
+
+    class Meta:
+        constraints = (
+            models.CheckConstraint(
+                condition=models.Q(
+                    quantity__gt=0,
+                    cash_cents__gte=0,
+                    mpesa_cents__gte=0,
+                    cost_cents__gte=0,
+                ),
+                name="return_bounds",
+            ),
+        )

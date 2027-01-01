@@ -3618,3 +3618,36 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   posting yet. Next reconcile both hosted jobs for these guards. Inspect
   any restart stage diagnostic. Once green, test owner-only partial returns,
   duplicate keys and over-returns under the restricted database login.
+
+## 2027-01-01 · T8 · Partial refunds for goods that cannot be resold
+
+- Verified 46ca898 on main and compared its downloaded tree to the tested
+  index. Hosted project and Android jobs both passed in run
+  53073867444. This run passed both restart stages. The earlier
+  intermittent DDS startup problem has no confirmed root cause.
+- New restricted sales.return_checks failed first on missing sales.refunds.
+  A separate zero-cent case reproduced acceptance of an existing journal
+  key. Added an explicit conflict check for those requests. Owner-only
+  service validates original discounted revenue and cost, including unknown
+  values, under lock. Split refunds cannot exceed the receipt's remaining
+  cash or M-Pesa. Identical retries return the original key. No payment sent.
+- Forced row policies and insert-only grants protect return history. The
+  database rechecks cumulative shares and tender caps, posts and verifies
+  a balanced refund journal and writes an audit event atomically. No journal
+  for zero cents. Reviewed migration dependencies, trigger privileges,
+  fixed search paths, negative cases and staged diff. Opening and reversal
+  checks remain in place. No HTTP route, translations or new dependencies.
+- Isolated PostgreSQL 19.0 makemigrations --check --dry-run, fresh migrate,
+  manage.py test accounts (59), restricted unittest (185) passed. Upgrade
+  from 46ca898 after 7 posting tests passed both migrations and 35 checks.
+  A separate 57-test Python line trace covered 696/704 executable sales
+  lines excluding test files, migrations and line zero. A disposable
+  Decimal half-up comparison (seed 20270101) passed 200 allocations and
+  200 retries across 20 split sales, including journal sums and cost.
+- Corrected Ruff migration tuple and context manager findings. Clean
+  make check passed 79 tests, 516 subtests, 11 runner tests, 312 Flutter
+  tests, web build, types, lint, deployment and local security checks.
+  Daybreak credits exhausted. No physical device, live M-Pesa or deployment.
+- Next reconcile both hosted jobs. Test resalable partial returns against
+  known, unknown and negative stock before adding the stock movement and
+  original cost reversal. Return API, bilingual screens and credit remain open.
