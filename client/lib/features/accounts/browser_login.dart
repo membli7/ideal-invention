@@ -4,6 +4,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../purchases/assignment.dart';
 import '../purchases/deliveries.dart';
 import '../purchases/suppliers.dart';
+import '../sales/credit_customers.dart';
 import '../shell/directory.dart';
 import 'browser_auth_api.dart';
 import 'device_list.dart';
@@ -105,6 +106,7 @@ class _BrowserLoginState extends State<BrowserLogin>
                 receipt: api.receipt,
                 assignments: AssignmentDirectory(api.recipients, api.assign),
                 deliveries: DeliveryInbox(api.deliveries, api.receive),
+                customers: CreditDirectory(api.customers, api.createCustomer),
                 suppliers: SupplierDirectory(api.suppliers, api.createSupplier),
               );
       }

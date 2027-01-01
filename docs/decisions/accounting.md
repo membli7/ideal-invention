@@ -380,3 +380,19 @@ separate paid and credit sales. See PostgreSQL 19
 [policy composition](https://www.postgresql.org/docs/19/sql-createpolicy.html)
 and [trigger conditions](https://www.postgresql.org/docs/19/sql-createtrigger.html).
 The reverse migration refuses to remove stored credit history.
+
+## T8 · Entering credit at checkout
+
+Only an owner who chooses Credit on an amount sale and selects a
+customer can submit a credit share. Show the customer ID alongside
+the label to distinguish duplicate names. A new reference is saved
+separately and remains available even if the owner cancels the sale.
+Keep the selection local to this shop and screen. Discard it on lock
+or loss of access. Do not include labels in the sale or receipt.
+
+In credit mode only, a blank cash or M-Pesa field means zero received
+in that account. Show the positive unpaid remainder before saving.
+Use integer cents for both preview and submission. Send all three
+shares and the customer ID explicitly. Preserve each request ID and
+body across retries after an uncertain response. Never retry a sale
+as a new sale automatically.

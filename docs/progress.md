@@ -4017,3 +4017,38 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   attendants and item sales. Clear private state on lock or shop change,
   preserve IDs on uncertain replies and verify full and split credit.
   Itemised credit and returns against credit remain separate T8 steps.
+
+## 2027-01-02 · T8 · Owner credit checkout for amount sales
+
+- Reread AGENTS.md, task.md and this log. Reconciled 0d9c5e2 and
+  verified the archive's tree. Both hosted jobs passed for b1ac6e1
+  and 0d9c5e2 including Android restart. No concurrent change.
+  The interrupted checkout work was absent from main. Rebuilt it
+  test first and reran verification from scratch.
+- Before implementation flutter test --no-pub failed on missing
+  CreditDraft, Credit and Mkopo. Focused retest passed 16 cases on
+  the VM. Added owner-only selection, customer creation and a live
+  unpaid preview. Use the same integer-cent draft for preview and
+  submission. Only explicit credit mode treats blank payment fields
+  as zero. Item baskets still hide the option.
+- Reviewed the staged diff, session boundaries, role loss, uncertain
+  retries, field clearing and bilingual strings. The chooser uses
+  IDs even with repeated labels. The selection disappears on lock.
+  New references persist independently of a sale. No schema,
+  endpoint or dependency change. Swahili marked needs-review.
+- The system browser launcher had no executable. Retried flutter test
+  --platform chrome with checksum-verified Debian Chromium headless
+  in an isolated network. All 14 cases passed using mocked HTTP.
+  External fonts were unavailable. flutter test --coverage passed 145
+  cases in seven suites, hitting 879/923 Flutter sales lines and
+  101/112 customer picker lines. Covered 320 by 568, denied access,
+  interrupted customer and sale responses and rejected overpayment.
+- git diff --check and clean make check passed 84 tests, 537 subtests,
+  344 Flutter tests, web build, lint, types, deployment checks and
+  local security scans. Daybreak usage_get reported credits_exhausted.
+  No fluent review, physical timing, production calls or release.
+- Next reconcile hosted checks. Test price_basket on discounted
+  itemised credit and unknown cost before changing record_items.
+  Verify the journal can hold six lines for three tenders plus
+  revenue, COGS and inventory. Require one debt and stock issue on
+  replay, shop and role checks, atomic rollback and safe returns.

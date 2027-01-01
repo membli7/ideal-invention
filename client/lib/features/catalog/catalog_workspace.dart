@@ -7,6 +7,7 @@ import '../purchases/deliveries.dart';
 import '../purchases/order.dart';
 import '../purchases/stock_page.dart';
 import '../purchases/suppliers.dart';
+import '../sales/credit_customers.dart';
 import '../sales/amount_sale.dart';
 import '../sales/item_return.dart';
 import '../sales/item_sale.dart';
@@ -35,6 +36,7 @@ final class CatalogWorkspace {
     this.receipt,
     this.deliveries,
     this.assignments,
+    this.customers,
     this.suppliers,
   }) : csv = CsvWorkspace(imports),
        photos = PhotoWorkspace(read: read, write: write);
@@ -49,6 +51,7 @@ final class CatalogWorkspace {
   final Future<SaleReceipt> Function(ReceiptQuery)? receipt;
   final AssignmentDirectory? assignments;
   final DeliveryInbox? deliveries;
+  final CreditDirectory? customers;
   final SupplierDirectory? suppliers;
   final Future<void> Function(OrderRequest)? order;
   final CsvWorkspace csv;

@@ -85,6 +85,7 @@ void main() {
           path == '/shops/${current["id"]}/deliveries' ||
           path == '/shops/${current["id"]}/memberships' ||
           path == '/shops/${current["id"]}/delivery-assignments' ||
+          path == '/shops/${current["id"]}/customers' ||
           path == '/shops/${current["id"]}/suppliers' ||
           path == '/shops/${current["id"]}/purchases' ||
           path == '/shops/${current["id"]}/receipts-of-stock' ||
@@ -761,6 +762,49 @@ void main() {
       expect(find.text(sw ? 'Rudisha bidhaa' : 'Return item'), findsNothing);
       expect(find.text(other['id'] as String), findsNothing);
     });
+
+    testWidgets('credit picker offline recovery and permission loss sw=$sw', (
+      t,
+    ) async {
+      signedIn = true;
+      int reads = 0, creates = 0;
+      shops = (r) async {
+        final path = r.url.pathSegments.last;
+        if (path == 'shops') return page('Demo');
+        if (path == 'products') return productList(owner: true, hint: '1');
+        expect(path, 'customers');
+        if (r.method == 'GET') {
+          if (++reads == 1) throw http.ClientException('offline');
+          return http.Response(
+            jsonEncode({'customers': [], 'next': null}),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }
+        creates++;
+        return http.Response('', 403);
+      };
+      await start(t, sw);
+      await tap(t, sw ? 'Maduka' : 'Shops');
+      await tap(t, 'Demo');
+      await tap(t, sw ? 'Mauzo ya haraka' : 'Quick sale');
+      await tap(t, sw ? 'Mkopo' : 'Credit');
+      expect(
+        find.text(sw ? 'Hakuna muunganisho.' : 'No connection.'),
+        findsOneWidget,
+      );
+      await tap(t, sw ? 'Jaribu tena' : 'Try again');
+      await tap(t, sw ? 'Ongeza mteja' : 'Add customer');
+      final save = sw ? 'Hifadhi' : 'Save';
+      await tap(t, save);
+      expect(creates, 0);
+      await t.enterText(find.byType(TextField), 'Private demo');
+      await tap(t, save);
+      expect(creates, 1);
+      expect(find.text('Private demo'), findsNothing);
+      expect(find.byType(TextField), findsNothing);
+      expect(find.text(sw ? 'Hifadhi mauzo' : 'Record sale'), findsNothing);
+    });
     for (final owner in [true, false]) {
       testWidgets('older receipt owner=$owner sw=$sw', (t) async {
         signedIn = true;
@@ -966,6 +1010,7 @@ void main() {
         await tap(t, sw ? 'Ongeza' : 'Add');
         final pay = sw ? 'Malipo' : 'Checkout';
         await tap(t, pay);
+        expect(find.text(sw ? 'Mkopo' : 'Credit'), findsNothing);
         expect(find.text(owner ? 'KES 22.90' : 'KES 22.95'), findsOneWidget);
         await tap(t, sw ? 'Gawa malipo' : 'Split payment');
         await t.enterText(find.byType(TextField), '10');
@@ -1036,6 +1081,118 @@ void main() {
         await tap(t, sw ? 'Mauzo mapya' : 'New sale');
         expect(find.text(writes.last['request_id']), findsNothing);
         expect(find.byType(TextField), findsOneWidget);
+      });
+
+      testWidgets('credit checkout owner=$owner sw=$sw', (t) async {
+        signedIn = true;
+        final sales = <Map<String, dynamic>>[];
+        final adds = <Map<String, dynamic>>[];
+        int reads = 0;
+        http.Response json(Object body, [int status = 200]) => http.Response(
+          jsonEncode(body),
+          status,
+          headers: {'content-type': 'application/json'},
+        );
+        shops = (r) async {
+          final path = r.url.pathSegments.last;
+          if (path == 'shops') return page('Demo');
+          if (path == 'products')
+            return productList(owner: owner, hint: owner ? '1' : null);
+          if (path == 'customers') {
+            expect(owner, isTrue);
+            if (r.method == 'GET') {
+              reads++;
+              final first = r.url.query.isEmpty;
+              if (!first) expect(r.url.queryParameters, {'cursor': 'x:2'});
+              return json({
+                'customers': [
+                  {
+                    'id': first ? current['id'] : other['id'],
+                    'label': 'Demo B',
+                  },
+                ],
+                'next': first ? 'x:2' : null,
+              });
+            }
+            adds.add(jsonDecode(r.body) as Map<String, dynamic>);
+            if (adds.length == 1) throw http.ClientException('lost');
+            return json({'id': adds.last['request_id']}, 201);
+          }
+          expect(path, 'amount');
+          sales.add(jsonDecode(r.body) as Map<String, dynamic>);
+          if (sales.length == 1) throw http.ClientException('lost');
+          return json({'id': sales.last['request_id']}, 201);
+        };
+        await start(t, sw);
+        await tap(t, sw ? 'Maduka' : 'Shops');
+        await tap(t, 'Demo');
+        await tap(t, sw ? 'Mauzo ya haraka' : 'Quick sale');
+        final credit = sw ? 'Mkopo' : 'Credit';
+        final save = sw ? 'Hifadhi mauzo' : 'Record sale';
+        expect(find.text(credit), owner ? findsOneWidget : findsNothing);
+        expect(reads, 0);
+        if (!owner) return;
+        await t.enterText(find.byType(TextField), '10.25');
+        await settle(t);
+        await tap(t, credit);
+        await tap(t, sw ? 'Ukurasa unaofuata' : 'Next page');
+        await tap(t, 'Demo B');
+        final cash = find.widgetWithText(
+          TextField,
+          sw ? 'Pesa taslimu zilizopokelewa (KES)' : 'Cash received (KES)',
+        );
+        final mobile = find.widgetWithText(
+          TextField,
+          sw ? 'M-Pesa iliyopokelewa (KES)' : 'M-Pesa received (KES)',
+        );
+        Future<void> reveal(Finder target) async {
+          await t.scrollUntilVisible(
+            target,
+            120,
+            scrollable: find.byType(Scrollable).first,
+          );
+          await settle(t);
+        }
+
+        await reveal(cash);
+        await t.enterText(cash, '11');
+        await settle(t);
+        await reveal(find.text(save));
+        await tap(t, save);
+        expect(sales, isEmpty);
+        await t.enterText(cash, '2');
+        await t.enterText(mobile, '3.20');
+        await settle(t);
+        expect(find.textContaining('KES 5.05'), findsOneWidget);
+        await tap(t, save);
+        expect(sales.single['credit_cents'], '505');
+        expect(sales.single['cash_cents'], '200');
+        expect(sales.single['mpesa_cents'], '320');
+        expect(sales.single['customer_id'], other['id']);
+        expect(sales.single.containsKey('label'), isFalse);
+        expect(find.textContaining('Demo B'), findsNothing);
+        await tap(t, sw ? 'Jaribu tena' : 'Try again');
+        expect(sales.last, sales.first);
+        await tap(t, sw ? 'Mauzo mapya' : 'New sale');
+        await t.enterText(find.byType(TextField), '12');
+        await settle(t);
+        await tap(t, credit);
+        await tap(t, sw ? 'Ongeza mteja' : 'Add customer');
+        await t.enterText(find.byType(TextField), 'Demo C');
+        await settle(t);
+        await tap(t, sw ? 'Hifadhi' : 'Save');
+        expect(find.byType(TextField), findsNothing);
+        await tap(t, sw ? 'Jaribu tena' : 'Try again');
+        expect(adds, hasLength(2));
+        expect(adds.first, adds.last);
+        expect(adds.first['label'], 'Demo C');
+        await reveal(find.text(save));
+        await tap(t, save);
+        expect(sales.last['customer_id'], adds.first['request_id']);
+        expect(sales.last['credit_cents'], '1200');
+        expect(sales.last['cash_cents'], '0');
+        expect(sales.last['mpesa_cents'], '0');
+        expect(t.takeException(), isNull);
       });
       testWidgets('quick amount sale owner=$owner sw=$sw', (t) async {
         signedIn = true;

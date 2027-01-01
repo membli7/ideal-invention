@@ -13,6 +13,25 @@ void main() {
   const id = '22345678-1234-4234-8234-123456789abc';
   final origin = Uri.https('shop.example.test');
 
+  test('credit preview and post agree for full, partial and large amounts', () {
+    for (final (total, cash, mobile, owed) in [
+      ('0.01', '', '', '1'),
+      ('1000.10', '0', '0.01', '100009'),
+      ('92233720368547758.07', '0.02', '0.01', '9223372036854775804'),
+    ]) {
+      final draft = CreditDraft.parse(total, cash, mobile)!;
+      expect(draft.unpaid.toString(), owed);
+      expect(draft.sale(shop, id).data['credit_cents'], owed);
+      expect(() => draft.sale(shop, 'bad'), throwsFormatException);
+    }
+    for (final value in ['1', '1.01', ' ', '0.000', '-1']) {
+      expect(CreditDraft.parse('1', value, ''), isNull);
+      expect(CreditDraft.parse('1', '', value), isNull);
+    }
+    expect(CreditDraft.parse('2', '1', '1'), isNull);
+    expect(CreditDraft.parse('', '', ''), isNull);
+  });
+
   test('exact KES for each tender and split, even above web int precision', () {
     final cash = AmountSale.cash(shop, '1.2');
     final mpesa = AmountSale.mpesa(shop, '0.01');

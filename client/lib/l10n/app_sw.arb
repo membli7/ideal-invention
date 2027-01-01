@@ -949,5 +949,45 @@
   "receiptUnpaid": "Deni wakati wa mauzo",
   "@receiptUnpaid": {
     "description": "needs-review"
+  },
+  "saleCredit": "Mkopo",
+  "@saleCredit": {
+    "description": "needs-review"
+  },
+  "pickCustomer": "Chagua mteja",
+  "@pickCustomer": {
+    "description": "needs-review"
+  },
+  "addCustomer": "Ongeza mteja",
+  "@addCustomer": {
+    "description": "needs-review"
+  },
+  "customerLabel": "Jina la mteja au lakabu",
+  "@customerLabel": {
+    "description": "needs-review"
+  },
+  "customerEmpty": "Ongeza mteja ili kurekodi mkopo.",
+  "@customerEmpty": {
+    "description": "needs-review"
+  },
+  "customerLoadError": "Imeshindikana kupakia wateja.",
+  "@customerLoadError": {
+    "description": "needs-review"
+  },
+  "customerNameError": "Weka jina lenye herufi 1 hadi 120 zinazoonekana.",
+  "@customerNameError": {
+    "description": "needs-review"
+  },
+  "creditHelp": "Acha sehemu za malipo wazi kwa mkopo kamili. Hakiki deni kabla ya kuhifadhi.",
+  "@creditHelp": {
+    "description": "needs-review"
+  },
+  "creditError": "Hakiki jumla na malipo. Deni lazima lizidi sifuri.",
+  "@creditError": {
+    "description": "needs-review"
+  },
+  "mobileReceived": "M-Pesa iliyopokelewa (KES)",
+  "@mobileReceived": {
+    "description": "needs-review"
   }
 }

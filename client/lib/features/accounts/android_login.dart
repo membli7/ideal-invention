@@ -5,6 +5,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../purchases/assignment.dart';
 import '../purchases/deliveries.dart';
 import '../purchases/suppliers.dart';
+import '../sales/credit_customers.dart';
 import '../shell/directory.dart';
 import 'android_auth_api.dart';
 import 'android_session.dart';
@@ -95,6 +96,7 @@ class _AndroidLoginState extends State<AndroidLogin>
         receipt: session.receipt,
         assignments: AssignmentDirectory(session.recipients, session.assign),
         deliveries: DeliveryInbox(session.deliveries, session.receive),
+        customers: CreditDirectory(session.customers, session.createCustomer),
         suppliers: SupplierDirectory(session.suppliers, session.createSupplier),
       );
       if (!_eraseFailed) _stored = _probe(session);

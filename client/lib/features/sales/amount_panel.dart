@@ -7,6 +7,8 @@ import '../catalog/product_page.dart';
 import '../catalog/product_query.dart';
 import '../purchases/quantity.dart';
 import 'amount_sale.dart';
+import 'credit_customers.dart';
+import 'customer_picker.dart';
 import 'item_picker.dart';
 import 'item_return.dart';
 import 'item_sale.dart';
@@ -22,6 +24,7 @@ class AmountPanel extends StatefulWidget {
     required this.name,
     required this.post,
     required this.load,
+    this.customers,
     this.postItems,
     this.postReturn,
     this.receipt,
@@ -29,6 +32,7 @@ class AmountPanel extends StatefulWidget {
     required this.onDenied,
   });
   final String shop, name;
+  final CreditDirectory? customers;
   final Future<void> Function(AmountSale) post;
   final Future<void> Function(ItemSale)? postItems;
   final Future<void> Function(ItemReturn)? postReturn;
@@ -40,13 +44,16 @@ class AmountPanel extends StatefulWidget {
   State<AmountPanel> createState() => _AmountPanelState();
 }
 
-enum _Tender { cash, mpesa, split }
+enum _Tender { cash, mpesa, split, credit }
 
 enum _Stage { entry, invalid, sending, uncertain, saved, conflict }
 
 class _AmountPanelState extends State<AmountPanel> {
   final _amount = TextEditingController();
   final _cash = TextEditingController();
+  final _mobile = TextEditingController();
+  bool _choosing = false;
+  ({String id, String label})? _customer;
   _Tender _tender = _Tender.cash;
   _Stage _stage = _Stage.entry;
   SaleRequest? _sale;
@@ -58,11 +65,30 @@ class _AmountPanelState extends State<AmountPanel> {
   @override
   void dispose() {
     _amount.dispose();
+    _mobile.dispose();
     _cash.dispose();
     super.dispose();
   }
 
+  void _clearCredit() {
+    _choosing = false;
+    _customer = null;
+    _mobile.clear();
+  }
+
+  CreditDraft? get _creditDraft =>
+      CreditDraft.parse(_amount.text, _cash.text, _mobile.text);
+
+  AmountSale _credit() {
+    final customer = _customer;
+    final draft = _creditDraft;
+    if (draft == null || customer == null || widget.customers == null)
+      throw const FormatException();
+    return draft.sale(widget.shop, customer.id);
+  }
+
   void _reset() {
+    _clearCredit();
     _finding = false;
     _returning = null;
     _lines = null;
@@ -87,11 +113,13 @@ class _AmountPanelState extends State<AmountPanel> {
       final lines = _lines;
       _sale ??= lines != null
           ? switch (_tender) {
+              _Tender.credit => throw const FormatException(),
               _Tender.cash => ItemSale.cash(widget.shop, lines),
               _Tender.mpesa => ItemSale.mpesa(widget.shop, lines),
               _Tender.split => ItemSale.split(widget.shop, lines, _cash.text),
             }
           : switch (_tender) {
+              _Tender.credit => _credit(),
               _Tender.cash => AmountSale.cash(widget.shop, _amount.text),
               _Tender.mpesa => AmountSale.mpesa(widget.shop, _amount.text),
               _Tender.split => AmountSale.split(
@@ -166,6 +194,22 @@ class _AmountPanelState extends State<AmountPanel> {
         },
       );
     }
+    final directory = widget.customers;
+    if (_choosing && directory != null && lines == null) {
+      return CustomerPicker(
+        shop: widget.shop,
+        directory: directory,
+        onPick: (id, label) => setState(() {
+          if (_tender != _Tender.credit) _cash.clear();
+          _customer = (id: id, label: label);
+          _choosing = false;
+          _tender = _Tender.credit;
+          _stage = _Stage.entry;
+        }),
+        onDenied: widget.onDenied,
+        onBack: () => setState(() => _choosing = false),
+      );
+    }
     if (_picking) {
       return ItemPicker(
         shop: widget.shop,
@@ -174,6 +218,7 @@ class _AmountPanelState extends State<AmountPanel> {
         onDenied: widget.onDenied,
         onCheckout: (rows) => setState(() {
           if (rows.isNotEmpty || _lines != null) {
+            _clearCredit();
             _amount.clear();
             _cash.clear();
             _tender = _Tender.cash;
@@ -190,6 +235,7 @@ class _AmountPanelState extends State<AmountPanel> {
       _Tender.cash: l.openingCash,
       _Tender.mpesa: l.openingMpesa,
       _Tender.split: l.saleSplit,
+      if (lines == null && directory != null) _Tender.credit: l.saleCredit,
     };
     String money(BigInt cents) => l.kesAmount(formatStockCents(cents));
     return Scaffold(
@@ -246,7 +292,8 @@ class _AmountPanelState extends State<AmountPanel> {
                           loadReceipt != null)
                         OutlinedButton(
                           onPressed:
-                              _amount.text.isNotEmpty ||
+                              _tender == _Tender.credit ||
+                                  _amount.text.isNotEmpty ||
                                   (_tender == _Tender.split &&
                                       _cash.text.isNotEmpty)
                               ? null
@@ -278,11 +325,20 @@ class _AmountPanelState extends State<AmountPanel> {
                   Wrap(
                     spacing: 8,
                     children: [
-                      for (final t in _Tender.values)
+                      for (final t in labels.keys)
                         ChoiceChip(
                           label: Text(labels[t]!),
                           selected: _tender == t,
                           onSelected: (_) => setState(() {
+                            if (t == _Tender.credit) {
+                              FocusScope.of(context).unfocus();
+                              _choosing = true;
+                              return;
+                            }
+                            if (_tender == _Tender.credit) {
+                              _cash.clear();
+                              _clearCredit();
+                            }
                             _tender = t;
                             _stage = _Stage.entry;
                           }),
@@ -290,9 +346,30 @@ class _AmountPanelState extends State<AmountPanel> {
                     ],
                   ),
                   if (_tender == _Tender.split) _field(_cash, l.saleCashPart),
+                  if (_tender == _Tender.credit &&
+                      _customer != null &&
+                      directory != null) ...[
+                    ListTile(
+                      title: Text(_customer!.label),
+                      subtitle: Text(_customer!.id),
+                      onTap: () => setState(() => _choosing = true),
+                    ),
+                    Text(l.creditHelp),
+                    _field(_cash, l.saleCashPart),
+                    _field(_mobile, l.mobileReceived),
+                    if (_creditDraft?.unpaid case final due?)
+                      Text(
+                        '${l.receiptUnpaid} · ${money(due)}',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                  ],
                   if (_stage == _Stage.invalid)
                     Text(
-                      lines == null ? l.saleInvalid : l.saleCheckItems,
+                      _tender == _Tender.credit
+                          ? l.creditError
+                          : lines == null
+                          ? l.saleInvalid
+                          : l.saleCheckItems,
                       style: TextStyle(
                         color: Theme.of(context).colorScheme.error,
                       ),
@@ -307,6 +384,8 @@ class _AmountPanelState extends State<AmountPanel> {
                     money(sale.total),
                     style: Theme.of(context).textTheme.headlineSmall,
                   ),
+                  if (sale is AmountSale && sale.creditCents > BigInt.zero)
+                    Text('${l.receiptUnpaid} · ${money(sale.creditCents)}'),
                   if (sale.cashCents > BigInt.zero)
                     Text('${l.openingCash} · ${money(sale.cashCents)}'),
                   if (sale.mpesaCents > BigInt.zero)

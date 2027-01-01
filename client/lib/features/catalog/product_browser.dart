@@ -152,6 +152,7 @@ class _ProductBrowserState extends State<ProductBrowser> {
         shop: widget.shopId,
         name: widget.name,
         post: sell,
+        customers: _page!.canManage ? widget.workspace?.customers : null,
         receipt: widget.workspace?.receipt,
         load: widget.load,
         postItems: widget.workspace?.postItems,

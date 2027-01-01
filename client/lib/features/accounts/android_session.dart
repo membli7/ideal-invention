@@ -14,6 +14,7 @@ import '../purchases/deliveries.dart';
 import '../purchases/order.dart';
 import '../purchases/stock_page.dart';
 import '../purchases/suppliers.dart';
+import '../sales/credit_customers.dart';
 import '../sales/amount_sale.dart';
 import '../sales/item_return.dart';
 import '../sales/item_sale.dart';
@@ -165,6 +166,9 @@ final class AndroidSession implements LocalLock, PhoneLogin {
   Future<DeliveryPage> deliveries(DeliveryQuery query) =>
       _withSession((tokens, _) => _api.deliveries(tokens, query));
 
+  Future<CustomerPage> customers(CustomerQuery query) =>
+      _withSession((tokens, _) => _api.customers(tokens, query));
+
   Future<SupplierPage> suppliers(SupplierQuery query) =>
       _withSession((tokens, _) => _api.suppliers(tokens, query));
 
@@ -190,6 +194,10 @@ final class AndroidSession implements LocalLock, PhoneLogin {
 
   Future<void> receive(DeliveryReceipt write) => _withSession(
     (tokens, active) => _api.receive(tokens, write, active: active),
+  );
+
+  Future<void> createCustomer(CustomerWrite write) => _withSession(
+    (tokens, active) => _api.createCustomer(tokens, write, active: active),
   );
 
   Future<void> createSupplier(SupplierWrite write) => _withSession(

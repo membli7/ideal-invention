@@ -87,3 +87,9 @@ final class CustomerWrite {
     return CustomerWrite._('/shops/$shop/customers', const Uuid().v4(), label);
   }
 }
+
+final class CreditDirectory {
+  const CreditDirectory(this.load, this.create);
+  final Future<CustomerPage> Function(CustomerQuery) load;
+  final Future<void> Function(CustomerWrite) create;
+}

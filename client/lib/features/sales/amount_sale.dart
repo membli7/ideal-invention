@@ -30,16 +30,8 @@ final class AmountSale implements SaleRequest {
     final notes = nonnegativeCents(cash);
     final mobile = nonnegativeCents(mpesa);
     final unpaid = positiveCents(credit);
-    if (!saleShopId.hasMatch(customerId) || notes + mobile + unpaid != total) {
-      throw const FormatException();
-    }
-    return AmountSale._(
-      shop,
-      total,
-      notes,
-      credit: unpaid,
-      customerId: customerId,
-    );
+    if (notes + mobile + unpaid != total) throw const FormatException();
+    return CreditDraft._(total, notes, unpaid).sale(shop, customerId);
   }
 
   AmountSale._(
@@ -67,4 +59,34 @@ final class AmountSale implements SaleRequest {
   String get path => '/shops/$shop/sales/amount';
   final String id = const Uuid().v4();
   late final Map<String, String> data;
+}
+
+/// Only the two optional payment fields may be blank. Allocate an ID on
+/// submission so the preview can be edited without creating a sale.
+final class CreditDraft {
+  const CreditDraft._(this._total, this._cash, this.unpaid);
+  final BigInt _total, _cash, unpaid;
+
+  static CreditDraft? parse(String amount, String cash, String mpesa) {
+    try {
+      final total = positiveCents(amount);
+      final notes = nonnegativeCents(cash.isEmpty ? '0' : cash);
+      final mobile = nonnegativeCents(mpesa.isEmpty ? '0' : mpesa);
+      final unpaid = total - notes - mobile;
+      return unpaid > BigInt.zero ? CreditDraft._(total, notes, unpaid) : null;
+    } on FormatException {
+      return null;
+    }
+  }
+
+  AmountSale sale(String shop, String customerId) {
+    if (!saleShopId.hasMatch(customerId)) throw const FormatException();
+    return AmountSale._(
+      shop,
+      _total,
+      _cash,
+      credit: unpaid,
+      customerId: customerId,
+    );
+  }
 }

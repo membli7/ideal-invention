@@ -255,5 +255,15 @@
   "findReceipt": "Find receipt",
   "receiptId": "Sale ID",
   "receiptLookupError": "Check the sale ID and try again.",
-  "receiptUnpaid": "Unpaid at sale"
+  "receiptUnpaid": "Unpaid at sale",
+  "saleCredit": "Credit",
+  "pickCustomer": "Choose customer",
+  "addCustomer": "Add customer",
+  "customerLabel": "Customer name or nickname",
+  "customerEmpty": "Add a customer to record credit.",
+  "customerLoadError": "Could not load customers.",
+  "customerNameError": "Enter a name of 1 to 120 printable characters.",
+  "creditHelp": "Leave payments blank for full credit. Check the unpaid amount before saving.",
+  "creditError": "Check the total and payments. The unpaid amount must be positive.",
+  "mobileReceived": "M-Pesa received (KES)"
 }
