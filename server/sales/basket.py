@@ -93,6 +93,8 @@ def price_basket(
     *,
     cash: int = 0,
     mpesa: int = 0,
+    credit: int = 0,
+    customer_id: UUID | None = None,
 ) -> Basket:
     """Caller supplies parsed items and locked active products in the same shop."""
     if not allows(role, Action.RECORD_SALE):
@@ -125,5 +127,13 @@ def price_basket(
                 price,
             )
         )
-    payment = settle(tuple(line.price for line in lines), role, cash=cash, mpesa=mpesa)
+    # The posting service must resolve any credit customer in the locked shop.
+    payment = settle(
+        tuple(line.price for line in lines),
+        role,
+        cash=cash,
+        mpesa=mpesa,
+        credit=credit,
+        customer_id=customer_id,
+    )
     return Basket(tuple(lines), payment)

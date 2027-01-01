@@ -29,6 +29,56 @@ class BasketTests(TestCase):
             self.b: Snapshot("kg", 200, Stock(Decimal(0), 0)),
         }
 
+    def test_owner_credit_preserves_discount_and_unresolved_cost(self) -> None:
+        customer = uuid4()
+        lines = parse_basket(
+            [item(self.a, "500", "1"), item(self.b, "2000")], self.owner
+        )
+        for cash, mpesa, credit in ((0, 0, 450), (100, 149, 201)):
+            basket = price_basket(
+                lines,
+                self.snapshots,
+                self.owner,
+                cash=cash,
+                mpesa=mpesa,
+                credit=credit,
+                customer_id=customer,
+            )
+            tender = basket.settlement
+            self.assertEqual(tender.customer_id, customer)
+            self.assertEqual(tender.revenue_cents, 450)
+            self.assertEqual(tender.received_cents, cash + mpesa)
+            self.assertEqual(tender.credit_cents, credit)
+            self.assertEqual(tender.known_cost_cents, 41)
+            self.assertIsNone(tender.cost_cents)
+            self.assertEqual(tender.unknown_revenue_cents, 400)
+            self.assertTrue(basket.lines[1].price.negative_stock)
+
+    def test_basket_credit_requires_owner_exact_total_and_customer(self) -> None:
+        lines = parse_basket([item(self.a)], self.owner)
+        customer = uuid4()
+        with self.assertRaises(PermissionError):
+            price_basket(
+                lines, self.snapshots, self.staff, credit=51, customer_id=customer
+            )
+        for cash, credit, key in (
+            (0, 51, None),
+            (0, 51, UUID(int=1)),
+            (51, 0, customer),
+            (1, 49, customer),
+            (2, 50, customer),
+            (50, True, customer),
+        ):
+            with self.assertRaises(ValueError):
+                price_basket(
+                    lines,
+                    self.snapshots,
+                    self.owner,
+                    cash=cash,
+                    credit=credit,
+                    customer_id=key,
+                )
+
     def test_order_independent_snapshot_cost_and_split(self) -> None:
         raw = [item(self.b, "2000"), item(self.a, "500", "1")]
         lines = parse_basket(raw, self.owner)

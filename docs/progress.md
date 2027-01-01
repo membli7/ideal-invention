@@ -4052,3 +4052,27 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   Verify the journal can hold six lines for three tenders plus
   revenue, COGS and inventory. Require one debt and stock issue on
   replay, shop and role checks, atomic rollback and safe returns.
+
+## 2027-01-02 · T8 · Credit shares in server basket pricing
+
+- Reconciled 78984f3 and verified its downloaded tree. Both
+  hosted jobs were running in 53208941817.
+- python -m pytest -q tests/test_sale_basket.py initially failed two
+  cases because price_basket rejected credit arguments. Retest passed
+  8 tests and 36 subtests. Pass the credit amount and customer UUID to
+  the existing settlement checks. Never infer credit from a shortfall.
+  No posting, HTTP or screen change in this step.
+- Reviewed the diff for owner checks, exact totals after discounts,
+  unknown cost and negative stock. A separate Decimal half-up oracle
+  with seed 20270102 matched 1,000 synthetic baskets for revenue,
+  payment shares and COGS. All 1,000 one-cent excesses were rejected.
+- Isolated PostgreSQL 19.0 drift check, fresh migrate, 59 account tests
+  and 205 restricted service tests passed. git diff --check and clean
+  make check passed 86 tests, 537 subtests, 344 Flutter tests, web build,
+  deployment checks, lint, types and local scans. Daybreak unavailable.
+  No schema, dependency or localization change.
+- Next reconcile hosted checks and run restricted record_items tests
+  for full and partial credit. Enforce owner and shop membership, six
+  balanced lines for mixed tender with known cost, one debt and one
+  stock issue per line on replay, rollback and private receipts.
+  Credit entry for item sales and returns against credit remain open.
