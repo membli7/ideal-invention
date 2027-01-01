@@ -4114,3 +4114,35 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   for unpaid items until debt reversals can be posted atomically.
   Then add strict item credit HTTP input and owner checkout. The
   current items endpoint still accepts paid sales only.
+
+## 2027-01-02 · T8 · Itemised credit receipts
+
+- Reread AGENTS.md, task.md and this log. Reconciled the verified
+  bfbefea tree. Both hosted jobs passed on 72a2fc1. Run 53210413821
+  passed project checks on bfbefea. Android failed starting DDS before
+  restart prepare. Retried just the failed job on a fresh runner.
+- The restricted posting assertion failed on kind items, and three
+  focused Flutter cases failed before the change. Introduced item_credit
+  for original credit with nonempty item details. Preserve the strict
+  paid receipt format. Validate line and tender sums, reject duplicate
+  lines and extra fields and hide paid-only returns for item credit.
+  No new screen text, dependency, route or schema. The items write
+  endpoint still accepts only paid sales.
+- Retested 31 restricted checks and 12 focused Flutter tests on VM and
+  Chromium including English and Swahili at 320 by 568. Flutter decoded
+  100 synthetic PostgreSQL receipts, matching line revenues, total and
+  credit after discounts. Seed 20270102, 200 submissions including
+  retries, 100 debts and stock issues, no customer names or IDs.
+  flutter test --coverage passed 148 tests, 880/924 sales lines and
+  81/81 receipt decoder lines. No fluent review or device timing.
+- Isolated PostgreSQL 19.0 makemigrations --check --dry-run, migrate,
+  59 account and 208 restricted tests passed. Reviewed diff. Clean
+  make check passed 86 tests, 537 subtests, 347 Flutter tests, web
+  build, lint, types, deployment checks and local scans. git diff
+  --check passed. Daybreak usage_get reported credits_exhausted.
+- Next reconcile CI and finish the refund guard. In an isolated copy
+  both refund services and a direct insert accepted a partial refund
+  against the paid share of a mixed credit sale. Three assertions failed.
+  Validate a service check and restrictive insert policy before exposing
+  any credit input to the items endpoint. Then test strict owner-only
+  item credit writes and checkout. Debt-aware returns remain open.

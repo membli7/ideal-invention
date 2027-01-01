@@ -523,17 +523,22 @@ or request body are accepted. Responses must not be cached.
 A 200 response contains `id`, UTC timestamp `sold_at`, `kind`,
 `cash_cents`, `mpesa_cents`, `total_cents` and `lines`. All monetary
 amounts and quantities are digit strings. For kind `amount`, lines is
-an empty array. Only an amount sale with credit includes a positive
-`credit_cents` string. This is the unpaid share on the sale date.
+an empty array. Original credit on an amount sale is optional. An
+itemised sale with original credit uses kind `item_credit` and requires
+a non-empty list of lines and positive `credit_cents`. Paid `items`
+receipts never accept this field. The value is a digit string giving
+the unpaid share on the sale date.
 Without that field the original sale was fully paid. Require cash,
 M-Pesa and any original credit to add up to the total. Never infer
 a current debt balance from a receipt. Omit customer identifiers
 and labels.
 
-For `items`, each original line includes the four input
+For `items` and `item_credit`, each original line includes the four input
 fields plus `name_en`, `name_sw`, `unit_price_cents` and `revenue_cents`
-after discount. A null value for `lines` means details were unavailable
-for that historical item sale. Keep the recorded tender and total visible.
+after discount. Require the sum of line revenues to match the total.
+Only historical paid `items` may have null `lines` when the original
+details were unavailable. Keep the recorded tender and total visible.
+The client hides payment-only return controls for credit receipts.
 
 ### T8 · Return one item
 

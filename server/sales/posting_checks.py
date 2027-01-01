@@ -88,6 +88,7 @@ class ItemPostingTests(TestCase):
         with self.assertRaises(RequestConflict):
             record_items(OWNER, FIRST, self.key, items, cash=5099)
         data = receipt(OWNER, FIRST, self.key)
+        self.assertEqual(data["kind"], "item_credit")
         self.assertEqual((data["total_cents"], data["credit_cents"]), ("5099", "4800"))
         self.assertNotIn(str(customer), str(data))
         self.assertNotIn("Private", str(data))

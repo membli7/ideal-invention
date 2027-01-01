@@ -138,7 +138,8 @@ class _ReceiptState extends State<ReceiptView> {
                     if (row.discount > BigInt.zero)
                       Text('${l.saleDiscount} · ${money(row.discount)}'),
                     Text(money(row.revenue)),
-                    if (widget.onReturn != null)
+                    // The current return flow can only refund payments received.
+                    if (widget.onReturn != null && data.credit == BigInt.zero)
                       OutlinedButton(
                         onPressed: () => widget.onReturn?.call(data, row),
                         child: Text(l.returnItem),

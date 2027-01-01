@@ -130,7 +130,10 @@ final class ReceiptQuery {
       final hasCredit = data.containsKey('credit_cents');
       if (data.length != (hasCredit ? 8 : 7)) throw const AuthFailure();
       final credit = hasCredit ? _value(data['credit_cents']) : BigInt.zero;
-      if (hasCredit && (kind != 'amount' || credit == BigInt.zero)) {
+      final itemCredit = kind == 'item_credit';
+      if ((itemCredit && !hasCredit) ||
+          (hasCredit &&
+              (credit == BigInt.zero || (!itemCredit && kind != 'amount')))) {
         throw const AuthFailure();
       }
       final date = DateTime.parse(stamp);
@@ -150,7 +153,7 @@ final class ReceiptQuery {
       final lines = List<ReceiptLine>.unmodifiable(
         rows.map(ReceiptLine._parse),
       );
-      if (kind != 'items' ||
+      if ((!itemCredit && kind != 'items') ||
           lines.map((r) => r.product).toSet().length != lines.length ||
           lines.fold<BigInt>(BigInt.zero, (sum, r) => sum + r.revenue) != total)
         throw const AuthFailure();

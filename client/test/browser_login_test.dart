@@ -731,6 +731,69 @@ void main() {
       );
       expect(find.text(sw ? 'Rudisha bidhaa' : 'Return item'), findsNothing);
     });
+    testWidgets('item credit receipt withholds return controls sw=$sw', (
+      t,
+    ) async {
+      signedIn = true;
+      const id = 'a9123456-1234-4234-8234-123456789abc';
+      shops = (r) async {
+        if (r.url.path == '/shops') return page('Demo');
+        if (r.url.path.endsWith('/products'))
+          return productList(owner: true, hint: '1');
+        expect(r.method, 'GET');
+        expect(r.url.path, '/shops/${current["id"]}/sales/receipts/$id');
+        return http.Response(
+          jsonEncode({
+            'id': id,
+            'kind': 'item_credit',
+            'lines': [
+              {
+                'product_id': current['id'],
+                'name_en': 'Tea',
+                'name_sw': 'Chai',
+                'unit': 'kg',
+                'unit_price_cents': '700',
+                'quantity_thousandths': '1000',
+                'discount_cents': '50',
+                'revenue_cents': '650',
+              },
+            ],
+            'sold_at': '2026-12-31T20:59:00+00:00',
+            'cash_cents': '100',
+            'mpesa_cents': '200',
+            'credit_cents': '350',
+            'total_cents': '650',
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      };
+      await start(t, sw);
+      for (final label in [
+        sw ? 'Maduka' : 'Shops',
+        'Demo',
+        sw ? 'Mauzo ya haraka' : 'Quick sale',
+        sw ? 'Tafuta risiti' : 'Find receipt',
+      ]) {
+        await tap(t, label);
+      }
+      await t.enterText(find.byType(TextField), id);
+      await tap(t, sw ? 'Angalia risiti' : 'View receipt');
+      expect(find.text('KES 6.50'), findsNWidgets(2));
+      expect(find.text(sw ? 'Chai' : 'Tea'), findsOneWidget);
+      expect(
+        find.text(sw ? 'Pesa taslimu · KES 1.00' : 'Cash · KES 1.00'),
+        findsOneWidget,
+      );
+      expect(find.text('M-Pesa · KES 2.00'), findsOneWidget);
+      expect(
+        find.text(
+          sw ? 'Deni wakati wa mauzo · KES 3.50' : 'Unpaid at sale · KES 3.50',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text(sw ? 'Rudisha bidhaa' : 'Return item'), findsNothing);
+    });
     testWidgets('older receipt from another shop is hidden sw=$sw', (t) async {
       signedIn = true;
       var attempts = 0;

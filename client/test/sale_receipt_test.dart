@@ -45,6 +45,45 @@ void main() {
   );
 
   test(
+    'item credit requires lines, positive unpaid share and exact totals',
+    () async {
+      final mixed = {
+        ...data,
+        'kind': 'item_credit',
+        'cash_cents': '9',
+        'credit_cents': '1',
+      };
+      final parsed = await read(mixed);
+      expect(parsed.credit, BigInt.one);
+      expect(parsed.lines!.single.revenue, BigInt.from(50));
+      final full = await read({
+        ...mixed,
+        'cash_cents': '0',
+        'mpesa_cents': '0',
+        'credit_cents': '50',
+      });
+      expect(full.credit, full.total);
+      for (final bad in [
+        {...data, 'kind': 'item_credit'},
+        {...data, 'kind': 'item_credit', 'credit_cents': '0'},
+        {...mixed, 'credit_cents': '2'},
+        {...mixed, 'total_cents': '51', 'credit_cents': '2'},
+        {...mixed, 'customer_id': shop},
+        {...mixed, 'lines': null},
+        {...mixed, 'lines': []},
+        {
+          ...mixed,
+          'lines': [line, line],
+          'total_cents': '100',
+          'credit_cents': '51',
+        },
+      ]) {
+        await expectLater(read(bad), throwsA(isA<AuthFailure>()));
+      }
+    },
+  );
+
+  test(
     'credit receipt requires exact tender and a positive original credit share',
     () async {
       final credit = <String, Object?>{

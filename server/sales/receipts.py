@@ -24,9 +24,10 @@ def receipt(user: User, shop: UUID, key: UUID) -> dict[str, object]:
         if row is None:
             raise ShopNotVisible
         credit = row.credit_cents
+        kind = "amount" if sale is None else ("item_credit" if credit else "items")
         return {
             "id": str(row.pk),
-            "kind": "items" if sale else "amount",
+            "kind": kind,
             "sold_at": row.created_at.isoformat(),
             "lines": sale.receipt_lines if sale else [],
             "cash_cents": str(row.cash_cents),
