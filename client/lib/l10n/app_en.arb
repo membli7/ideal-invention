@@ -254,5 +254,6 @@
   "returnConflict": "This reference is already in use. Check the return before recording it again.",
   "findReceipt": "Find receipt",
   "receiptId": "Sale ID",
-  "receiptLookupError": "Check the sale ID and try again."
+  "receiptLookupError": "Check the sale ID and try again.",
+  "receiptUnpaid": "Unpaid at sale"
 }

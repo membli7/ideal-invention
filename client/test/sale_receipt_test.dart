@@ -45,6 +45,41 @@ void main() {
   );
 
   test(
+    'credit receipt requires exact tender and a positive original credit share',
+    () async {
+      final credit = <String, Object?>{
+        ...data,
+        'kind': 'amount',
+        'lines': [],
+        'credit_cents': '5',
+        'total_cents': '55',
+      };
+      expect((await read(credit)).lines, isEmpty);
+      final limit = {
+        ...credit,
+        'cash_cents': '0',
+        'mpesa_cents': '0',
+        'credit_cents': '9223372036854775807',
+        'total_cents': '9223372036854775807',
+      };
+      expect((await read(limit)).cash, BigInt.zero);
+      for (final bad in [
+        {...credit, 'total_cents': '50'},
+        {...credit, 'credit_cents': '0', 'total_cents': '50'},
+        {...credit, 'credit_cents': null},
+        {...credit, 'credit_cents': 5},
+        {...credit, 'credit_cents': '05'},
+        {...credit, 'customer_id': id},
+        {...credit, 'credit_cents': '-1', 'total_cents': '49'},
+        {...limit, 'total_cents': '9223372036854775808', 'cash_cents': '1'},
+        {...data, 'credit_cents': '1', 'cash_cents': '9'},
+        {...data, 'credit_cents': '1', 'cash_cents': '9', 'lines': null},
+      ]) {
+        await expectLater(read(bad), throwsA(isA<AuthFailure>()));
+      }
+    },
+  );
+  test(
     'preserve original lines and distinguish historical from amount sales',
     () async {
       final sale = await read(data);

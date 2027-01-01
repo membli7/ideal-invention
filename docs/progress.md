@@ -3890,3 +3890,33 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   bilingual display of the unpaid portion for amount sales while
   preserving paid-only receipts and rejecting inconsistent totals.
   Credit entry, itemised credit and credit returns remain open in T8.
+
+## 2027-01-01 · T8 · Original credit on amount receipts
+
+- Restored main after workspace cleanup interrupted the previous test
+  run. Re-read AGENTS.md, task.md and progress in full. Verified the
+  c1fc915 tree against the prior checkpoint. Hosted project and Android
+  jobs passed for both e09daab and c1fc915. No concurrent changes.
+- Recreated tests first. flutter test --no-pub failed three credit
+  receipt cases on the original client. Accept the server's optional
+  positive credit string only for an amount sale. Require exact BigInt
+  totals and reject extra fields, including a customer ID. Verify the
+  total as well as tender for an immediately saved sale. Show the
+  original unpaid share in en/sw without implying a current balance.
+- Reviewed the diff and updated docs/api.md. Verified the new localized
+  pair and Swahili needs-review marker. All 15 focused cases passed on
+  the VM and with --platform chrome at 320 × 568 using mock HTTP.
+  Chromium used a fallback font offline and warned about a lifecycle
+  message after tests. flutter test --coverage passed 132 tests across
+  six suites, covering 669/697 Flutter sales lines. No overall claim.
+- Isolated PostgreSQL 19 fresh migrate, drift check and 16 restricted
+  sales HTTP, credit and customer tests passed. git diff --check and
+  clean make check passed 84 tests, 527 subtests, 331 Flutter tests,
+  web build, types, lint, deployment checks and local security scans.
+  Daybreak usage_get reported credits_exhausted. No schema or dependency
+  changes, physical timing, fluent review, release or live payments.
+- Next reconcile hosted jobs. Test explicit credit and customer fields
+  as a pair on amount sales. Require owner scope, a current-shop
+  customer, exact tender and identical retries in Django and Flutter.
+  Do not infer credit from an underpayment. Customer selection and
+  itemised credit remain open.

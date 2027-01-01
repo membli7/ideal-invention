@@ -945,5 +945,9 @@
   "receiptLookupError": "Hakiki kitambulisho cha mauzo na ujaribu tena.",
   "@receiptLookupError": {
     "description": "needs-review"
+  },
+  "receiptUnpaid": "Deni wakati wa mauzo",
+  "@receiptUnpaid": {
+    "description": "needs-review"
   }
 }

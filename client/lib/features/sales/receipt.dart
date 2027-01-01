@@ -82,10 +82,18 @@ final class ReceiptLine {
 }
 
 final class SaleReceipt {
-  SaleReceipt._(this.source, this.soldAt, this.cash, this.mpesa, this.lines);
+  SaleReceipt._(
+    this.source,
+    this.soldAt,
+    this.cash,
+    this.mpesa,
+    this.credit,
+    this.lines,
+  );
   final ReceiptQuery source;
   final DateTime soldAt;
-  final BigInt cash, mpesa;
+  final BigInt cash, mpesa, credit;
+  BigInt get total => cash + mpesa + credit;
   final List<ReceiptLine>? lines;
 }
 
@@ -118,21 +126,27 @@ final class ReceiptQuery {
           'mpesa_cents': final mobile,
           'total_cents': final amount,
         }
-        when data.length == 7 && key == id && _stamp.hasMatch(stamp)) {
+        when key == id && _stamp.hasMatch(stamp)) {
+      final hasCredit = data.containsKey('credit_cents');
+      if (data.length != (hasCredit ? 8 : 7)) throw const AuthFailure();
+      final credit = hasCredit ? _value(data['credit_cents']) : BigInt.zero;
+      if (hasCredit && (kind != 'amount' || credit == BigInt.zero)) {
+        throw const AuthFailure();
+      }
       final date = DateTime.parse(stamp);
       final cash = _value(notes),
           mpesa = _value(mobile),
           total = _value(amount);
       if (date.toIso8601String().substring(0, 19) != stamp.substring(0, 19) ||
-          cash + mpesa != total ||
+          cash + mpesa + credit != total ||
           total == BigInt.zero)
         throw const AuthFailure();
       if (kind == 'items' && rows == null)
-        return SaleReceipt._(this, date, cash, mpesa, null);
+        return SaleReceipt._(this, date, cash, mpesa, credit, null);
       if (rows is! List<Object?> || rows.length > 100)
         throw const AuthFailure();
       if (kind == 'amount' && rows.isEmpty)
-        return SaleReceipt._(this, date, cash, mpesa, const []);
+        return SaleReceipt._(this, date, cash, mpesa, credit, const []);
       final lines = List<ReceiptLine>.unmodifiable(
         rows.map(ReceiptLine._parse),
       );
@@ -140,7 +154,7 @@ final class ReceiptQuery {
           lines.map((r) => r.product).toSet().length != lines.length ||
           lines.fold<BigInt>(BigInt.zero, (sum, r) => sum + r.revenue) != total)
         throw const AuthFailure();
-      return SaleReceipt._(this, date, cash, mpesa, lines);
+      return SaleReceipt._(this, date, cash, mpesa, credit, lines);
     }
     throw const AuthFailure();
   }

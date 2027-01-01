@@ -60,7 +60,9 @@ class _ReceiptState extends State<ReceiptView> {
       if (data.source.shop != widget.shop ||
           data.source.id != id ||
           (sale != null &&
-              (data.cash != sale.cashCents || data.mpesa != sale.mpesaCents)))
+              (data.total != sale.total ||
+                  data.cash != sale.cashCents ||
+                  data.mpesa != sale.mpesaCents)))
         throw const AuthFailure();
       setState(() => _data = data);
     } on Exception catch (e) {
@@ -103,13 +105,15 @@ class _ReceiptState extends State<ReceiptView> {
         if (widget.sale == null) ...[
           SelectableText(data.source.id),
           Text(
-            money(data.cash + data.mpesa),
+            money(data.total),
             style: Theme.of(context).textTheme.headlineSmall,
           ),
           if (data.cash > BigInt.zero)
             Text('${l.openingCash} · ${money(data.cash)}'),
           if (data.mpesa > BigInt.zero)
             Text('${l.openingMpesa} · ${money(data.mpesa)}'),
+          if (data.credit > BigInt.zero)
+            Text('${l.receiptUnpaid} · ${money(data.credit)}'),
         ],
         Text(ShopFormat.of(context).timestamp(data.soldAt)),
         if (lines == null)

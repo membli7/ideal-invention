@@ -495,7 +495,14 @@ or request body are accepted. Responses must not be cached.
 A 200 response contains `id`, UTC timestamp `sold_at`, `kind`,
 `cash_cents`, `mpesa_cents`, `total_cents` and `lines`. All monetary
 amounts and quantities are digit strings. For kind `amount`, lines is
-an empty array. For `items`, each original line includes the four input
+an empty array. Only an amount sale with credit includes a positive
+`credit_cents` string. This is the unpaid share on the sale date.
+Without that field the original sale was fully paid. Require cash,
+M-Pesa and any original credit to add up to the total. Never infer
+a current debt balance from a receipt. Omit customer identifiers
+and labels. The sale endpoints still reject credit input.
+
+For `items`, each original line includes the four input
 fields plus `name_en`, `name_sw`, `unit_price_cents` and `revenue_cents`
 after discount. A null value for `lines` means details were unavailable
 for that historical item sale. Keep the recorded tender and total visible.
