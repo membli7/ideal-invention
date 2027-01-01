@@ -368,8 +368,9 @@ The same transaction creates an immutable debt row for the credit
 share, keyed by journal ID and dated at the sale time. This row is the
 customer detail for the journal debit. Never count it as a second
 receivable. Preserve the original sale total and credit amount on its
-receipt without exposing the customer label or ID. No credit input on
-the public sale routes until client support and access tests are ready.
+receipt without exposing the customer label or ID. Only the amount sale route
+accepts the pair of credit fields. A client must supply all tender
+shares explicitly. A short payment by itself never creates debt.
 
 The database uses a restrictive insert policy in addition to the
 existing membership policy. Mutually exclusive trigger conditions

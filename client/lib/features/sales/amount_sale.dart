@@ -18,18 +18,52 @@ final class AmountSale implements SaleRequest {
     return AmountSale._(shop, total, notes);
   }
 
-  AmountSale._(this.shop, this.total, this.cashCents) {
+  factory AmountSale.credit(
+    String shop,
+    String amount, {
+    required String customerId,
+    required String cash,
+    required String mpesa,
+    required String credit,
+  }) {
+    final total = positiveCents(amount);
+    final notes = nonnegativeCents(cash);
+    final mobile = nonnegativeCents(mpesa);
+    final unpaid = positiveCents(credit);
+    if (!saleShopId.hasMatch(customerId) || notes + mobile + unpaid != total) {
+      throw const FormatException();
+    }
+    return AmountSale._(
+      shop,
+      total,
+      notes,
+      credit: unpaid,
+      customerId: customerId,
+    );
+  }
+
+  AmountSale._(
+    this.shop,
+    this.total,
+    this.cashCents, {
+    BigInt? credit,
+    String? customerId,
+  }) : creditCents = credit ?? BigInt.zero {
     if (!saleShopId.hasMatch(shop)) throw ArgumentError();
     data = Map.unmodifiable({
       'request_id': id,
       'amount_cents': total.toString(),
       'cash_cents': cashCents.toString(),
       'mpesa_cents': mpesaCents.toString(),
+      if (customerId != null) ...{
+        'customer_id': customerId,
+        'credit_cents': creditCents.toString(),
+      },
     });
   }
   final String shop;
-  final BigInt total, cashCents;
-  BigInt get mpesaCents => total - cashCents;
+  final BigInt total, cashCents, creditCents;
+  BigInt get mpesaCents => total - cashCents - creditCents;
   String get path => '/shops/$shop/sales/amount';
   final String id = const Uuid().v4();
   late final Map<String, String> data;

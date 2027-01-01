@@ -27,7 +27,9 @@ def _cents(raw: object) -> int:
 
 
 def _amount(user: User, shop: UUID, key: UUID, data: Payload) -> UUID:
-    if data.keys() != {"amount_cents", "cash_cents", "mpesa_cents"}:
+    paid_fields = {"amount_cents", "cash_cents", "mpesa_cents"}
+    on_credit = data.keys() == paid_fields | {"credit_cents", "customer_id"}
+    if not on_credit and data.keys() != paid_fields:
         raise ValueError
     return record_amount(
         user,
@@ -36,6 +38,8 @@ def _amount(user: User, shop: UUID, key: UUID, data: Payload) -> UUID:
         _cents(data["amount_cents"]),
         cash=_cents(data["cash_cents"]),
         mpesa=_cents(data["mpesa_cents"]),
+        credit=_cents(data["credit_cents"]) if on_credit else 0,
+        customer_id=request_uuid(data["customer_id"]) if on_credit else None,
     )
 
 

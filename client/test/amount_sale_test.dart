@@ -74,47 +74,105 @@ void main() {
     },
   );
 
-  test('browser and Android retry the exact request with CSRF and reject wrong acknowledgments', () async {
-    final change = AmountSale.split(shop, '3.01', '1');
-    final tokens = AndroidTokens('a' * 43, 'b' * 43);
-    final csrf = 'c' * 32;
-    for (final native in [false, true]) {
-      int calls = 0;
-      var active = true;
-      final client = MockClient((r) async {
-        expect(r.followRedirects, isFalse);
-        if (r.url.path == '/auth/csrf')
-          return http.Response(
-            '',
-            204,
-            headers: {'set-cookie': 'csrftoken=$csrf; Secure; Path=/'},
-          );
-        expect(r.method, 'POST');
-        expect(r.url.path, change.path);
-        expect(
-          r.headers['authorization'],
-          native ? 'Bearer ${tokens.access}' : null,
-        );
-        expect(r.headers['x-csrftoken'], csrf);
-        expect(jsonDecode(r.body), change.data);
-        calls++;
-        return http.Response(
-          jsonEncode({'id': calls == 1 ? id : change.id}),
-          201,
-          headers: {'content-type': 'application/json'},
-        );
+  test(
+    'credit amounts must match the customer and explicit tender exactly',
+    () {
+      AmountSale sale({
+        String customer = id,
+        String cash = '0',
+        String mpesa = '0.00',
+        String credit = '5',
+      }) => AmountSale.credit(
+        shop,
+        '5',
+        customerId: customer,
+        cash: cash,
+        mpesa: mpesa,
+        credit: credit,
+      );
+      final full = sale();
+      expect(full.data, {
+        'request_id': full.id,
+        'amount_cents': '500',
+        'cash_cents': '0',
+        'mpesa_cents': '0',
+        'credit_cents': '500',
+        'customer_id': id,
       });
-      final browser = BrowserAuthApi(origin, client, () => 'csrftoken=$csrf');
-      final android = AndroidAuthApi(origin, client);
-      Future<void> send() => native
-          ? android.postAmount(tokens, change, active: () => active)
-          : browser.postAmount(change);
-      await expectLater(send(), throwsA(isA<AuthFailure>()));
-      await send();
-      active = false;
-      if (!native) browser.close();
-      await expectLater(send(), throwsA(isA<AuthFailure>()));
-      expect(calls, 2);
+      expect(() => full.data.clear(), throwsUnsupportedError);
+      final mixed = AmountSale.credit(
+        shop,
+        '92233720368547758.07',
+        customerId: id,
+        cash: '0.01',
+        mpesa: '0.01',
+        credit: '92233720368547758.05',
+      );
+      expect(mixed.data['credit_cents'], '9223372036854775805');
+      expect(mixed.mpesaCents, BigInt.one);
+      for (final bad in ['', '5.01', '-1', '01', '4.99', '0', '0.001']) {
+        expect(() => sale(credit: bad), throwsFormatException);
+      }
+      expect(() => sale(cash: '5', credit: '0'), throwsFormatException);
+      expect(() => sale(cash: '00'), throwsFormatException);
+      expect(() => sale(mpesa: ''), throwsFormatException);
+      expect(() => sale(customer: '../$id'), throwsFormatException);
+      expect(() => sale(customer: id.toUpperCase()), throwsFormatException);
+    },
+  );
+
+  test('browser and Android retry the exact request with CSRF and reject wrong acknowledgments', () async {
+    for (final change in [
+      AmountSale.split(shop, '3.01', '1'),
+      AmountSale.credit(
+        shop,
+        '3.01',
+        customerId: id,
+        cash: '1',
+        mpesa: '0.01',
+        credit: '2',
+      ),
+    ]) {
+      final tokens = AndroidTokens('a' * 43, 'b' * 43);
+      final csrf = 'c' * 32;
+      for (final native in [false, true]) {
+        int calls = 0;
+        var active = true;
+        final client = MockClient((r) async {
+          expect(r.followRedirects, isFalse);
+          if (r.url.path == '/auth/csrf')
+            return http.Response(
+              '',
+              204,
+              headers: {'set-cookie': 'csrftoken=$csrf; Secure; Path=/'},
+            );
+          expect(r.method, 'POST');
+          expect(r.url.path, change.path);
+          expect(
+            r.headers['authorization'],
+            native ? 'Bearer ${tokens.access}' : null,
+          );
+          expect(r.headers['x-csrftoken'], csrf);
+          expect(jsonDecode(r.body), change.data);
+          calls++;
+          return http.Response(
+            jsonEncode({'id': calls == 1 ? id : change.id}),
+            201,
+            headers: {'content-type': 'application/json'},
+          );
+        });
+        final browser = BrowserAuthApi(origin, client, () => 'csrftoken=$csrf');
+        final android = AndroidAuthApi(origin, client);
+        Future<void> send() => native
+            ? android.postAmount(tokens, change, active: () => active)
+            : browser.postAmount(change);
+        await expectLater(send(), throwsA(isA<AuthFailure>()));
+        await send();
+        active = false;
+        if (!native) browser.close();
+        await expectLater(send(), throwsA(isA<AuthFailure>()));
+        expect(calls, 2);
+      }
     }
   });
 }

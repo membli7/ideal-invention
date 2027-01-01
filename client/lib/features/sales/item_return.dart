@@ -5,9 +5,6 @@ import 'sale_values.dart';
 
 enum Disposition { resalable, discarded }
 
-BigInt _tender(String raw) =>
-    const {'0', '0.0', '0.00'}.contains(raw) ? BigInt.zero : positiveCents(raw);
-
 /// Retain the exact request until its acknowledgment is confirmed.
 final class ItemReturn {
   ItemReturn(
@@ -21,7 +18,7 @@ final class ItemReturn {
     if (receipt.lines?.contains(line) != true) throw const FormatException();
     final units = saleQuantity(quantity);
     final sold = BigInt.from(line.thousandths);
-    final notes = _tender(cash), mobile = _tender(mpesa);
+    final notes = nonnegativeCents(cash), mobile = nonnegativeCents(mpesa);
     final total = notes + mobile;
     // The difference of two cumulative allocations is either the floor
     // or ceiling of this share. Only the server knows which applies.

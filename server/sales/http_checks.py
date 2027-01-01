@@ -14,6 +14,8 @@ from accounts.models import User
 from accounts.sms import MemorySmsProvider
 from catalog.creation import create_product
 from catalog.creation_checks import details
+from customers.credit import create_customer
+from customers.models import DebtEntry
 from shops.changes import change_staff
 from shops.creation import create_shop
 from shops.permissions import Action
@@ -122,6 +124,84 @@ class SaleHttpTests(SimpleTestCase):
             self.assertFalse(
                 AmountSaleRecord.objects.filter(shop_id=self.shop).exists()
             )
+
+    def test_owner_credit_retry_and_customer_scope(self) -> None:
+        local = create_customer(self.owner, self.shop, uuid4(), "Private")
+        second = create_shop(self.owner, uuid4(), "Other")
+        foreign = create_customer(self.owner, second, uuid4(), "Private")
+        data = {
+            **self.data,
+            "mpesa_cents": "1",
+            "credit_cents": "9223372036854775805",
+            "customer_id": str(local),
+        }
+        for token, customer, expected in (
+            (None, local, 401),
+            (self.attendant, local, 403),
+            (self.attendant, foreign, 403),
+            (self.outside, local, 404),
+            (self.token, foreign, 404),
+            (self.token, uuid4(), 404),
+        ):
+            denied = self.post({**data, "customer_id": str(customer)}, token)
+            self.assertEqual((denied.status_code, denied.content), (expected, b""))
+        self.assert_empty()
+        for _ in range(2):
+            result = self.post(data, self.token)
+            self.assertEqual(result.status_code, 201)
+            self.assertEqual(result.json(), {"id": data["request_id"]})
+        self.assertEqual(self.post(self.data, self.token).status_code, 409)
+        with shop_scope(self.owner, self.shop, Action.MANAGE_CREDIT):
+            debt = DebtEntry.objects.get(shop_id=self.shop)
+            self.assertEqual((debt.customer_id, debt.cents), (local, 2**63 - 3))
+        receipt = self.client.get(
+            f"/shops/{self.shop}/sales/receipts/{data['request_id']}",
+            secure=True,
+            HTTP_AUTHORIZATION="Bearer " + self.token,
+        )
+        self.assertEqual(receipt.status_code, 200)
+        self.assertEqual(receipt.json()["credit_cents"], data["credit_cents"])
+        self.assertEqual(receipt.json()["total_cents"], data["amount_cents"])
+        self.assertNotIn(str(local).encode(), receipt.content)
+        self.assertNotIn(b"Private", receipt.content)
+
+    def test_credit_input_must_be_explicit_and_complete(self) -> None:
+        customer = create_customer(self.owner, self.shop, uuid4(), "Buyer")
+        unpaid = {**self.data, "amount_cents": "2", "mpesa_cents": "0"}
+        valid = {**unpaid, "credit_cents": "1", "customer_id": str(customer)}
+        for bad in (
+            unpaid,
+            {**unpaid, "customer_id": str(customer)},
+            {**unpaid, "credit_cents": "1"},
+            {**valid, "credit_cents": "0", "amount_cents": "1"},
+            {**valid, "credit_cents": "2"},
+            {**valid, "credit_cents": 1},
+            {**valid, "credit_cents": "01"},
+            {**valid, "customer_id": "bad"},
+            {**valid, "label": "Buyer"},
+            {**valid, "account_id": str(uuid4())},
+            json.dumps(valid)[:-1] + ',"credit_cents":"1"}',
+        ):
+            denied = self.post(bad, self.token)
+            self.assertEqual((denied.status_code, denied.content), (400, b""))
+        self.assert_empty()
+        sms = MemorySmsProvider()
+        proof = {"phone": self.owner.phone_normalized, "request_id": str(uuid4())}
+        with override_settings(LOGIN_SMS_PROVIDER=sms):
+            self.assertEqual(
+                self.post(proof, path="/auth/otp/request").status_code, 202
+            )
+            proof.update(code=sms.messages[-1].code, attempt_id=str(uuid4()))
+            self.assertEqual(self.post(proof, path="/auth/otp/verify").status_code, 204)
+        credit_only = {**valid, "cash_cents": "0", "credit_cents": "2"}
+        self.assertEqual(
+            self.client.post(
+                self.path, credit_only, content_type="application/json", secure=True
+            ).status_code,
+            403,
+        )
+        self.assertEqual(self.post(credit_only, self.token).status_code, 401)
+        self.assertEqual(self.post(credit_only).status_code, 201)
 
     def test_only_canonical_amount_and_tender(self) -> None:
         valid = {

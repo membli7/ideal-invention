@@ -3920,3 +3920,36 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   customer, exact tender and identical retries in Django and Flutter.
   Do not infer credit from an underpayment. Customer selection and
   itemised credit remain open.
+
+## 2027-01-01 · T8 · Explicit credit on the amount sale endpoint
+
+- Reconciled 1ad1d36 and its downloaded tree. Hosted project checks
+  passed in run 53171472765. Android was running. No concurrent changes.
+- Before implementation two restricted HTTP tests returned 400 where
+  an owner should succeed and an attendant should get 403. Flutter
+  could not build the missing AmountSale.credit request. The existing
+  paid shape is unchanged. Accept only a complete customer and credit
+  pair plus explicit tender. Reuse current server settlement, scoped
+  customer lookup and idempotency. Updated the API and decision notes.
+- Reviewed the diff, including cash and M-Pesa zero handling shared with
+  returns. Browser and Android requests retain the same ID and payload
+  on retry. The 11 focused Dart tests passed on the VM and in isolated
+  Chromium. A channel warning appeared after the browser tests. Six
+  suites passed 133 tests under flutter test --coverage, hitting 679/707
+  Flutter sales lines. No new strings, schema, dependency or route.
+- Isolated PostgreSQL 19 makemigrations --check --dry-run, migrate,
+  18 focused restricted tests, 59 account and 202 restricted tests
+  passed. pytest permission matrix passed 4 tests and 332 subtests.
+  Checked cookie CSRF, mixed credentials, bearer, wrong shop, wrong
+  role, unknown customer, invalid money and conflicting requests.
+- Seed 20270101, 100 synthetic HTTP sales plus 100 retries and 100
+  receipt reads matched the independently summed ledger and debt.
+  No duplicate debt, customer label or ID in the receipt response.
+  git diff --check and clean make check passed 84 tests, 527 subtests,
+  332 Flutter tests, web build, lint, types, deployment checks and
+  local scans. Daybreak credits exhausted. No live payment or release.
+- Next reconcile hosted jobs. Test an owner-only customer picker source
+  for credit sales with bounded pages, scoped cursors, private labels,
+  safe retries and no contact fields. The credit request is not yet
+  available from the sales screen. Item credit and returns against
+  credit remain open, as do physical timing and fluent review.

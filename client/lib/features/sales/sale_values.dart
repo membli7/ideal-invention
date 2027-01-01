@@ -13,6 +13,9 @@ BigInt positiveCents(String raw) {
   return cents;
 }
 
+BigInt nonnegativeCents(String raw) =>
+    const {'0', '0.0', '0.00'}.contains(raw) ? BigInt.zero : positiveCents(raw);
+
 abstract interface class SaleRequest {
   String get id;
   BigInt get total;

@@ -441,11 +441,12 @@ operation and keep it for identical retries. Success returns 201 and
   `opening_id`. The server derives both reversal lines from the opening.
   On conflict refresh the current state before preparing another change.
 
-### T8 · Unitemised cash and M-Pesa sale
+### T8 · Unitemised sale
 
 POST `/shops/{shop_id}/sales/amount` accepts an active owner or attendant
 with the same exclusive session or bearer and CSRF rules as other shop
-writes. Send a JSON object up to 2,048 bytes with exactly four strings.
+writes. Send a JSON object up to 2,048 bytes. All sales require the
+first four strings. Only owners selling on credit add the last two.
 
 | Field | Required value |
 | --- | --- |
@@ -453,10 +454,17 @@ writes. Send a JSON object up to 2,048 bytes with exactly four strings.
 | amount_cents | Positive KES cents, at most 9223372036854775807 |
 | cash_cents | Nonnegative cash received |
 | mpesa_cents | Nonnegative M-Pesa tender recorded by the seller |
+| customer_id | For credit only, canonical lowercase UUIDv4 of a customer in this shop |
+| credit_cents | For credit only, positive unpaid share at the time of sale |
 
-Use ASCII digits without leading zeros except for zero itself. The two
-tenders must add up to the amount. Recording tender does not verify an
-M-Pesa transaction. No credit, discount, cost or account fields are accepted.
+Use ASCII digits without leading zeros except for zero itself. Cash
+plus M-Pesa plus any credit must equal the amount. Always send both
+credit fields together or omit both for a fully paid sale. For full
+credit send zero for both cash and M-Pesa. Recording tender does not
+verify an M-Pesa transaction. No discount, cost or account fields are
+accepted. Attendant credit requests return 403. A missing or foreign
+customer returns 404 for an owner. Retain the same customer and tender
+on retry.
 
 Success and exact replay return 201 with only the receipt ID in `id`.
 A changed request or conflicting key returns 409. Missing authentication
@@ -465,8 +473,9 @@ input returns 400, oversized input 413 and unsupported media 415.
 
 ### T8 · Itemised cash and M-Pesa sale
 
-POST `/shops/{shop_id}/sales/items` uses the authentication, tender,
-request ID and response rules above. Send up to 65,536 bytes of JSON.
+POST `/shops/{shop_id}/sales/items` uses the authentication, paid-only
+tender, request ID and response rules above. Credit is unavailable for
+item sales. Send up to 65,536 bytes of JSON.
 Replace `amount_cents` with `lines`, an array of 1–100 distinct products.
 Each line has exactly four strings.
 
@@ -500,7 +509,7 @@ an empty array. Only an amount sale with credit includes a positive
 Without that field the original sale was fully paid. Require cash,
 M-Pesa and any original credit to add up to the total. Never infer
 a current debt balance from a receipt. Omit customer identifiers
-and labels. The sale endpoints still reject credit input.
+and labels.
 
 For `items`, each original line includes the four input
 fields plus `name_en`, `name_sw`, `unit_price_cents` and `revenue_cents`
