@@ -477,7 +477,7 @@ void main() {
     },
   );
   for (final sw in [true, false]) {
-    for (final returning in ['none', 'editing', 'discarded']) {
+    for (final returning in ['none', 'editing', 'discarded', 'reopened']) {
       testWidgets('lock removes item receipt sw=$sw returning=$returning', (
         t,
       ) async {
@@ -511,6 +511,20 @@ void main() {
         expect(find.text('KES 45.90'), findsOneWidget);
         final id = jsonDecode(requests.last.body)['request_id'] as String;
         expect(find.text(id), findsOneWidget);
+        if (returning == 'reopened') {
+          for (final label in [
+            sw ? 'Mauzo mapya' : 'New sale',
+            sw ? 'Tafuta risiti' : 'Find receipt',
+          ]) {
+            final button = find.text(label);
+            await t.ensureVisible(button);
+            await t.pumpAndSettle();
+            await t.tap(button);
+            await t.pumpAndSettle();
+          }
+          await t.enterText(find.byType(TextField), id);
+          await t.pumpAndSettle();
+        }
         final read = find.text(sw ? 'Angalia risiti' : 'View receipt');
         await t.ensureVisible(read);
         await t.pump();

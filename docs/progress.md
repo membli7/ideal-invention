@@ -3782,7 +3782,9 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
 - flutter test --no-pub on browser_login_test and android_login_test
   passed 10 focused cases. Four browser cases also passed with --platform
   chrome in isolated Chromium using mock HTTP at 320 × 568. The remote
-  font request failed offline. flutter test --coverage passed 121 cases\n  including both login suites and four sales suites, hitting 618/646\n  Flutter sales lines. Verified all ten new translation pairs.
+  font request failed offline. flutter test --coverage passed 121 cases
+  including both login suites and four sales suites, hitting 618/646
+  Flutter sales lines. Verified all ten new translation pairs.
 - Clean make check passed 84 tests, 526 subtests, 320 Flutter tests,
   web build, lint, types, deployment and local security scans. git diff
   --check passed. No schema or dependency changes. Daybreak usage_get
@@ -3792,3 +3794,30 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   current item receipt. Test opening an older receipt by sale ID under
   owner scope, including a foreign shop, before extending the UI.
   Credit sales and device timing remain open. No deployment or release.
+
+## 2027-01-01 · T8 · Reopen a saved sale by its ID
+
+- Verified 2206f5c on main, including the downloaded Git tree and both
+  hosted jobs in run 53136746060. Corrected line breaks in its log.
+- Six lookup cases failed without the action. Moved it beside item
+  selection after small-screen tests missed the lower button. Two draft
+  tests then failed when it disappeared. Keep it visible and disabled
+  while entering an amount. Make the saved sale ID selectable.
+- Owner lookup uses the existing authenticated shop receipt GET. Check
+  the reference before reading and the response identity before display.
+  Show original tender, never private cost. No new endpoint, storage,
+  schema, dependency or payment. Reviewed role and lock boundaries.
+- flutter test --no-pub passed eight focused tests for owners, attendants,
+  invalid and mismatched IDs, another shop, return linkage and PIN lock.
+  Ten browser cases passed with --platform chrome at 320 × 568, mocked
+  HTTP and fallback font offline. flutter test --coverage passed 129
+  tests across six suites, hitting 659/688 Flutter sales lines.
+- Clean make check passed 84 tests, 526 subtests, 328 Flutter tests,
+  web build, types, lint, deployment checks and local security scans.
+  git diff --check passed. Verified three en/sw pairs marked needs-review
+  in sw. No fluent review or physical timing. Daybreak usage_get still
+  reports credits_exhausted. No deployment or release.
+- Next reconcile both hosted jobs. For credit sales, test an owner-only
+  customer reference under the restricted shop_app login, including
+  cross-shop IDs, attendant denial and duplicate retries. No customer
+  list, repayments or contact details in this step.

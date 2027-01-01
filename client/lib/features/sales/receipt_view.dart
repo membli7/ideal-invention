@@ -20,7 +20,9 @@ class ReceiptView extends StatefulWidget {
   });
   final void Function(SaleReceipt, ReceiptLine)? onReturn;
   final String shop;
-  final SaleRequest sale;
+
+  /// Null only when an owner is looking up a previous receipt.
+  final SaleRequest? sale;
   final Future<SaleReceipt> Function(ReceiptQuery) load;
   final ValueChanged<AuthFailure> onDenied;
   @override
@@ -28,24 +30,37 @@ class ReceiptView extends StatefulWidget {
 }
 
 class _ReceiptState extends State<ReceiptView> {
+  final _reference = TextEditingController();
+  @override
+  void dispose() {
+    _reference.dispose();
+    super.dispose();
+  }
+
   SaleReceipt? _data;
   bool _busy = false;
   bool _failed = false;
 
   Future<void> _read() async {
     if (_busy) return;
+    FocusScope.of(context).unfocus();
     final sale = widget.sale;
+    final id = sale?.id ?? _reference.text.trim().toLowerCase();
+    if (!saleShopId.hasMatch(id)) {
+      setState(() => _failed = true);
+      return;
+    }
     setState(() {
       _busy = true;
       _failed = false;
     });
     try {
-      final data = await widget.load(ReceiptQuery(widget.shop, sale.id));
+      final data = await widget.load(ReceiptQuery(widget.shop, id));
       if (!mounted) return;
       if (data.source.shop != widget.shop ||
-          data.source.id != sale.id ||
-          data.cash != sale.cashCents ||
-          data.mpesa != sale.mpesaCents)
+          data.source.id != id ||
+          (sale != null &&
+              (data.cash != sale.cashCents || data.mpesa != sale.mpesaCents)))
         throw const AuthFailure();
       setState(() => _data = data);
     } on Exception catch (e) {
@@ -68,7 +83,15 @@ class _ReceiptState extends State<ReceiptView> {
     if (data == null)
       return Column(
         children: [
-          if (_failed) Text(l.receiptError),
+          if (widget.sale == null)
+            TextField(
+              controller: _reference,
+              autocorrect: false,
+              enableSuggestions: false,
+              decoration: InputDecoration(labelText: l.receiptId),
+            ),
+          if (_failed)
+            Text(widget.sale == null ? l.receiptLookupError : l.receiptError),
           OutlinedButton(onPressed: _read, child: Text(l.viewReceipt)),
         ],
       );
@@ -77,6 +100,17 @@ class _ReceiptState extends State<ReceiptView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (widget.sale == null) ...[
+          SelectableText(data.source.id),
+          Text(
+            money(data.cash + data.mpesa),
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
+          if (data.cash > BigInt.zero)
+            Text('${l.openingCash} · ${money(data.cash)}'),
+          if (data.mpesa > BigInt.zero)
+            Text('${l.openingMpesa} · ${money(data.mpesa)}'),
+        ],
         Text(ShopFormat.of(context).timestamp(data.soldAt)),
         if (lines == null)
           Text(l.receiptMissing)

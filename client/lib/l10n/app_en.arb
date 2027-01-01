@@ -251,5 +251,8 @@
   "returnRecord": "Record return",
   "returnInvalid": "Choose what happens to the item. Check the quantity, amounts and any earlier returns.",
   "returnSaved": "Return recorded",
-  "returnConflict": "This reference is already in use. Check the return before recording it again."
+  "returnConflict": "This reference is already in use. Check the return before recording it again.",
+  "findReceipt": "Find receipt",
+  "receiptId": "Sale ID",
+  "receiptLookupError": "Check the sale ID and try again."
 }

@@ -52,6 +52,7 @@ class _AmountPanelState extends State<AmountPanel> {
   SaleRequest? _sale;
   List<SaleLine>? _lines;
   bool _picking = false;
+  bool _finding = false;
   (SaleReceipt, ReceiptLine)? _returning;
 
   @override
@@ -62,6 +63,7 @@ class _AmountPanelState extends State<AmountPanel> {
   }
 
   void _reset() {
+    _finding = false;
     _returning = null;
     _lines = null;
     _picking = false;
@@ -139,6 +141,7 @@ class _AmountPanelState extends State<AmountPanel> {
 
   Widget _field(TextEditingController controller, String label) => TextField(
     controller: controller,
+    onChanged: (_) => setState(() {}),
     keyboardType: const TextInputType.numberWithOptions(decimal: true),
     decoration: InputDecoration(labelText: label),
   );
@@ -181,6 +184,8 @@ class _AmountPanelState extends State<AmountPanel> {
         }),
       );
     }
+    final loadReceipt = widget.receipt;
+    final finding = _finding && postReturn != null && loadReceipt != null;
     final labels = {
       _Tender.cash: l.openingCash,
       _Tender.mpesa: l.openingMpesa,
@@ -189,12 +194,17 @@ class _AmountPanelState extends State<AmountPanel> {
     String money(BigInt cents) => l.kesAmount(formatStockCents(cents));
     return Scaffold(
       appBar: AppBar(
-        title: Text(l.saleTitle, overflow: TextOverflow.ellipsis),
+        title: Text(
+          finding ? l.findReceipt : l.saleTitle,
+          overflow: TextOverflow.ellipsis,
+        ),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           tooltip: MaterialLocalizations.of(context).backButtonTooltip,
           onPressed: _stage == _Stage.sending || _stage == _Stage.uncertain
               ? null
+              : finding
+              ? () => setState(() => _finding = false)
               : widget.onBack,
         ),
       ),
@@ -211,12 +221,43 @@ class _AmountPanelState extends State<AmountPanel> {
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 const SizedBox(height: 12),
-                if (sale == null) ...[
-                  if (widget.postItems != null)
-                    OutlinedButton(
-                      onPressed: () => setState(() => _picking = true),
-                      child: Text(l.chooseItems),
-                    ),
+                if (finding)
+                  ReceiptView(
+                    key: ValueKey(widget.shop),
+                    shop: widget.shop,
+                    sale: null,
+                    load: loadReceipt,
+                    onReturn: (data, line) =>
+                        setState(() => _returning = (data, line)),
+                    onDenied: widget.onDenied,
+                  )
+                else if (sale == null) ...[
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: 8,
+                    children: [
+                      if (widget.postItems != null)
+                        OutlinedButton(
+                          onPressed: () => setState(() => _picking = true),
+                          child: Text(l.chooseItems),
+                        ),
+                      if (lines == null &&
+                          postReturn != null &&
+                          loadReceipt != null)
+                        OutlinedButton(
+                          onPressed:
+                              _amount.text.isNotEmpty ||
+                                  (_tender == _Tender.split &&
+                                      _cash.text.isNotEmpty)
+                              ? null
+                              : () {
+                                  FocusScope.of(context).unfocus();
+                                  setState(() => _finding = true);
+                                },
+                          child: Text(l.findReceipt),
+                        ),
+                    ],
+                  ),
                   if (lines == null)
                     _field(_amount, l.saleAmount)
                   else ...[
@@ -284,7 +325,7 @@ class _AmountPanelState extends State<AmountPanel> {
                     FilledButton(onPressed: _save, child: Text(l.retryLogin)),
                   ],
                   if (_stage == _Stage.conflict) Text(l.saleConflict),
-                  Text(sale.id),
+                  SelectableText(sale.id),
                   if (_stage == _Stage.saved && widget.receipt != null)
                     ReceiptView(
                       key: ValueKey(sale.id),

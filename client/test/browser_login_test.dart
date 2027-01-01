@@ -679,7 +679,137 @@ void main() {
       expect(find.text(save), findsNothing);
       expect(find.text(ids.last), findsNothing);
     });
+    testWidgets('older receipt from another shop is hidden sw=$sw', (t) async {
+      signedIn = true;
+      var attempts = 0;
+      shops = (r) async {
+        if (r.url.path == '/shops') return page('Demo');
+        if (r.url.path.endsWith('/products'))
+          return productList(owner: true, hint: '1');
+        expect(
+          r.url.path,
+          '/shops/${current["id"]}/sales/receipts/${other["id"]}',
+        );
+        expect(r.method, 'GET');
+        attempts++;
+        return http.Response('private data', 404);
+      };
+      await start(t, sw);
+      for (final label in [
+        sw ? 'Maduka' : 'Shops',
+        'Demo',
+        sw ? 'Mauzo ya haraka' : 'Quick sale',
+        sw ? 'Tafuta risiti' : 'Find receipt',
+      ]) {
+        await tap(t, label);
+      }
+      await t.enterText(find.byType(TextField), other['id'] as String);
+      await tap(t, sw ? 'Angalia risiti' : 'View receipt');
+      expect(attempts, 1);
+      expect(find.text('private data'), findsNothing);
+      expect(find.text(sw ? 'Rudisha bidhaa' : 'Return item'), findsNothing);
+      expect(find.text(other['id'] as String), findsNothing);
+    });
     for (final owner in [true, false]) {
+      testWidgets('older receipt owner=$owner sw=$sw', (t) async {
+        signedIn = true;
+        const sale = '89345678-1234-4234-8234-123456789abc';
+        const product = '12345678-1234-4234-8234-123456789abc';
+        var lookups = 0;
+        final refunds = <Map<String, dynamic>>[];
+        shops = (r) async {
+          final path = r.url.pathSegments.last;
+          if (path == 'shops') return page('Demo');
+          if (path == 'products')
+            return productList(owner: owner, hint: owner ? '1' : null);
+          if (path == 'returns') {
+            expect(r.method, 'POST');
+            refunds.add(jsonDecode(r.body) as Map<String, dynamic>);
+            return http.Response(
+              jsonEncode({'id': refunds.single['request_id']}),
+              201,
+              headers: {'content-type': 'application/json'},
+            );
+          }
+          expect(r.method, 'GET');
+          expect(r.url.path, '/shops/${current["id"]}/sales/receipts/$sale');
+          lookups++;
+          return http.Response(
+            jsonEncode({
+              'id': lookups == 1 ? product : sale,
+              'sold_at': '2026-12-15T16:48:45+00:00',
+              'kind': 'items',
+              'cash_cents': '900',
+              'mpesa_cents': '100',
+              'total_cents': '1000',
+              'lines': [
+                {
+                  'product_id': product,
+                  'unit': 'L',
+                  'name_en': 'Tea',
+                  'name_sw': 'Chai',
+                  'unit_price_cents': '2000',
+                  'quantity_thousandths': '500',
+                  'discount_cents': '0',
+                  'revenue_cents': '1000',
+                },
+              ],
+            }),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        };
+        await start(t, sw);
+        for (final label in [
+          sw ? 'Maduka' : 'Shops',
+          'Demo',
+          sw ? 'Mauzo ya haraka' : 'Quick sale',
+        ]) {
+          await tap(t, label);
+        }
+        final lookup = sw ? 'Tafuta risiti' : 'Find receipt';
+        if (!owner) {
+          expect(find.text(lookup), findsNothing);
+          return;
+        }
+        await t.enterText(find.byType(TextField), '20');
+        await settle(t);
+        final disabled = t.widget<OutlinedButton>(
+          find.widgetWithText(OutlinedButton, lookup),
+        );
+        expect(disabled.onPressed, isNull);
+        await t.enterText(find.byType(TextField), '');
+        await settle(t);
+        await tap(t, lookup);
+        final view = sw ? 'Angalia risiti' : 'View receipt';
+        final action = sw ? 'Rudisha bidhaa' : 'Return item';
+        await t.enterText(find.byType(TextField), '../$sale');
+        await tap(t, view);
+        expect(lookups, 0);
+        await t.enterText(find.byType(TextField), sale);
+        await tap(t, view);
+        expect(lookups, 1);
+        expect(find.text(action), findsNothing);
+        expect(find.textContaining('19:48:45'), findsNothing);
+        await tap(t, view);
+        expect(lookups, 2);
+        expect(find.textContaining('19:48:45'), findsOneWidget);
+        expect(find.text(sw ? 'Chai' : 'Tea'), findsOneWidget);
+        expect(find.textContaining('KES 9.00'), findsOneWidget);
+        expect(find.textContaining('KES 1.00'), findsOneWidget);
+        await tap(t, action);
+        await t.enterText(find.byType(TextField).first, '0.5');
+        await t.enterText(find.byType(TextField).at(1), '9');
+        await t.enterText(find.byType(TextField).last, '1');
+        await settle(t);
+        await tap(t, sw ? 'Rudisha kwenye stoo' : 'Return to stock');
+        await tap(t, sw ? 'Hifadhi bidhaa iliyorudishwa' : 'Record return');
+        expect(refunds.single['sale_id'], sale);
+        expect(refunds.single['product_id'], product);
+        await tap(t, sw ? 'Mauzo mapya' : 'New sale');
+        expect(find.text(sale), findsNothing);
+        expect(find.text(lookup), findsOneWidget);
+      });
       testWidgets('item edits and access loss owner=$owner sw=$sw', (t) async {
         signedIn = true;
         var denied = false;

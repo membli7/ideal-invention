@@ -933,5 +933,17 @@
   "returnConflict": "Nambari hii imetumika tayari. Hakiki rekodi ya bidhaa iliyorudishwa kabla ya kuiweka tena.",
   "@returnConflict": {
     "description": "needs-review"
+  },
+  "findReceipt": "Tafuta risiti",
+  "@findReceipt": {
+    "description": "needs-review"
+  },
+  "receiptId": "Kitambulisho cha mauzo",
+  "@receiptId": {
+    "description": "needs-review"
+  },
+  "receiptLookupError": "Hakiki kitambulisho cha mauzo na ujaribu tena.",
+  "@receiptLookupError": {
+    "description": "needs-review"
   }
 }
