@@ -6,6 +6,7 @@ from django.db import IntegrityError
 from psycopg.errors import CheckViolation, UniqueViolation
 
 from accounts.models import User
+from customers.credit import resolve_customer
 from purchases.locking import lock_stock
 from purchases.valuation import quantity_thousandths
 from shops.creation import RequestConflict
@@ -19,15 +20,25 @@ from .snapshots import locked_snapshots
 
 
 def record_items(
-    user: User, shop_id: UUID, key: UUID, raw: object, *, cash: int = 0, mpesa: int = 0
+    user: User,
+    shop_id: UUID,
+    key: UUID,
+    raw: object,
+    *,
+    cash: int = 0,
+    mpesa: int = 0,
+    credit: int = 0,
+    customer_id: UUID | None = None,
 ) -> UUID:
     if (
         not isinstance(key, UUID)
         or key.version != 4
         or type(cash) is not int
         or type(mpesa) is not int
-        or min(cash, mpesa) < 0
-        or not 0 < cash + mpesa < 2**63
+        or type(credit) is not int
+        or min(cash, mpesa, credit) < 0
+        or not 0 < cash + mpesa + credit < 2**63
+        or (credit > 0) != (customer_id is not None)
     ):
         raise ValueError
     with shop_scope(user, shop_id, Action.RECORD_SALE) as actor:
@@ -54,6 +65,8 @@ def record_items(
             ).exists()
         ):
             raise ShopNotVisible
+        if customer_id is not None:
+            resolve_customer(actor, customer_id)
         lock_stock(shop_id)
         previous = Sale.objects.filter(shop_id=shop_id, pk=key).first()
         if previous:
@@ -62,12 +75,22 @@ def record_items(
                 previous.items,
                 previous.cash_cents,
                 previous.mpesa_cents,
-            ) != (actor.pk, payload, cash, mpesa):
+                previous.credit_cents,
+                previous.customer_id,
+            ) != (actor.pk, payload, cash, mpesa, credit, customer_id):
                 raise RequestConflict
             return key
         if actor.role == Membership.Role.OWNER:
             snapshots = locked_snapshots(actor, {i.product_id for i in items})
-            price_basket(items, snapshots, actor.role, cash=cash, mpesa=mpesa)
+            price_basket(
+                items,
+                snapshots,
+                actor.role,
+                cash=cash,
+                mpesa=mpesa,
+                credit=credit,
+                customer_id=customer_id,
+            )
         try:
             Sale.objects.create(
                 id=key,
@@ -76,6 +99,8 @@ def record_items(
                 items=payload,
                 cash_cents=cash,
                 mpesa_cents=mpesa,
+                credit_cents=credit,
+                customer_id=customer_id,
             )
         except IntegrityError as exc:
             cause = exc.__cause__

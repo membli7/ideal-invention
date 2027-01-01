@@ -7,11 +7,14 @@ from unittest import TestCase
 from uuid import UUID, uuid4
 
 from django.db import IntegrityError, ProgrammingError, connections, transaction
+from psycopg.errors import CheckViolation, InsufficientPrivilege
 
 from audit.models import AuditEvent
 from catalog.changes import change_product
 from catalog.creation import create_product
 from catalog.creation_checks import details
+from customers.credit import create_customer
+from customers.models import DebtEntry
 from ledger.models import JournalRecord, LedgerEntry
 from purchases.models import StockMovement
 from purchases.orders import place_order
@@ -24,6 +27,7 @@ from shops.scope import ShopNotVisible, shop_scope
 from .amounts import record_amount
 from .models import Sale, SaleLine
 from .posting import record_items
+from .receipts import receipt
 
 
 class ItemPostingTests(TestCase):
@@ -50,6 +54,189 @@ class ItemPostingTests(TestCase):
         }
         order = place_order(OWNER, FIRST, uuid4(), None, [line])
         receive_order(OWNER, FIRST, uuid4(), order)
+
+    def test_credit_sale_replays_once_with_cost_debt_and_private_receipt(self) -> None:
+        customer = create_customer(OWNER, FIRST, uuid4(), "Private")
+        items = [{**self.first, "discount_cents": "1"}, self.second]
+        for rows in (items, items[::-1]):
+            self.assertEqual(
+                record_items(
+                    OWNER,
+                    FIRST,
+                    self.key,
+                    rows,
+                    cash=100,
+                    mpesa=199,
+                    credit=4800,
+                    customer_id=customer,
+                ),
+                self.key,
+            )
+        alternate = create_customer(OWNER, FIRST, uuid4(), "Private")
+        for key, cash, credit in ((alternate, 100, 4800), (customer, 101, 4799)):
+            with self.assertRaises(RequestConflict):
+                record_items(
+                    OWNER,
+                    FIRST,
+                    self.key,
+                    items,
+                    cash=cash,
+                    mpesa=199,
+                    credit=credit,
+                    customer_id=key,
+                )
+        with self.assertRaises(RequestConflict):
+            record_items(OWNER, FIRST, self.key, items, cash=5099)
+        data = receipt(OWNER, FIRST, self.key)
+        self.assertEqual((data["total_cents"], data["credit_cents"]), ("5099", "4800"))
+        self.assertNotIn(str(customer), str(data))
+        self.assertNotIn("Private", str(data))
+        with self.assertRaises(ShopNotVisible):
+            receipt(STAFF, FIRST, self.key)
+        with shop_scope(OWNER, FIRST, Action.MANAGE_LEDGER):
+            sale = Sale.objects.get(pk=self.key, shop_id=FIRST)
+            debt = DebtEntry.objects.get(pk=self.key, shop_id=FIRST)
+            self.assertEqual(
+                (debt.customer_id, debt.cents, debt.occurred_at),
+                (customer, 4800, sale.created_at),
+            )
+            entries = LedgerEntry.objects.filter(shop_id=FIRST, journal_id=self.key)
+            self.assertCountEqual(
+                entries.values_list("account__kind", "debit_cents", "credit_cents"),
+                [
+                    ("cash", 100, 0),
+                    ("mpesa", 199, 0),
+                    ("receivable", 4800, 0),
+                    ("sales", 0, 5099),
+                    ("cogs", 152, 0),
+                    ("inventory", 0, 152),
+                ],
+            )
+            self.assertEqual(
+                JournalRecord.objects.get(shop_id=FIRST, pk=self.key).line_count, 6
+            )
+            self.assertEqual(
+                StockMovement.objects.filter(
+                    shop_id=FIRST, sale_line__sale_id=self.key
+                ).count(),
+                2,
+            )
+            self.assertIsNone(
+                SaleLine.objects.get(
+                    shop_id=FIRST, sale_id=self.key, product_id=self.b
+                ).cost_cents
+            )
+            self.assertEqual(
+                AuditEvent.objects.filter(
+                    shop_id=FIRST, subject_id=self.key, action="RECORD_SALE"
+                ).count(),
+                1,
+            )
+
+    def test_full_credit_race_creates_one_debt_and_one_movement(self) -> None:
+        customer = create_customer(OWNER, FIRST, uuid4(), "Test")
+        gate = Barrier(2, timeout=10)
+
+        def post() -> UUID:
+            try:
+                gate.wait()
+                return record_items(
+                    OWNER,
+                    FIRST,
+                    self.key,
+                    [self.second],
+                    credit=1275,
+                    customer_id=customer,
+                )
+            finally:
+                connections.close_all()
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            tasks = [pool.submit(post) for _ in range(2)]
+            self.assertEqual(
+                [task.result(timeout=15) for task in tasks], [self.key, self.key]
+            )
+        with shop_scope(OWNER, FIRST, Action.MANAGE_LEDGER):
+            self.assertEqual(
+                DebtEntry.objects.get(shop_id=FIRST, pk=self.key).cents, 1275
+            )
+            self.assertEqual(
+                StockMovement.objects.filter(
+                    shop_id=FIRST, sale_line__sale_id=self.key
+                ).count(),
+                1,
+            )
+            self.assertCountEqual(
+                LedgerEntry.objects.filter(
+                    shop_id=FIRST, journal_id=self.key
+                ).values_list("account__kind", "debit_cents", "credit_cents"),
+                [("receivable", 1275, 0), ("sales", 0, 1275)],
+            )
+
+    def test_credit_scope_and_tender_failures_leave_no_posting(self) -> None:
+        local = create_customer(OWNER, FIRST, uuid4(), "Local")
+        foreign = create_customer(OWNER, THIRD, uuid4(), "Other")
+        with self.assertRaises(ShopNotVisible):
+            record_items(
+                OWNER, FIRST, self.key, [self.second], credit=1275, customer_id=foreign
+            )
+        with self.assertRaises(PermissionError):
+            record_items(
+                STAFF, FIRST, self.key, [self.second], credit=1275, customer_id=local
+            )
+        for credit, key in ((1274, local), (1276, local), (1275, None), (True, local)):
+            with self.assertRaises(ValueError):
+                record_items(
+                    OWNER,
+                    FIRST,
+                    self.key,
+                    [self.second],
+                    credit=credit,
+                    customer_id=key,
+                )
+        for user, key in ((STAFF, local), (OWNER, foreign)):
+            with shop_scope(user, FIRST, Action.RECORD_SALE) as actor:
+                with (
+                    self.assertRaises(ProgrammingError) as denied,
+                    transaction.atomic(),
+                ):
+                    Sale.objects.create(
+                        id=self.key,
+                        shop_id=FIRST,
+                        actor=actor,
+                        items=[self.second],
+                        cash_cents=0,
+                        mpesa_cents=0,
+                        credit_cents=1275,
+                        customer_id=key,
+                    )
+                self.assertIsInstance(denied.exception.__cause__, InsufficientPrivilege)
+        with shop_scope(OWNER, FIRST, Action.RECORD_SALE) as actor:
+            with self.assertRaises(IntegrityError) as mismatch, transaction.atomic():
+                Sale.objects.create(
+                    id=self.key,
+                    shop_id=FIRST,
+                    actor=actor,
+                    items=[self.second],
+                    cash_cents=0,
+                    mpesa_cents=0,
+                    credit_cents=1274,
+                    customer_id=local,
+                )
+            cause = mismatch.exception.__cause__
+            if not isinstance(cause, CheckViolation):
+                self.fail("Expected a database check violation")
+            self.assertEqual(cause.diag.constraint_name, "sale_tender")
+            self.assertFalse(Sale.objects.filter(shop_id=FIRST, pk=self.key).exists())
+            self.assertFalse(
+                StockMovement.objects.filter(shop_id=FIRST, product_id=self.b).exists()
+            )
+            self.assertFalse(
+                DebtEntry.objects.filter(shop_id=FIRST, pk=self.key).exists()
+            )
+            self.assertFalse(
+                JournalRecord.objects.filter(shop_id=FIRST, pk=self.key).exists()
+            )
 
     def test_attendant_mixed_cost_negative_replay_and_reprice(self) -> None:
         for items in ([self.first, self.second], [self.second, self.first]):

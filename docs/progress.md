@@ -4076,3 +4076,41 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   balanced lines for mixed tender with known cost, one debt and one
   stock issue per line on replay, rollback and private receipts.
   Credit entry for item sales and returns against credit remain open.
+
+## 2027-01-02 · T8 · Itemised credit posting and private receipts
+
+- Reconciled 72a2fc1 and its verified tree. Both hosted jobs passed
+  on 78984f3 in run 53208941817. Project checks passed on 72a2fc1 in 53209564089.
+  Android was still running.
+- Three PostgreSQL tests first failed because record_items did not
+  accept credit. Under the restricted application login all 31 focused
+  checks then passed. Checked direct insert denial, a mismatched tender
+  after line creation, duplicate labels, concurrent retries, negative
+  stock, unknown COGS and receipt privacy. Replays compare all three
+  shares and the customer. Reread the change against the original SQL
+  trigger. Only sale journals may reach six lines. The receivable and
+  one debt share the sale ID, date and transaction with stock and audit.
+- Built checksum-verified PostgreSQL 19.0 for isolated tests. Ran
+  manage.py makemigrations --check --dry-run, migrate, test accounts
+  (59) and 208 restricted checks. In a separate database, migrated
+  from the preceding schema with a paid sale, verified that receipt,
+  reversed both migrations, wrote a paid sale and upgraded again.
+  After mixed credit, reversal stopped at item_credit_history and
+  both the 550-cent debt and the original receipt remained readable.
+- Seed 20270102, 100 discounted item sales submitted twice produced
+  100 debts, 100 journals and 100 stock issues. All six account totals
+  matched separate Decimal calculations. No customer labels or IDs
+  appeared in the 100 receipts.
+- First make check stopped at Bandit B101 in a test. Replaced the
+  optimisable assertion with explicit test failure. Repeated database
+  checks and clean make check passed 86 tests, 537 subtests, 344
+  Flutter tests, web build, lint, types, deployment checks and local
+  scans. git diff --check passed. Daybreak credits exhausted. No
+  dependency, public route, client or display string change.
+- Next reconcile hosted checks. Test a distinct item_credit receipt
+  kind on the server and Flutter. Existing strict receipt tests reject
+  credit on the paid items shape. Preserve those assertions, reject
+  inconsistent totals and keep returns unavailable
+  for unpaid items until debt reversals can be posted atomically.
+  Then add strict item credit HTTP input and owner checkout. The
+  current items endpoint still accepts paid sales only.

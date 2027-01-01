@@ -85,6 +85,11 @@ class Sale(models.Model):
     ] = models.JSONField(null=True)
     cash_cents: models.BigIntegerField[int, int] = models.BigIntegerField()
     mpesa_cents: models.BigIntegerField[int, int] = models.BigIntegerField()
+    credit_cents: models.BigIntegerField[int, int] = models.BigIntegerField(default=0)
+    customer_id: UUID | None
+    customer: models.ForeignKey[Customer | None, Customer | None] = models.ForeignKey(
+        Customer, on_delete=models.PROTECT, null=True
+    )
     created_at: models.DateTimeField[datetime, datetime] = models.DateTimeField(
         auto_now_add=True
     )
@@ -93,7 +98,13 @@ class Sale(models.Model):
         constraints = (
             models.CheckConstraint(
                 condition=models.Q(cash_cents__gte=0, mpesa_cents__gte=0)
-                & (models.Q(cash_cents__gt=0) | models.Q(mpesa_cents__gt=0)),
+                & (
+                    (
+                        models.Q(credit_cents=0, customer__isnull=True)
+                        & (models.Q(cash_cents__gt=0) | models.Q(mpesa_cents__gt=0))
+                    )
+                    | models.Q(credit_cents__gt=0, customer__isnull=False)
+                ),
                 name="sale_positive_tender",
             ),
         )

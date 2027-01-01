@@ -396,3 +396,22 @@ Use integer cents for both preview and submission. Send all three
 shares and the customer ID explicitly. Preserve each request ID and
 body across retries after an uncertain response. Never retry a sale
 as a new sale automatically.
+
+## T8 · Posting itemised credit
+
+The item sale service resolves a customer under the active owner's
+shop transaction before posting any credit. Replay requires the same
+actor, basket, three tender amounts and customer. Keep the original
+label and ID out of receipts. Only the amount endpoint accepts credit
+until item checkout and its return handling are ready.
+
+The database checks all three shares against the discounted total.
+Debit the actual amounts received and the unpaid receivable separately.
+Credit revenue once. With known cost, add the COGS debit and inventory
+credit. This needs up to six journal lines for sales. Return journals
+retain their existing limit. Create one debt entry for the unpaid share
+with the journal ID and sale date. Preserve unknown costs on the lines.
+
+The customer policy applies to item reads and inserts in addition to
+existing shop and actor policies. Rolling back the migration requires
+that no itemised credit history would be discarded.
