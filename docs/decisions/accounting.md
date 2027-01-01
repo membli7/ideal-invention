@@ -340,3 +340,17 @@ when both pairs of journal entries are absent.
 The database derives the movement and amounts. The service compares
 the result to its own calculation under the stock lock before commit.
 An inconsistency, key conflict or posting error rolls back every part.
+
+## T8 · Customer references for credit sales
+
+An owner may create a private customer reference for a single shop. Use
+a UUID and a short label that lets the owner recognise the customer.
+Labels may repeat. Never match a debt by label or collect a phone number
+for this step. Treat the label as private even when it is an alias.
+
+Resolve the UUID under the selling owner's current shop transaction
+before posting any credit share. A missing or inaccessible reference
+cannot support credit. A retry must match shop, actor, ID and label.
+Creation records an audit event with identifiers only and creates no
+debt, revenue or cash flow. Contact details, lists, repayments and
+anonymisation remain in T13.

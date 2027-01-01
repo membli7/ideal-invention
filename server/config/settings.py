@@ -35,6 +35,7 @@ INSTALLED_APPS = [
     "purchases",
     "ledger",
     "sales",
+    "customers",
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sessions",

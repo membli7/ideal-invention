@@ -3821,3 +3821,37 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   customer reference under the restricted shop_app login, including
   cross-shop IDs, attendant denial and duplicate retries. No customer
   list, repayments or contact details in this step.
+
+## 2027-01-01 · T8 · Owner-only references for credit sales
+
+- Verified 3490f73 on main against the downloaded tree. Both jobs
+  passed in hosted run 53137749093. No concurrent changes.
+- pytest tests/test_shop_permissions.py failed on the missing credit
+  action. Restricted unittest then failed on the missing Customer model.
+  Added MANAGE_CREDIT, a shop-scoped customer UUID and private label,
+  creation and resolution services, forced row policies and an audit
+  trigger. Only active owners may read or insert. A replay must match
+  the original shop, actor and label. No endpoint or client change.
+- Fixed mutable migration attributes caught by Ruff. Reviewed diffs
+  and grants. The permission suite passed 2 tests and 24 subtests.
+  Built PostgreSQL 19.0 from checksum-verified upstream source. Local
+  sockets were unavailable, so used a disposable loopback-only network
+  with separate test and restricted logins. No live data or credentials.
+- manage.py makemigrations --check --dry-run, migrate on empty,
+  manage.py test accounts (59), restricted unittest (197) passed.
+  Migrated from the previous schema with 8 receipt and return tests
+  before upgrade and 13 checks afterward. A 20-test line trace hit
+  41/42 service lines, 18/18 model lines and 37/37 permission lines,
+  excluding line zero. The unrelated integrity error rethrow was unhit.
+- A separate check used 18 creation attempts across three shops. Six
+  distinct IDs with identical labels stayed isolated. No label in
+  history, no sale or journal posted, only SELECT and INSERT granted.
+  git diff --check and clean make check passed 84 tests, 527 subtests,
+  328 Flutter tests, web build, deployment checks, types, lint and local
+  security scans. No dependency change. Daybreak credits exhausted.
+- Next reconcile both hosted jobs. Start failing PostgreSQL tests for
+  amount sales on credit, including cash plus M-Pesa plus receivable,
+  foreign customer rejection, retry and balance. Count full revenue
+  once and only actual receipts in cash flow. Do not enable credit in
+  the API until debt and receipt totals are consistent. Item credit,
+  physical device timing and fluent language review remain unverified.

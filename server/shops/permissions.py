@@ -19,6 +19,7 @@ class Action(Enum):
     MANAGE_PURCHASES = auto()
     ADJUST_STOCK = auto()
     MANAGE_LEDGER = auto()
+    MANAGE_CREDIT = auto()
 
 
 _SHARED = frozenset({Action.VIEW_SHOP, Action.RECORD_SALE, Action.RECEIVE_STOCK})
@@ -34,6 +35,7 @@ _OWNER = _SHARED.union(
         Action.MANAGE_PURCHASES,
         Action.ADJUST_STOCK,
         Action.MANAGE_LEDGER,
+        Action.MANAGE_CREDIT,
     }
 )
 

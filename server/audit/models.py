@@ -76,6 +76,7 @@ class AuditEvent(models.Model):
                         "MANAGE_SUPPLIERS",
                         "MANAGE_PURCHASES",
                         "MANAGE_LEDGER",
+                        "MANAGE_CREDIT",
                     ),
                     reason="CREATED",
                     subject_id__isnull=False,
