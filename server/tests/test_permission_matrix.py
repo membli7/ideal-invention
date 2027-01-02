@@ -64,6 +64,11 @@ MATRIX = (
     Endpoint("shops/<uuid:shop_id>/sales/items", sales_web.items, "POST"),
     Endpoint("shops/<uuid:shop_id>/sales/returns", sales_web.returns, "POST"),
     Endpoint(
+        "shops/<uuid:shop_id>/sales/receipts/<uuid:sale_id>/return-preview/<uuid:product_id>",
+        sales_web.return_preview,
+        "GET",
+    ),
+    Endpoint(
         "shops/<uuid:shop_id>/sales/receipts/<uuid:sale_id>",
         sales_web.read_receipt,
         "GET",

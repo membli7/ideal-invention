@@ -4329,3 +4329,32 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   of the exact reduction, money out and per-account limits for the
   requested quantity, including earlier returns and stale previews.
   Then wire explicit confirmation in en and sw. T8 remains open.
+
+## 2027-01-02 · T8 · Owner preview for a credit return
+
+- Verified 17d216f by head and archive. Hosted check and Android for
+  b3bee2e and 17d216f still in progress. Require a read-only preview of
+  a particular shop, receipt, product and quantity, without identity,
+  cost or history. Never reserve goods or infer the payout split.
+- Restricted preview test initially failed 404 instead of 401. Added
+  a private GET route and permission matrix entry. Aggregate all mutable
+  amounts in a single statement. Share refund limits with posting and
+  recheck under lock on confirmation. Reject stale amounts, duplicate
+  parameters, excess quantity, paid receipts, revoked credentials,
+  staff and other shops. No changes to the original receipt response.
+- Ran Django sales.http_checks and sales.credit_return_checks under
+  shop_app, 19 passed. Reran all 14 sales HTTP tests with the additional
+  paid-receipt denial. Fresh schema and drift check, 59 accounts and
+  219 restricted PostgreSQL tests passed. pytest on the permission
+  matrix and sale returns passed 9 tests and 351 subtests. Ruff initially
+  classified imports differently from the scratch root. Ran ruff check .
+  and ruff format --check . from server successfully without exclusions.
+- Clean make check passed 91 tests, 594 subtests, 354 Flutter tests,
+  web build, strict types, deployment and local security checks. Reviewed
+  the changes, compared the index with the checked tree except progress
+  and reran git diff --check, docs and Gitleaks. No new public paths or
+  dependencies. Daybreak has no remaining credits. Device use unverified.
+- Next reconcile hosted results and connect this preview to the owner
+  credit-return screen in en and sw. Confirm actual money separately,
+  test retry identity and keep paid-only controls off credit receipts.
+  T8 remains open.

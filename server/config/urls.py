@@ -42,6 +42,10 @@ urlpatterns = [
     path("shops/<uuid:shop_id>/sales/amount", sales_web.amount),
     path("shops/<uuid:shop_id>/sales/items", sales_web.items),
     path("shops/<uuid:shop_id>/sales/returns", sales_web.returns),
+    path(
+        "shops/<uuid:shop_id>/sales/receipts/<uuid:sale_id>/return-preview/<uuid:product_id>",
+        sales_web.return_preview,
+    ),
     path("shops/<uuid:shop_id>/sales/receipts/<uuid:sale_id>", sales_web.read_receipt),
     path("shops/<uuid:shop_id>/products/import/preview", preview_products),
     path("shops/<uuid:shop_id>/products/<uuid:product_id>/photo", product_photo),

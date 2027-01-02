@@ -18,6 +18,7 @@ from .amounts import record_amount
 from .posting import record_items
 from .receipts import receipt
 from .refunds import return_receipt_item
+from .return_preview import preview_credit_return
 
 
 def _cents(raw: object) -> int:
@@ -112,6 +113,34 @@ def read_receipt(request: HttpRequest, shop_id: UUID, sale_id: UUID) -> HttpResp
         return HttpResponse(status=400)
     try:
         return JsonResponse(receipt(user, shop_id, sale_id))
+    except ShopNotVisible:
+        return HttpResponse(status=404)
+    except PermissionError:
+        return HttpResponse(status=403)
+    except ValueError:
+        return HttpResponse(status=400)
+
+
+@never_cache
+@require_GET
+@sensitive_variables()
+def return_preview(
+    request: HttpRequest, shop_id: UUID, sale_id: UUID, product_id: UUID
+) -> HttpResponse:
+    user = principal(request)
+    if user is None:
+        return HttpResponse(status=401, headers={"WWW-Authenticate": "Bearer"})
+    if set(request.GET) != {"quantity_thousandths"} or request.read(1):
+        return HttpResponse(status=400)
+    units = request.GET.getlist("quantity_thousandths")
+    if len(units) != 1 or not re.fullmatch(r"[1-9][0-9]{0,15}", units[0]):
+        return HttpResponse(status=400)
+    try:
+        return JsonResponse(
+            preview_credit_return(
+                user, shop_id, sale_id, product_id, Decimal(f"{units[0]}e-3")
+            )
+        )
     except ShopNotVisible:
         return HttpResponse(status=404)
     except PermissionError:

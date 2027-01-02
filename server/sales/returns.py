@@ -56,6 +56,31 @@ class CreditReturnPlan:
         return self.cash + self.mpesa
 
 
+@dataclass(frozen=True, slots=True)
+class CreditRefundLimits:
+    reduction: int
+    payout: int
+    cash: int
+    mpesa: int
+
+
+def credit_refund_limits(
+    refund: int, *, outstanding: int, cash_left: int, mpesa_left: int
+) -> CreditRefundLimits:
+    values = (refund, outstanding, cash_left, mpesa_left)
+    if any(type(value) is not int or not 0 <= value < 2**63 for value in values):
+        raise ValueError
+    if outstanding + cash_left + mpesa_left >= 2**63:
+        raise ValueError
+    reduction = min(outstanding, refund)
+    payout = refund - reduction
+    if payout > cash_left + mpesa_left:
+        raise ValueError
+    return CreditRefundLimits(
+        reduction, payout, min(payout, cash_left), min(payout, mpesa_left)
+    )
+
+
 def plan_credit_return(
     refund: int,
     *,
@@ -70,12 +95,15 @@ def plan_credit_return(
     The owner records the actual money returned. Only the server can
     supply the outstanding debt and unrefunded tender limits.
     """
-    values = (refund, outstanding, cash_left, mpesa_left, cash, mpesa)
-    if any(type(value) is not int or not 0 <= value < 2**63 for value in values):
+    limits = credit_refund_limits(
+        refund, outstanding=outstanding, cash_left=cash_left, mpesa_left=mpesa_left
+    )
+    if (
+        type(cash) is not int
+        or type(mpesa) is not int
+        or not 0 <= cash <= limits.cash
+        or not 0 <= mpesa <= limits.mpesa
+        or cash + mpesa != limits.payout
+    ):
         raise ValueError
-    if outstanding + cash_left + mpesa_left >= 2**63:
-        raise ValueError
-    reduction = min(outstanding, refund)
-    if cash > cash_left or mpesa > mpesa_left or cash + mpesa != refund - reduction:
-        raise ValueError
-    return CreditReturnPlan(reduction, cash, mpesa)
+    return CreditReturnPlan(limits.reduction, cash, mpesa)

@@ -574,3 +574,25 @@ unexpected fields and malformed JSON return 400. Missing authentication
 returns 401, failed CSRF or attendant access 403, hidden or missing
 shop or line 404, changed replay 409, oversized body 413 and unsupported
 media 415. Responses are not cacheable. No payment is initiated.
+
+### T8 · Preview a credit return
+
+GET `/shops/{shop_id}/sales/receipts/{sale_id}/return-preview/{product_id}`
+takes exactly one query field, a positive canonical `quantity_thousandths`
+of up to 16 digits, and no body. Use an active owner session. The preview
+does not reserve a balance, issue a payment or post a return.
+
+A 200 response identifies the sale and line with `sale_id`, `product_id`
+and the requested `quantity_thousandths`. All amounts are digit strings.
+The sum of `debt_reduction_cents` and `refund_cents` is the allocated
+value of these units after prior returns. Only `refund_cents` represents
+money out. Record the actual split within `cash_limit_cents` and
+`mpesa_limit_cents`. The two limits are independent maxima, never a
+suggested split. Submit the confirmed amounts with the return request.
+If another return changes the allocation, a fresh post with stale amounts
+fails validation. Exact retries of an accepted post still return its ID.
+
+Missing credentials give 401, an attendant 403, and an inaccessible
+shop, paid sale or missing line 404. Invalid or excess quantity and
+unexpected fields give 400. The response is not cacheable and contains
+no customer identity, cost or payment history.

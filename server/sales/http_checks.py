@@ -467,6 +467,89 @@ class SaleHttpTests(SimpleTestCase):
             )
             self.assertEqual(StockMovement.objects.filter(shop_id=self.shop).count(), 2)
 
+    def test_credit_return_preview_is_private_current_and_read_only(self) -> None:
+        body = self.item_credit_body()
+        sale = body["request_id"]
+        self.assertEqual(self.post(body, self.token).status_code, 201)
+        with shop_scope(self.owner, self.shop, Action.MANAGE_LEDGER):
+            product = str(SaleLine.objects.get(shop_id=self.shop).product_id)
+        path = f"/shops/{self.shop}/sales/receipts/{sale}/return-preview/{product}"
+        query = "?quantity_thousandths=500"
+
+        def preview(
+            token: str | None, url: str = path + query
+        ) -> _MonkeyPatchedWSGIResponse:
+            headers = {"Authorization": "Bearer " + token} if token else {}
+            return self.client.get(url, secure=True, headers=headers)
+
+        for token, status in ((None, 401), (self.attendant, 403), (self.outside, 404)):
+            denied = preview(token)
+            self.assertEqual((denied.status_code, denied.content), (status, b""))
+        other = create_shop(self.owner, uuid4(), "Other")
+        for url in (
+            path.replace(str(self.shop), str(other)),
+            path.replace(product, str(uuid4())),
+            path.replace(str(sale), str(uuid4())),
+        ):
+            self.assertEqual(preview(self.token, url + query).status_code, 404)
+        for invalid in (
+            "",
+            query + "&quantity_thousandths=500",
+            query + "&extra=1",
+            "?quantity_thousandths=0",
+            "?quantity_thousandths=01",
+            "?quantity_thousandths=1001",
+            "?quantity_thousandths=-1",
+        ):
+            self.assertEqual(preview(self.token, path + invalid).status_code, 400)
+        expected = {
+            "sale_id": sale,
+            "product_id": product,
+            "quantity_thousandths": "500",
+            "debt_reduction_cents": "1150",
+            "refund_cents": "125",
+            "cash_limit_cents": "125",
+            "mpesa_limit_cents": "125",
+        }
+        for _ in range(2):
+            response = preview(self.token)
+            self.assertEqual(response.status_code, 200)
+            self.assertIn("no-store", response["Cache-Control"])
+            self.assertEqual(response.json(), expected)
+        with shop_scope(self.owner, self.shop, Action.MANAGE_LEDGER):
+            self.assertFalse(ItemReturn.objects.filter(shop_id=self.shop).exists())
+            self.assertEqual(JournalRecord.objects.filter(shop_id=self.shop).count(), 1)
+            self.assertEqual(StockMovement.objects.filter(shop_id=self.shop).count(), 1)
+        refund = {
+            "request_id": str(uuid4()),
+            "sale_id": sale,
+            "product_id": product,
+            "quantity_thousandths": "500",
+            "cash_cents": "0",
+            "mpesa_cents": "125",
+            "debt_reduction_cents": "1150",
+            "disposition": "discarded",
+        }
+        returns = f"/shops/{self.shop}/sales/returns"
+        self.assertEqual(self.post(refund, self.token, path=returns).status_code, 201)
+        self.assertEqual(
+            preview(self.token).json(),
+            {
+                **expected,
+                "debt_reduction_cents": "0",
+                "refund_cents": "1275",
+                "cash_limit_cents": "1275",
+                "mpesa_limit_cents": "0",
+            },
+        )
+        stale = {**refund, "request_id": str(uuid4())}
+        self.assertEqual(self.post(stale, self.token, path=returns).status_code, 400)
+        self.assertEqual(
+            preview(self.token, path + "?quantity_thousandths=501").status_code, 400
+        )
+        revoke_access(self.token)
+        self.assertEqual(preview(self.token).status_code, 401)
+
     def test_reject_item_injection_and_ambiguous_json(self) -> None:
         self.path = f"/shops/{self.shop}/sales/items"
         product = create_product(self.owner, self.shop, details())
@@ -628,6 +711,12 @@ class SaleHttpTests(SimpleTestCase):
                 self.assertEqual(
                     self.post({**payload, **changed}, self.token).status_code, 400
                 )
+        preview = self.client.get(
+            root + f"receipts/{sale}/return-preview/{product}?quantity_thousandths=500",
+            secure=True,
+            HTTP_AUTHORIZATION="Bearer " + self.token,
+        )
+        self.assertEqual((preview.status_code, preview.content), (404, b""))
         wrong_shape = {**payload, "debt_reduction_cents": "0"}
         self.assertEqual(self.post(wrong_shape, self.token).status_code, 409)
         for _ in range(2):
