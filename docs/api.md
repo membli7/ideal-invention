@@ -490,11 +490,15 @@ A changed request or conflicting key returns 409. Missing authentication
 returns 401, CSRF failure 403 and missing shop membership 404. Invalid
 input returns 400, oversized input 413 and unsupported media 415.
 
-### T8 · Itemised cash and M-Pesa sale
+### T8 · Itemised sales
 
-POST `/shops/{shop_id}/sales/items` uses the authentication, paid-only
-tender, request ID and response rules above. Credit is unavailable for
-item sales. Send up to 65,536 bytes of JSON.
+POST `/shops/{shop_id}/sales/items` uses the authentication, tender,
+request ID and response rules above. Send up to 65,536 bytes of JSON.
+Only owners can include `customer_id` and positive `credit_cents`.
+Supply both together, retaining the same pair on retry. Cash, M-Pesa
+and credit must sum to the server total after line discounts. A short
+payment alone always fails. Sales with credit use the `item_credit`
+receipt format and cannot use the payment-only return operation.
 Replace `amount_cents` with `lines`, an array of 1–100 distinct products.
 Each line has exactly four strings.
 

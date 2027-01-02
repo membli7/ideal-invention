@@ -370,8 +370,8 @@ The same transaction creates an immutable debt row for the credit
 share, keyed by journal ID and dated at the sale time. This row is the
 customer detail for the journal debit. Never count it as a second
 receivable. Preserve the original sale total and credit amount on its
-receipt without exposing the customer label or ID. Only the amount sale route
-accepts the pair of credit fields. A client must supply all tender
+receipt without exposing the customer label or ID. Both sale routes
+require the customer and a positive credit share together. Send all
 shares explicitly. A short payment by itself never creates debt.
 
 The database uses a restrictive insert policy in addition to the
@@ -402,8 +402,11 @@ as a new sale automatically.
 The item sale service resolves a customer under the active owner's
 shop transaction before posting any credit. Replay requires the same
 actor, basket, three tender amounts and customer. Keep the original
-label and ID out of receipts. Only the amount endpoint accepts credit
-until item checkout and its return handling are ready.
+label and ID out of receipts. The item endpoint accepts full or partial
+credit and returns the original sale ID. Payment-only returns are blocked
+on these sales by the service and the database, even when the proposed
+refund fits the paid share. A future return must reconcile the debt
+and any refund in the same transaction.
 
 The database checks all three shares against the discounted total.
 Debit the actual amounts received and the unpaid receivable separately.

@@ -4174,3 +4174,31 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   with both customer and positive credit, reject short tenders and
   foreign customers and prove exact retries create one debt and stock
   issue. Then wire checkout. Debt-adjusting returns remain open.
+
+## 2027-01-02 · T8 · Owner item credit through the sales API
+
+- Reconciled 8c0ab4c and its downloaded tree. Both hosted jobs passed
+  on 3e20bd6 after the Android retry. The original timeout remains
+  unexplained. No CI setting or retry guard changed.
+- The restricted sales.http_checks suite first failed two assertions.
+  Valid owner credit and attendant credit both returned 400. Reused the
+  exact field-set check for both kinds of sale. An owner must name a
+  shop customer and an explicit positive credit share. Rechecked the
+  diff against the pricing and posting services. Neither a shortfall
+  nor a supplied total can create a debt automatically.
+- Reran 32 focused PostgreSQL tests. Checked absent credentials, other
+  shops, wrong role, malformed shares, full credit, changed replays,
+  private receipts and a 409 for the payment-only return operation.
+  Fresh migrate, makemigrations --check --dry-run, 59 account and
+  212 restricted tests passed. No migration, route or dependency added.
+- In a disposable test with fake SMS, submitted 50 synthetic discounted
+  Flutter baskets to Django's session-authenticated test client. Missing
+  CSRF was rejected. Every one-cent mismatch failed. Two submissions
+  per valid basket yielded 50 debts, 50 journals and 50 stock movements.
+  Flutter decoded all 50 receipts with matching shares and quantities.
+- Clean make check passed 86 tests, 537 subtests, 347 Flutter tests,
+  web build, lint, strict types, deployment checks and local security
+  scans. Rechecked docs and secrets after logging. Daybreak unavailable.
+- Next reconcile CI and finish the owner item checkout in both languages.
+  Verify lost-response retries, exact credit previews, staff exclusion
+  and lock clearing before tackling credit returns.

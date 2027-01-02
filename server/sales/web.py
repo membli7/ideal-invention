@@ -26,33 +26,44 @@ def _cents(raw: object) -> int:
     return int(raw)
 
 
-def _amount(user: User, shop: UUID, key: UUID, data: Payload) -> UUID:
-    paid_fields = {"amount_cents", "cash_cents", "mpesa_cents"}
+def _tender(data: Payload, field: str) -> tuple[int, int, int, UUID | None]:
+    paid_fields = {field, "cash_cents", "mpesa_cents"}
     on_credit = data.keys() == paid_fields | {"credit_cents", "customer_id"}
     if not on_credit and data.keys() != paid_fields:
         raise ValueError
+    return (
+        _cents(data["cash_cents"]),
+        _cents(data["mpesa_cents"]),
+        _cents(data["credit_cents"]) if on_credit else 0,
+        request_uuid(data["customer_id"]) if on_credit else None,
+    )
+
+
+def _amount(user: User, shop: UUID, key: UUID, data: Payload) -> UUID:
+    cash, mpesa, credit, customer = _tender(data, "amount_cents")
     return record_amount(
         user,
         shop,
         key,
         _cents(data["amount_cents"]),
-        cash=_cents(data["cash_cents"]),
-        mpesa=_cents(data["mpesa_cents"]),
-        credit=_cents(data["credit_cents"]) if on_credit else 0,
-        customer_id=request_uuid(data["customer_id"]) if on_credit else None,
+        cash=cash,
+        mpesa=mpesa,
+        credit=credit,
+        customer_id=customer,
     )
 
 
 def _items(user: User, shop: UUID, key: UUID, data: Payload) -> UUID:
-    if data.keys() != {"lines", "cash_cents", "mpesa_cents"}:
-        raise ValueError
+    cash, mpesa, credit, customer = _tender(data, "lines")
     return record_items(
         user,
         shop,
         key,
         data["lines"],
-        cash=_cents(data["cash_cents"]),
-        mpesa=_cents(data["mpesa_cents"]),
+        cash=cash,
+        mpesa=mpesa,
+        credit=credit,
+        customer_id=customer,
     )
 
 

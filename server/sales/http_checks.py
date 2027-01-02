@@ -16,6 +16,8 @@ from catalog.creation import create_product
 from catalog.creation_checks import details
 from customers.credit import create_customer
 from customers.models import DebtEntry
+from ledger.models import JournalRecord
+from purchases.models import StockMovement
 from shops.changes import change_staff
 from shops.creation import create_shop
 from shops.permissions import Action
@@ -291,6 +293,108 @@ class SaleHttpTests(SimpleTestCase):
         self.assertEqual(self.post(body, self.outside).status_code, 404)
         revoke_access(self.attendant)
         self.assertEqual(self.post(body, self.attendant).status_code, 401)
+
+    def item_credit_body(self) -> dict[str, object]:
+        self.path = f"/shops/{self.shop}/sales/items"
+        product = create_product(self.owner, self.shop, details())
+        customer = create_customer(self.owner, self.shop, uuid4(), "Private")
+        return {
+            "request_id": str(uuid4()),
+            "lines": [
+                {
+                    "product_id": str(product),
+                    "unit": "kg",
+                    "quantity_thousandths": "1000",
+                    "discount_cents": "0",
+                }
+            ],
+            "cash_cents": "1275",
+            "mpesa_cents": "125",
+            "credit_cents": "1150",
+            "customer_id": str(customer),
+        }
+
+    def test_item_credit_scope_and_strict_tender(self) -> None:
+        body = self.item_credit_body()
+        second = create_shop(self.owner, uuid4(), "Other")
+        foreign = create_customer(self.owner, second, uuid4(), "Private")
+        for token, customer, expected in (
+            (None, body["customer_id"], 401),
+            (self.attendant, body["customer_id"], 403),
+            (self.attendant, str(foreign), 403),
+            (self.outside, body["customer_id"], 404),
+            (self.token, str(foreign), 404),
+            (self.token, str(uuid4()), 404),
+        ):
+            denied = self.post({**body, "customer_id": customer}, token)
+            self.assertEqual((denied.status_code, denied.content), (expected, b""))
+        for field in ("customer_id", "credit_cents"):
+            missing = {k: v for k, v in body.items() if k != field}
+            self.assertEqual(self.post(missing, self.token).status_code, 400)
+        for change in (
+            {"customer_id": None},
+            {"customer_id": "bad"},
+            {"credit_cents": "0", "mpesa_cents": "1275"},
+            {"credit_cents": "01150"},
+            {"credit_cents": "1151"},
+            {"credit_cents": "1149"},
+            {"credit_cents": 1150},
+            {"credit_cents": True},
+            {"amount_cents": "2550"},
+        ):
+            with self.subTest(change=change):
+                self.assertEqual(
+                    self.post({**body, **change}, self.token).status_code, 400
+                )
+        with shop_scope(self.owner, self.shop, Action.MANAGE_CREDIT):
+            self.assertFalse(Sale.objects.filter(shop_id=self.shop).exists())
+            self.assertFalse(DebtEntry.objects.filter(shop_id=self.shop).exists())
+        full = {**body, "cash_cents": "0", "mpesa_cents": "0", "credit_cents": "2550"}
+        self.assertEqual(self.post(full, self.token).status_code, 201)
+
+    def test_item_credit_replay_receipt_and_refund_guard(self) -> None:
+        body = self.item_credit_body()
+        sale = body["request_id"]
+        for _ in range(2):
+            response = self.post(body, self.token)
+            self.assertEqual(response.status_code, 201)
+            self.assertEqual(response.json(), {"id": sale})
+            self.assertIn("no-store", response["Cache-Control"])
+        alternate = create_customer(self.owner, self.shop, uuid4(), "Private")
+        for change in (
+            {"customer_id": str(alternate)},
+            {"cash_cents": "1276", "credit_cents": "1149"},
+        ):
+            self.assertEqual(self.post({**body, **change}, self.token).status_code, 409)
+        root = f"/shops/{self.shop}/sales/"
+        receipt = self.client.get(
+            root + f"receipts/{sale}",
+            secure=True,
+            HTTP_AUTHORIZATION="Bearer " + self.token,
+        )
+        self.assertEqual(receipt.status_code, 200)
+        self.assertEqual(receipt.json()["kind"], "item_credit")
+        self.assertEqual(receipt.json()["credit_cents"], "1150")
+        self.assertNotIn(str(body["customer_id"]).encode(), receipt.content)
+        self.assertNotIn(b"Private", receipt.content)
+        refund = {
+            "request_id": str(uuid4()),
+            "sale_id": sale,
+            "product_id": receipt.json()["lines"][0]["product_id"],
+            "quantity_thousandths": "500",
+            "cash_cents": "1275",
+            "mpesa_cents": "0",
+            "disposition": "resalable",
+        }
+        denied = self.post(refund, self.token, path=root + "returns")
+        self.assertEqual((denied.status_code, denied.content), (409, b""))
+        with shop_scope(self.owner, self.shop, Action.MANAGE_CREDIT):
+            debt = DebtEntry.objects.get(shop_id=self.shop)
+            self.assertEqual(str(debt.customer_id), body["customer_id"])
+            self.assertEqual(debt.cents, 1150)
+            self.assertEqual(Sale.objects.filter(shop_id=self.shop).count(), 1)
+            self.assertEqual(JournalRecord.objects.filter(shop_id=self.shop).count(), 1)
+            self.assertEqual(StockMovement.objects.filter(shop_id=self.shop).count(), 1)
 
     def test_reject_item_injection_and_ambiguous_json(self) -> None:
         self.path = f"/shops/{self.shop}/sales/items"
