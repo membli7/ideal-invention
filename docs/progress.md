@@ -4267,3 +4267,42 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   return journal allows five entries and this case needs six. Verify
   balanced posting, concurrent retries, rollback, shop isolation and
   migration safety before opening any credit return path. T8 is open.
+
+## 2027-01-02 · T8 · Atomic credit returns under the application login
+
+- Reread all three project files at 9433dcf. Reconciled hosted check
+  and Android success for 62ad361, 2c8c271 and 9433dcf after retry.
+  Require one owner-authorized reduction, stock change when resalable,
+  balanced journal and audit on concurrent retry. Keep receipts immutable.
+- Added a link from the return to the original debt. Deduct outstanding
+  credit first across all lines. Repayments come later at T13. Recheck
+  allocation in PostgreSQL, limit six entries to valid journal shapes
+  and keep the payment-only path closed to credit. No new public route.
+- Isolated PostgreSQL 19 with synthetic fixtures. Restricted Django
+  sales.credit_return_checks first failed on the missing service, then
+  on the database rules. 29 focused tests passed after implementation.
+  The full suite caught Django collecting related objects before DELETE.
+  Added a failing linked-debt case. Left deletion to PostgreSQL with
+  its FK and unchanged grants. Both empty and linked deletes now fail
+  at the database as required. No test or rule removed.
+- manage.py makemigrations --check --dry-run and migrate passed.
+  manage.py test accounts passed 59 tests. The check_services.sh
+  restricted suite passed 217. Upgraded a prior schema with sales
+  and a paid refund, reversed both migrations and upgraded again.
+  Old paid replay and new posting passed. Reverse migration refused
+  to discard a credit return and preserved the debt and journal.
+- Seed 20270102 split 1 kg into 100 partial returns, each submitted
+  twice. All cumulative quantities and valuations matched independent
+  Decimal half-up calculations. Exactly 100 reductions or linked returns,
+  movements and audit events. 2500 cents reconciled to 1500 receivable,
+  400 cash and 600 M-Pesa, restoring 101 cents of inventory.
+- Reviewed staged changes, RLS, trigger privileges, journal totals,
+  checkout tree and reverse guard. Clean make check passed 91 tests,
+  585 subtests, 354 Flutter tests, web build, static checks, deployment
+  settings and local security scans. Rechecked docs, Gitleaks and
+  git diff --check with this entry. Daybreak reported credits_exhausted.
+  No release, device timing, fluent review or credit return UI verified.
+- Next reconcile hosted CI and test the existing owner returns API
+  with explicit debt_reduction_cents, including zero. Reject payment-only
+  credit retries and check actual cash and M-Pesa amounts. Then provide
+  an owner preview and confirmation in both languages. T8 remains open.

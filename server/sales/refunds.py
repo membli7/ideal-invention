@@ -19,7 +19,7 @@ from shops.scope import ShopNotVisible, shop_scope
 
 from .models import ItemReturn, SaleLine
 from .restock import plan_restock
-from .returns import allocate_return
+from .returns import allocate_return, plan_credit_return
 from .snapshots import locked_snapshots
 
 
@@ -53,6 +53,38 @@ def record_resalable_return(
     )
 
 
+def record_credit_return(
+    user: User,
+    shop_id: UUID,
+    key: UUID,
+    line_id: UUID,
+    quantity: Decimal,
+    *,
+    resalable: bool,
+    cash: int,
+    mpesa: int,
+    reduction: int,
+) -> UUID:
+    """The supplied debt reduction must match the locked receipt exactly."""
+    if (
+        type(reduction) is not int
+        or not 0 <= reduction < 2**63
+        or type(resalable) is not bool
+    ):
+        raise ValueError
+    return _record(
+        user,
+        shop_id,
+        key,
+        line_id,
+        quantity,
+        cash=cash,
+        mpesa=mpesa,
+        resalable=resalable,
+        reduction=reduction,
+    )
+
+
 def _record(
     user: User,
     shop_id: UUID,
@@ -61,6 +93,7 @@ def _record(
     quantity: Decimal,
     *,
     resalable: bool,
+    reduction: int | None = None,
     cash: int = 0,
     mpesa: int = 0,
 ) -> UUID:
@@ -101,7 +134,8 @@ def _record(
                 previous.quantity,
                 previous.cash_cents,
                 previous.mpesa_cents,
-            ) != (resalable, actor.pk, line_id, quantity, cash, mpesa):
+                previous.debt_cents if previous.debt_id is not None else None,
+            ) != (resalable, actor.pk, line_id, quantity, cash, mpesa, reduction):
                 raise RequestConflict
             return key
         line = (
@@ -112,8 +146,8 @@ def _record(
         )
         if line is None:
             raise ShopNotVisible
-        # The payment-only flow cannot reverse the original receivable.
-        if line.sale.credit_cents:
+        sale = line.sale
+        if bool(sale.credit_cents) != (reduction is not None):
             raise RequestConflict
         prior = returns.filter(line_id=line_id).aggregate(
             total=Sum("quantity", default=Decimal(0))
@@ -121,7 +155,23 @@ def _record(
         share = allocate_return(
             line.quantity, line.revenue_cents, line.cost_cents, prior["total"], quantity
         )
-        if share.refund_cents != cash + mpesa:
+        if reduction is not None:
+            used = returns.filter(debt_id=sale.pk).aggregate(
+                debt=Sum("debt_cents", default=0),
+                cash=Sum("cash_cents", default=0),
+                mpesa=Sum("mpesa_cents", default=0),
+            )
+            settlement = plan_credit_return(
+                share.refund_cents,
+                outstanding=sale.credit_cents - used["debt"],
+                cash_left=sale.cash_cents - used["cash"],
+                mpesa_left=sale.mpesa_cents - used["mpesa"],
+                cash=cash,
+                mpesa=mpesa,
+            )
+            if settlement.debt_reduction != reduction:
+                raise ValueError
+        elif share.refund_cents != cash + mpesa:
             raise ValueError
         plan = None
         if resalable:
@@ -147,6 +197,8 @@ def _record(
                 shop_id=shop_id,
                 actor=actor,
                 line=line,
+                debt_id=sale.pk if reduction is not None else None,
+                debt_cents=reduction if reduction is not None else 0,
                 resalable=resalable,
                 quantity=quantity,
                 cash_cents=cash,

@@ -100,7 +100,7 @@ class JournalRecord(models.Model):
                     event="return",
                     previous__isnull=True,
                     source_id=models.F("id"),
-                    line_count__in=(2, 3, 4, 5),
+                    line_count__in=(2, 3, 4, 5, 6),
                 ),
                 name="ledger_journal_shape",
             ),

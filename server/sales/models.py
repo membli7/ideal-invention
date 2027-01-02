@@ -7,7 +7,7 @@ from uuid import UUID
 from django.db import models
 
 from catalog.models import Product
-from customers.models import Customer
+from customers.models import Customer, DebtEntry
 from shops.models import Membership, Shop
 
 
@@ -173,6 +173,14 @@ class ItemReturn(models.Model):
     line: models.ForeignKey[SaleLine, SaleLine] = models.ForeignKey(
         SaleLine, on_delete=models.PROTECT
     )
+    # A credit return is also the immutable reduction against its sale's debt.
+    # Keep the link even if previous returns already cleared that debt.
+    # Leave DELETE to PostgreSQL. Its FK and grants apply even on empty queries.
+    debt_id: UUID | None
+    debt: models.ForeignKey[DebtEntry | None, DebtEntry | None] = models.ForeignKey(
+        DebtEntry, null=True, on_delete=models.DO_NOTHING
+    )
+    debt_cents: models.BigIntegerField[int, int] = models.BigIntegerField(default=0)
     resalable: models.BooleanField[bool, bool] = models.BooleanField(default=False)
     # Set by the database only for resalable goods, after locking the receipt.
     returned_before: models.DecimalField[Decimal | None, Decimal | None] = (
@@ -192,6 +200,11 @@ class ItemReturn(models.Model):
 
     class Meta:
         constraints = (
+            models.CheckConstraint(
+                condition=models.Q(debt_cents=0)
+                | models.Q(debt__isnull=False, debt_cents__gt=0),
+                name="return_debt_link",
+            ),
             models.CheckConstraint(
                 condition=models.Q(
                     quantity__gt=0,

@@ -444,3 +444,31 @@ to credit sales. Before enabling them, require an append-only reduction
 tied to the original debt, stock and journal updates in one transaction,
 plus database enforcement and replay tests. T13 must account for any
 repayments before computing the outstanding amount and refund limits.
+
+## T8 · Posting an item return against credit
+
+Use the append-only return as the debt reduction. Its debt reference
+is the original sale ID. The database checks the customer, shop and
+original amount against that debt. Keep the link even for a zero
+reduction after earlier returns. The original debt and receipt stay
+unchanged. For this sale, subtract the sum of linked reductions from
+the original debt to find the unpaid amount before repayments.
+
+The owner must confirm the exact reduction and the actual money out.
+Recheck the remaining amounts across every line under the receipt lock.
+A replay must match the original disposition, quantity, reduction and
+payments. An old payment-only request cannot replay a credit return.
+
+Debit sales returns and credit receivables for the debt reduction
+and the respective payment accounts for amounts refunded. For resalable
+goods with known cost, debit inventory and credit COGS as for paid
+returns. Omit zero amounts. This can require six entries. Retain the
+audit event even if no journal is needed. A failed post rolls back
+the reduction, stock, ledger and audit event together.
+
+The service and database enforce these rules independently. PostgreSQL
+[trigger order](https://www.postgresql.org/docs/19/sql-createtrigger.html)
+puts receipt validation before the stock allocation snapshot. The
+[insert policy](https://www.postgresql.org/docs/19/sql-createpolicy.html)
+keeps the paid and credit paths separate. A reverse migration must
+refuse to discard a recorded credit return.
