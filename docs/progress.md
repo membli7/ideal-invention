@@ -4146,3 +4146,31 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   Validate a service check and restrictive insert policy before exposing
   any credit input to the items endpoint. Then test strict owner-only
   item credit writes and checkout. Debt-aware returns remain open.
+
+## 2027-01-02 · T8 · Protect credit sales from payment-only refunds
+
+- Read AGENTS.md, task.md and this log. Verified main at 3e20bd6
+  against its downloaded tree. Both jobs passed on bfbefea after
+  retry. Project checks passed on 3e20bd6. Android timed out attaching
+  to the VM service before restart prepare. Retried the failed job.
+- Rebuilt the disposable toolchain and restored the regression tests
+  after workspace cleanup. Under shop_app, sales.return_checks failed
+  three assertions. Returning half a 2,550-cent mixed sale for the
+  1,275 cents paid was accepted by both dispositions and direct insert.
+  The payment-only service now rejects any sale with original credit.
+  Migration 0009 adds a restrictive insert policy scoped to the line,
+  sale and shop. It leaves historical entries and exact retries intact.
+- Reviewed the diff. Tested on checksum-verified PostgreSQL 19.0 over
+  isolated loopback. manage.py makemigrations --check --dry-run, migrate,
+  23 focused, 59 account and 210 restricted tests passed. Migrated an
+  existing paid sale, return and mixed credit sale from 0008 to 0009,
+  back to 0008 and up again. The old return replayed once, a second
+  paid return succeeded and a blocked refund left the debt unchanged.
+- git diff --check and clean make check passed 86 tests, 537 subtests,
+  347 Flutter tests, web build, strict types, deployment checks and local
+  security scans. No new dependency, public route or localized text.
+  Daybreak usage_get returned credits_exhausted. No external scan.
+- Next reconcile hosted jobs. Test owner-only item credit HTTP requests
+  with both customer and positive credit, reject short tenders and
+  foreign customers and prove exact retries create one debt and stock
+  issue. Then wire checkout. Debt-adjusting returns remain open.

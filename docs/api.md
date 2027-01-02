@@ -546,6 +546,9 @@ POST `/shops/{shop_id}/sales/returns` requires an active owner. Send JSON
 up to 2,048 bytes, without query fields. Authenticate using the existing
 browser or Android flow. Use a fresh UUIDv4 `request_id` per operation
 and retry with the identical body. The response contains only `id`.
+Only fully paid original sales are eligible. An `item_credit` sale
+returns 409 even if the proposed refund fits the paid share. This
+operation cannot reverse a customer debt.
 
 - Use the original `sale_id` and `product_id` UUIDs from an item receipt.
 - Provide positive `quantity_thousandths` and nonnegative `cash_cents`

@@ -7,11 +7,14 @@ from unittest import TestCase
 from uuid import UUID, uuid4
 
 from django.db import IntegrityError, ProgrammingError, connections, transaction
+from psycopg.errors import InsufficientPrivilege
 
 from audit.models import AuditEvent
 from catalog.changes import change_product
 from catalog.creation import create_product
 from catalog.creation_checks import details
+from customers.credit import create_customer
+from customers.models import DebtEntry
 from ledger.models import JournalRecord, LedgerEntry
 from purchases.models import StockMovement
 from purchases.orders import place_order
@@ -23,7 +26,7 @@ from shops.scope import ShopNotVisible, shop_scope
 
 from .models import ItemReturn, SaleLine
 from .posting import record_items
-from .refunds import record_discarded_return
+from .refunds import record_discarded_return, record_resalable_return
 
 
 class ReturnTests(TestCase):
@@ -51,6 +54,52 @@ class ReturnTests(TestCase):
         return record_discarded_return(
             OWNER, FIRST, key, self.line, Decimal("0.5"), cash=1000, mpesa=251
         )
+
+    def mixed_credit_line(self) -> SaleLine:
+        customer = create_customer(OWNER, FIRST, uuid4(), "Buyer")
+        item = {
+            "product_id": str(self.product),
+            "unit": "kg",
+            "quantity_thousandths": "1000",
+            "discount_cents": "0",
+        }
+        key = record_items(
+            OWNER, FIRST, uuid4(), [item], cash=1275, credit=1275, customer_id=customer
+        )
+        with shop_scope(OWNER, FIRST, Action.MANAGE_LEDGER):
+            return SaleLine.objects.get(shop_id=FIRST, sale_id=key)
+
+    def test_paid_refunds_reject_mixed_credit(self) -> None:
+        # Half of this line fits the paid tender exactly, even though the
+        # original sale has a receivable. No debt reversal is available yet.
+        for operation in (record_discarded_return, record_resalable_return):
+            line = self.mixed_credit_line()
+            with (
+                self.subTest(operation=operation.__name__),
+                self.assertRaises(RequestConflict),
+            ):
+                operation(OWNER, FIRST, uuid4(), line.pk, Decimal("0.5"), cash=1275)
+
+    def test_direct_refund_insert_rejects_mixed_credit(self) -> None:
+        line = self.mixed_credit_line()
+        with shop_scope(OWNER, FIRST, Action.MANAGE_LEDGER) as actor:
+            with self.assertRaises(ProgrammingError) as denied, transaction.atomic():
+                ItemReturn.objects.create(
+                    id=uuid4(),
+                    shop_id=FIRST,
+                    actor=actor,
+                    line=line,
+                    quantity=Decimal("0.5"),
+                    cash_cents=1275,
+                    mpesa_cents=0,
+                    cost_cents=51,
+                )
+            self.assertIsInstance(denied.exception.__cause__, InsufficientPrivilege)
+            self.assertFalse(
+                ItemReturn.objects.filter(shop_id=FIRST, line_id=line.pk).exists()
+            )
+            debt = DebtEntry.objects.get(shop_id=FIRST, pk=line.sale_id)
+            self.assertEqual(debt.cents, 1275)
 
     def test_original_values_replay_residual_and_no_restock(self) -> None:
         change_product(

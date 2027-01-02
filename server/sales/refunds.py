@@ -104,9 +104,17 @@ def _record(
             ) != (resalable, actor.pk, line_id, quantity, cash, mpesa):
                 raise RequestConflict
             return key
-        line = SaleLine.objects.filter(shop_id=shop_id, pk=line_id).first()
+        line = (
+            SaleLine.objects.filter(shop_id=shop_id, pk=line_id, sale__shop_id=shop_id)
+            .select_related("sale")
+            .defer("sale__items", "sale__receipt_lines")
+            .first()
+        )
         if line is None:
             raise ShopNotVisible
+        # The payment-only flow cannot reverse the original receivable.
+        if line.sale.credit_cents:
+            raise RequestConflict
         prior = returns.filter(line_id=line_id).aggregate(
             total=Sum("quantity", default=Decimal(0))
         )
