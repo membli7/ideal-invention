@@ -5,6 +5,7 @@ import '../accounts/login_challenge.dart';
 import '../purchases/quantity.dart';
 import '../shell/cents.dart';
 import 'item_return.dart';
+import 'credit_preview.dart';
 import 'receipt.dart';
 
 class ReturnPanel extends StatefulWidget {
@@ -13,12 +14,14 @@ class ReturnPanel extends StatefulWidget {
     required this.receipt,
     required this.line,
     required this.post,
+    this.previewReturn,
     required this.onBack,
     required this.onNew,
     required this.onDenied,
   });
   final SaleReceipt receipt;
   final ReceiptLine line;
+  final PreviewLoader? previewReturn;
   final Future<void> Function(ItemReturn) post;
   final VoidCallback onBack, onNew;
   final ValueChanged<AuthFailure> onDenied;
@@ -27,7 +30,16 @@ class ReturnPanel extends StatefulWidget {
   State<ReturnPanel> createState() => _ReturnState();
 }
 
-enum _Stage { editing, invalid, sending, uncertain, conflict, saved }
+enum _Stage {
+  loading,
+  unavailable,
+  editing,
+  invalid,
+  sending,
+  uncertain,
+  conflict,
+  saved,
+}
 
 class _ReturnState extends State<ReturnPanel> {
   final _quantity = TextEditingController();
@@ -35,6 +47,40 @@ class _ReturnState extends State<ReturnPanel> {
   final _mpesa = TextEditingController();
   Disposition? _choice;
   ItemReturn? _pending;
+  CreditPreview? _preview;
+
+  void _clearPreview() {
+    _preview = null;
+    _cash.clear();
+    _mpesa.clear();
+    _choice = null;
+    _stage = _Stage.editing;
+  }
+
+  Future<void> _review() async {
+    final load = widget.previewReturn;
+    if (load == null || _stage == _Stage.loading) return;
+    FocusScope.of(context).unfocus();
+    setState(() => _stage = _Stage.loading);
+    try {
+      final query = PreviewQuery(widget.receipt, widget.line, _quantity.text);
+      final result = await load(query);
+      if (!mounted) return;
+      setState(() {
+        _preview = result;
+        _stage = _Stage.editing;
+      });
+    } on Exception catch (error) {
+      if (!mounted) return;
+      if (error is AuthFailure &&
+          const {401, 403, 404}.contains(error.status)) {
+        widget.onDenied(error);
+        return;
+      }
+      setState(() => _stage = _Stage.unavailable);
+    }
+  }
+
   _Stage _stage = _Stage.editing;
 
   @override
@@ -57,6 +103,7 @@ class _ReturnState extends State<ReturnPanel> {
         widget.line,
         kind,
         quantity: _quantity.text,
+        preview: _preview,
         cash: _cash.text,
         mpesa: _mpesa.text,
       );
@@ -79,6 +126,7 @@ class _ReturnState extends State<ReturnPanel> {
         if (!retry && const {400, 413, 415}.contains(error.status)) {
           setState(() {
             _pending = null;
+            if (_preview != null) _clearPreview();
             _stage = _Stage.invalid;
           });
           return;
@@ -103,10 +151,16 @@ class _ReturnState extends State<ReturnPanel> {
     final l = AppLocalizations.of(context)!;
     final line = widget.line;
     final pending = _pending;
+    final quote = _preview;
+    final credit = widget.receipt.credit > BigInt.zero;
+    String money(BigInt value) => l.kesAmount(formatStockCents(value));
     final blocked = _stage == _Stage.uncertain || _stage == _Stage.sending;
     return Scaffold(
       appBar: AppBar(
-        title: Text(l.returnItem, overflow: TextOverflow.ellipsis),
+        title: Text(
+          credit ? l.creditReturn : l.returnItem,
+          overflow: TextOverflow.ellipsis,
+        ),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           tooltip: MaterialLocalizations.of(context).backButtonTooltip,
@@ -128,12 +182,43 @@ class _ReturnState extends State<ReturnPanel> {
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                   Text(
-                    '${showQuantity(pending?.thousandths ?? line.thousandths, line.unit)} · ${l.kesAmount(formatStockCents(pending?.refundCents ?? line.revenue))}',
+                    '${showQuantity(pending?.thousandths ?? quote?.query.units.toInt() ?? line.thousandths, line.unit)} · ${l.kesAmount(formatStockCents(pending?.refundCents ?? (quote == null ? line.revenue : quote.debt + quote.payout)))}',
                   ),
                   const SizedBox(height: 12),
-                  if (pending == null) ...[
+                  if (credit && quote == null) ...[
+                    if (_stage == _Stage.loading)
+                      const LinearProgressIndicator()
+                    else ...[
+                      _field(_quantity, '${l.purchaseQuantity} (${line.unit})'),
+                      if (_stage == _Stage.unavailable ||
+                          _stage == _Stage.invalid)
+                        Text(l.previewFailed),
+                      FilledButton(
+                        onPressed: _review,
+                        child: Text(l.previewReturn),
+                      ),
+                    ],
+                  ],
+                  if (quote != null) ...[
+                    Text(l.debtReduced(money(quote.debt))),
+                    Text(l.moneyBack(money(quote.payout))),
+                    if (pending == null) ...[
+                      Text(
+                        l.returnLimits(
+                          money(quote.cashLimit),
+                          money(quote.mpesaLimit),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () => setState(_clearPreview),
+                        child: Text(l.changeReturn),
+                      ),
+                    ],
+                  ],
+                  if (pending == null && (!credit || quote != null)) ...[
                     Text(l.returnHelp),
-                    _field(_quantity, '${l.purchaseQuantity} (${line.unit})'),
+                    if (!credit)
+                      _field(_quantity, '${l.purchaseQuantity} (${line.unit})'),
                     _field(_cash, l.returnCash),
                     _field(_mpesa, l.returnMpesa),
                     const SizedBox(height: 12),
@@ -164,7 +249,7 @@ class _ReturnState extends State<ReturnPanel> {
                       onPressed: _submit,
                       child: Text(l.returnRecord),
                     ),
-                  ] else ...[
+                  ] else if (pending != null) ...[
                     Text(
                       _choice == Disposition.resalable
                           ? l.returnStock

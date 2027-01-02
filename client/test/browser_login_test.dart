@@ -731,12 +731,44 @@ void main() {
       );
       expect(find.text(sw ? 'Rudisha bidhaa' : 'Return item'), findsNothing);
     });
-    testWidgets('item credit receipt withholds return controls sw=$sw', (
-      t,
-    ) async {
+    testWidgets('credit receipt previews debt separately sw=$sw', (t) async {
       signedIn = true;
       const id = 'a9123456-1234-4234-8234-123456789abc';
+      final writes = <String>[];
+      var reads = 0;
       shops = (r) async {
+        if (r.url.path.endsWith('/sales/returns')) {
+          expect(r.method, 'POST');
+          writes.add(r.body);
+          if (writes.length == 1) return http.Response('', 503);
+          return http.Response(
+            jsonEncode({'id': jsonDecode(r.body)['request_id']}),
+            201,
+            headers: {'content-type': 'application/json'},
+          );
+        }
+        if (r.url.path.contains('/return-preview/')) {
+          reads++;
+          expect(r.method, 'GET');
+          expect(
+            r.url.path,
+            '/shops/${current["id"]}/sales/receipts/$id/return-preview/${current["id"]}',
+          );
+          expect(r.url.queryParameters, {'quantity_thousandths': '1000'});
+          return http.Response(
+            jsonEncode({
+              'sale_id': id,
+              'product_id': current['id'],
+              'quantity_thousandths': '1000',
+              'debt_reduction_cents': '350',
+              'refund_cents': '300',
+              'cash_limit_cents': '100',
+              'mpesa_limit_cents': '200',
+            }),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }
         if (r.url.path == '/shops') return page('Demo');
         if (r.url.path.endsWith('/products'))
           return productList(owner: true, hint: '1');
@@ -793,6 +825,43 @@ void main() {
         findsOneWidget,
       );
       expect(find.text(sw ? 'Rudisha bidhaa' : 'Return item'), findsNothing);
+      await tap(t, sw ? 'Rejesha bidhaa ya mkopo' : 'Return credit item');
+      await t.enterText(find.byType(TextField).first, '1');
+      await tap(t, sw ? 'Kagua marejesho' : 'Preview return');
+      expect(reads, 1);
+      expect(writes, isEmpty);
+      expect(
+        find.text(
+          sw ? 'Punguzo la deni · KES 3.50' : 'Debt reduction · KES 3.50',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          sw ? 'Pesa za kurejesha · KES 3.00' : 'Money to refund · KES 3.00',
+        ),
+        findsOneWidget,
+      );
+      await tap(t, sw ? 'Rudisha kwenye stoo' : 'Return to stock');
+      await t.enterText(find.byType(TextField).last, '2');
+      final record = sw ? 'Hifadhi bidhaa iliyorudishwa' : 'Record return';
+      await tap(t, record);
+      expect(writes, isEmpty);
+      await t.enterText(find.byType(TextField).first, '1');
+      await tap(t, record);
+      expect(writes.length, 1);
+      final sent = jsonDecode(writes.single) as Map<String, dynamic>;
+      expect(sent['debt_reduction_cents'], '350');
+      expect(sent['cash_cents'], '100');
+      expect(sent['mpesa_cents'], '200');
+      expect(sent['disposition'], 'resalable');
+      await tap(t, sw ? 'Jaribu tena' : 'Try again');
+      expect(writes, [writes.first, writes.first]);
+      expect(reads, 1);
+      expect(
+        find.text(sw ? 'Bidhaa iliyorudishwa imehifadhiwa' : 'Return recorded'),
+        findsOneWidget,
+      );
     });
     testWidgets('older receipt from another shop is hidden sw=$sw', (t) async {
       signedIn = true;

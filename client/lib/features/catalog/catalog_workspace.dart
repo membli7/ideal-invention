@@ -11,6 +11,7 @@ import '../sales/credit_customers.dart';
 import '../sales/amount_sale.dart';
 import '../sales/item_return.dart';
 import '../sales/item_sale.dart';
+import '../sales/credit_preview.dart';
 import '../sales/receipt.dart';
 import 'catalog_imports.dart';
 import 'csv_workspace.dart';
@@ -33,6 +34,7 @@ final class CatalogWorkspace {
     this.postAmount,
     this.postItems,
     this.postReturn,
+    this.previewReturn,
     this.receipt,
     this.deliveries,
     this.assignments,
@@ -47,6 +49,7 @@ final class CatalogWorkspace {
   final Future<void> Function(OpeningWrite)? postOpening;
   final Future<void> Function(AmountSale)? postAmount;
   final Future<void> Function(ItemSale)? postItems;
+  final PreviewLoader? previewReturn;
   final Future<void> Function(ItemReturn)? postReturn;
   final Future<SaleReceipt> Function(ReceiptQuery)? receipt;
   final AssignmentDirectory? assignments;

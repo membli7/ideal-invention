@@ -4358,3 +4358,51 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   credit-return screen in en and sw. Confirm actual money separately,
   test retry identity and keep paid-only controls off credit receipts.
   T8 remains open.
+
+## 2027-01-02 · T8 · Review and confirm credit returns on Android and web
+
+- Verified e33ec62 on main by head and archive. Keep the original
+  paid-only controls blocked for credit sales. A separate owner action
+  must show the debt reduction, cash and M-Pesa limits and money to
+  refund before recording the actual split. Preserve the identical
+  operation on uncertain delivery. No money is sent.
+- Both localized browser widget tests initially failed at the missing
+  action. Added a bounded authenticated preview tied to the receipt,
+  product and quantity. Reject malformed or inconsistent responses.
+  Require the confirmed split, clear stale previews after rejection
+  and reuse the immutable request after a lost response.
+- flutter test --no-pub passed both focused widget tests and all five
+  item return tests, including the Android transport, a zero reduction,
+  identity mismatches and invalid limits. The extra coverage run in a
+  reused directory failed on a missing shader and stale generated sw
+  text. Confirmed the old label in generated output. Fresh setup and
+  flutter test --no-pub --coverage passed all 355 tests. Flutter sales
+  hit 992/1052 lines including 37/37 in the preview reader. No exclusions
+  added. Python trace of 90 sales tests hit 1111/1139 reported lines
+  including module entries, excluding tests and migrations.
+- Synthetic Django client against isolated PostgreSQL, application
+  login. Replayed each of 50 sales and 100 half returns. Exactly 150
+  journals balanced, all receipts unchanged and cash, M-Pesa and
+  receivable netted to zero. Initial POST p95 was 201530 microseconds
+  on this runner, excluding entry time and network. In ten races
+  between different keys for a single full return, only one posted
+  each time. Each left one stock movement, audit event and six entries.
+- Chromium launcher lacked its executable and a concurrent web test
+  compilation exited unexpectedly. Verified Debian metadata signatures
+  and package hashes and used a scratch Chromium 156 headless shell.
+  flutter test --no-pub --platform chrome passed all 12 focused quick
+  checkout and credit return cases in en and sw. Loopback only, mocked
+  HTTP, external fonts unavailable. No dependency added to the project.
+- Clean make check passed 91 tests, 594 subtests, 355 Flutter tests,
+  web build, deploy checks, strict types and local scans. Reviewed the
+  diff, receipt identity checks, owner-only wiring and replay handling.
+  Compared the checked tree against the index except progress, then
+  rechecked docs, Gitleaks and git diff --check. Hosted check passed
+  for b3bee2e, 17d216f and e33ec62. Android passed for b3bee2e and was
+  still running on the latter two at review. Daybreak credits exhausted.
+- Next reconcile the hosted checks on this head and pending Android
+  runs. Test invalidation of an in-flight credit return preview when
+  Android locks or membership is revoked. Verify no stale amount or
+  submit action survives reopening. Finish the T8 acceptance review
+  before T9. Physical sub-ten-second checkout and fluent Swahili review
+  remain unverified. New Swahili text is marked needs-review.

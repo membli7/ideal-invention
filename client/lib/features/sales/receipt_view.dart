@@ -17,9 +17,11 @@ class ReceiptView extends StatefulWidget {
     required this.load,
     required this.onDenied,
     this.onReturn,
+    this.creditReturns = false,
   });
   final void Function(SaleReceipt, ReceiptLine)? onReturn;
   final String shop;
+  final bool creditReturns;
 
   /// Null only when an owner is looking up a previous receipt.
   final SaleRequest? sale;
@@ -138,7 +140,13 @@ class _ReceiptState extends State<ReceiptView> {
                     if (row.discount > BigInt.zero)
                       Text('${l.saleDiscount} · ${money(row.discount)}'),
                     Text(money(row.revenue)),
-                    // The current return flow can only refund payments received.
+                    if (widget.onReturn != null &&
+                        data.credit > BigInt.zero &&
+                        widget.creditReturns)
+                      OutlinedButton(
+                        onPressed: () => widget.onReturn?.call(data, row),
+                        child: Text(l.creditReturn),
+                      ),
                     if (widget.onReturn != null && data.credit == BigInt.zero)
                       OutlinedButton(
                         onPressed: () => widget.onReturn?.call(data, row),

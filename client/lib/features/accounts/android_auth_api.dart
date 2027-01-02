@@ -23,6 +23,7 @@ import '../sales/amount_sale.dart';
 import '../sales/credit_customers.dart';
 import '../sales/item_return.dart';
 import '../sales/item_sale.dart';
+import '../sales/credit_preview.dart';
 import '../sales/receipt.dart';
 import '../shell/shop_page.dart';
 import 'android_vault.dart';
@@ -219,6 +220,16 @@ final class AndroidAuthApi {
   Future<RecipientPage> recipients(
     AndroidTokens current,
     RecipientQuery query,
+  ) async {
+    if (_ended) throw const AuthFailure();
+    final page = await query.read(_client, _origin, access: current.access);
+    if (_ended) throw const AuthFailure();
+    return page;
+  }
+
+  Future<CreditPreview> previewReturn(
+    AndroidTokens current,
+    PreviewQuery query,
   ) async {
     if (_ended) throw const AuthFailure();
     final page = await query.read(_client, _origin, access: current.access);

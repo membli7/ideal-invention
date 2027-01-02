@@ -12,6 +12,7 @@ import 'customer_picker.dart';
 import 'item_picker.dart';
 import 'item_return.dart';
 import 'item_sale.dart';
+import 'credit_preview.dart';
 import 'receipt.dart';
 import 'receipt_view.dart';
 import 'return_panel.dart';
@@ -27,6 +28,7 @@ class AmountPanel extends StatefulWidget {
     this.customers,
     this.postItems,
     this.postReturn,
+    this.previewReturn,
     this.receipt,
     required this.onBack,
     required this.onDenied,
@@ -35,6 +37,7 @@ class AmountPanel extends StatefulWidget {
   final CreditDirectory? customers;
   final Future<void> Function(AmountSale) post;
   final Future<void> Function(ItemSale)? postItems;
+  final PreviewLoader? previewReturn;
   final Future<void> Function(ItemReturn)? postReturn;
   final Future<ProductPage> Function(ProductQuery) load;
   final Future<SaleReceipt> Function(ReceiptQuery)? receipt;
@@ -197,6 +200,7 @@ class _AmountPanelState extends State<AmountPanel> {
         receipt: selected.$1,
         line: selected.$2,
         post: postReturn,
+        previewReturn: widget.previewReturn,
         onBack: () => setState(() => _returning = null),
         onNew: () => setState(_reset),
         onDenied: (error) {
@@ -284,6 +288,7 @@ class _AmountPanelState extends State<AmountPanel> {
                     shop: widget.shop,
                     sale: null,
                     load: loadReceipt,
+                    creditReturns: widget.previewReturn != null,
                     onReturn: (data, line) =>
                         setState(() => _returning = (data, line)),
                     onDenied: widget.onDenied,
@@ -422,6 +427,7 @@ class _AmountPanelState extends State<AmountPanel> {
                       shop: widget.shop,
                       sale: sale,
                       load: widget.receipt!,
+                      creditReturns: widget.previewReturn != null,
                       onReturn: postReturn == null
                           ? null
                           : (data, line) =>

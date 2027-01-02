@@ -1,5 +1,6 @@
 import 'package:uuid/uuid.dart';
 
+import 'credit_preview.dart';
 import 'receipt.dart';
 import 'sale_values.dart';
 
@@ -14,12 +15,23 @@ final class ItemReturn {
     required String quantity,
     required String cash,
     required String mpesa,
+    CreditPreview? preview,
   }) {
     if (receipt.lines?.contains(line) != true) throw const FormatException();
     final units = saleQuantity(quantity);
     final sold = BigInt.from(line.thousandths);
     final notes = nonnegativeCents(cash), mobile = nonnegativeCents(mpesa);
-    final total = notes + mobile;
+    if ((receipt.credit > BigInt.zero) != (preview != null))
+      throw const FormatException();
+    if (preview != null &&
+        (preview.query.receipt != receipt ||
+            preview.query.line != line ||
+            preview.query.units != units ||
+            notes > preview.cashLimit ||
+            mobile > preview.mpesaLimit ||
+            notes + mobile != preview.payout))
+      throw const FormatException();
+    final total = notes + mobile + (preview?.debt ?? BigInt.zero);
     // The difference of two cumulative allocations is either the floor
     // or ceiling of this share. Only the server knows which applies.
     final numerator = line.revenue * units;
@@ -41,6 +53,7 @@ final class ItemReturn {
       'cash_cents': notes.toString(),
       'mpesa_cents': mobile.toString(),
       'disposition': disposition.name,
+      if (preview != null) 'debt_reduction_cents': preview.debt.toString(),
     });
   }
 

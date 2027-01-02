@@ -18,6 +18,7 @@ import '../sales/credit_customers.dart';
 import '../sales/amount_sale.dart';
 import '../sales/item_return.dart';
 import '../sales/item_sale.dart';
+import '../sales/credit_preview.dart';
 import '../sales/receipt.dart';
 import '../shell/shop_page.dart';
 import 'android_auth_api.dart';
@@ -153,6 +154,9 @@ final class AndroidSession implements LocalLock, PhoneLogin {
 
   Future<RecipientPage> recipients(RecipientQuery query) =>
       _withSession((tokens, _) => _api.recipients(tokens, query));
+
+  Future<CreditPreview> previewReturn(PreviewQuery query) =>
+      _withSession((tokens, _) => _api.previewReturn(tokens, query));
 
   Future<SaleReceipt> receipt(ReceiptQuery query) =>
       _withSession((tokens, _) => _api.receipt(tokens, query));

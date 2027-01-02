@@ -894,6 +894,34 @@
   "@receiptMissing": {
     "description": "needs-review"
   },
+  "creditReturn": "Rejesha bidhaa ya mkopo",
+  "@creditReturn": {
+    "description": "needs-review"
+  },
+  "previewReturn": "Kagua marejesho",
+  "@previewReturn": {
+    "description": "needs-review"
+  },
+  "debtReduced": "Punguzo la deni · {amount}",
+  "@debtReduced": {
+    "description": "needs-review"
+  },
+  "moneyBack": "Pesa za kurejesha · {amount}",
+  "@moneyBack": {
+    "description": "needs-review"
+  },
+  "returnLimits": "Taslimu hadi {cash} · M-Pesa hadi {mobile}",
+  "@returnLimits": {
+    "description": "needs-review"
+  },
+  "changeReturn": "Badili kiasi",
+  "@changeReturn": {
+    "description": "needs-review"
+  },
+  "previewFailed": "Imeshindikana kupata taarifa za marejesho. Hakiki kiasi kisha ujaribu tena.",
+  "@previewFailed": {
+    "description": "needs-review"
+  },
   "returnItem": "Rudisha bidhaa",
   "@returnItem": {
     "description": "needs-review"

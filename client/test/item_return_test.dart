@@ -6,6 +6,7 @@ import 'package:http/testing.dart';
 import 'package:ideal_invention/features/accounts/android_auth_api.dart';
 import 'package:ideal_invention/features/accounts/android_vault.dart';
 import 'package:ideal_invention/features/accounts/browser_auth_api.dart';
+import 'package:ideal_invention/features/sales/credit_preview.dart';
 import 'package:ideal_invention/features/sales/item_return.dart';
 import 'package:ideal_invention/features/sales/receipt.dart';
 
@@ -44,6 +45,92 @@ void main() {
         ),
         origin,
       );
+
+  test('Android verifies credit preview identity, bounds and zero debt on later refunds', () async {
+    final tokens = AndroidTokens('a' * 43, 'b' * 43);
+    const fields = {
+      'sale_id': sale,
+      'product_id': product,
+      'quantity_thousandths': '500',
+      'debt_reduction_cents': '0',
+      'refund_cents': '1275',
+      'cash_limit_cents': '1275',
+      'mpesa_limit_cents': '0',
+    };
+    Map<String, Object> change = {};
+    final api = AndroidAuthApi(
+      origin,
+      MockClient((r) async {
+        expect(r.method, 'GET');
+        expect(r.followRedirects, isFalse);
+        expect(r.headers['authorization'], 'Bearer ${tokens.access}');
+        final preview = r.url.path.endsWith('/return-preview/$product');
+        return http.Response(
+          jsonEncode(
+            preview
+                ? {...fields, ...change}
+                : {
+                    'id': sale,
+                    'kind': 'item_credit',
+                    'sold_at': '2026-12-31T23:01:02+00:00',
+                    'cash_cents': '1275',
+                    'credit_cents': '1275',
+                    'mpesa_cents': '0',
+                    'total_cents': '2550',
+                    'lines': [
+                      {
+                        'product_id': product,
+                        'name_en': 'Tea',
+                        'name_sw': 'Chai',
+                        'unit': 'kg',
+                        'quantity_thousandths': '1000',
+                        'unit_price_cents': '2550',
+                        'discount_cents': '0',
+                        'revenue_cents': '2550',
+                      },
+                    ],
+                  },
+          ),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }),
+    );
+    final receipt = await api.receipt(tokens, const ReceiptQuery(shop, sale));
+    final line = receipt.lines!.single;
+    final query = PreviewQuery(receipt, line, '0.5');
+    for (final bad in <Map<String, Object>>[
+      {'product_id': shop},
+      {'sale_id': shop},
+      {'quantity_thousandths': '501'},
+      {'refund_cents': '01275'},
+      {'refund_cents': 1275},
+      {'debt_reduction_cents': '1'},
+      {'cash_limit_cents': '1274'},
+      {'mpesa_limit_cents': '1'},
+      {'customer_id': shop},
+    ]) {
+      change = bad;
+      await expectLater(
+        api.previewReturn(tokens, query),
+        throwsA(isA<AuthFailure>()),
+      );
+    }
+    change = {};
+    final preview = await api.previewReturn(tokens, query);
+    ItemReturn build(String qty, CreditPreview? approved) => ItemReturn(
+      receipt,
+      line,
+      Disposition.discarded,
+      quantity: qty,
+      cash: '12.75',
+      mpesa: '0',
+      preview: approved,
+    );
+    expect(() => build('0.5', null), throwsFormatException);
+    expect(() => build('1', preview), throwsFormatException);
+    expect(build('0.5', preview).data['debt_reduction_cents'], '0');
+  });
 
   test(
     'permit cumulative cent differences without guessing prior returns',
