@@ -67,9 +67,20 @@ final class CreditDraft {
   const CreditDraft._(this._total, this._cash, this.unpaid);
   final BigInt _total, _cash, unpaid;
 
+  BigInt get total => _total;
+  BigInt get cashCents => _cash;
+
   static CreditDraft? parse(String amount, String cash, String mpesa) {
     try {
-      final total = positiveCents(amount);
+      return forTotal(positiveCents(amount), cash, mpesa);
+    } on FormatException {
+      return null;
+    }
+  }
+
+  static CreditDraft? forTotal(BigInt total, String cash, String mpesa) {
+    if (total <= BigInt.zero || total > maxSaleCents) return null;
+    try {
       final notes = nonnegativeCents(cash.isEmpty ? '0' : cash);
       final mobile = nonnegativeCents(mpesa.isEmpty ? '0' : mpesa);
       final unpaid = total - notes - mobile;

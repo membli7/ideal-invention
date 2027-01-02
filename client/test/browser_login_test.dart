@@ -1073,7 +1073,10 @@ void main() {
         await tap(t, sw ? 'Ongeza' : 'Add');
         final pay = sw ? 'Malipo' : 'Checkout';
         await tap(t, pay);
-        expect(find.text(sw ? 'Mkopo' : 'Credit'), findsNothing);
+        expect(
+          find.text(sw ? 'Mkopo' : 'Credit'),
+          owner ? findsOneWidget : findsNothing,
+        );
         expect(find.text(owner ? 'KES 22.90' : 'KES 22.95'), findsOneWidget);
         await tap(t, sw ? 'Gawa malipo' : 'Split payment');
         await t.enterText(find.byType(TextField), '10');
@@ -1144,6 +1147,90 @@ void main() {
         await tap(t, sw ? 'Mauzo mapya' : 'New sale');
         expect(find.text(writes.last['request_id']), findsNothing);
         expect(find.byType(TextField), findsOneWidget);
+      });
+
+      testWidgets('item credit checkout owner=$owner sw=$sw', (t) async {
+        signedIn = true;
+        final sales = <String>[];
+        var customers = 0;
+        http.Response json(Object body, [int status = 200]) => http.Response(
+          jsonEncode(body),
+          status,
+          headers: {'content-type': 'application/json'},
+        );
+        shops = (r) async {
+          final path = r.url.pathSegments.last;
+          if (path == 'shops') return page('Demo');
+          if (path == 'products')
+            return productList(owner: owner, hint: owner ? '1' : null);
+          if (path == 'customers') {
+            expect(owner, isTrue);
+            customers++;
+            return json({
+              'customers': [
+                {'id': other['id'], 'label': 'Demo B'},
+              ],
+              'next': null,
+            });
+          }
+          expect(path, 'items');
+          sales.add(r.body);
+          if (sales.length == 1) throw http.ClientException('lost');
+          return json({'id': jsonDecode(r.body)['request_id']}, 201);
+        };
+        await start(t, sw);
+        await tap(t, sw ? 'Maduka' : 'Shops');
+        await tap(t, 'Demo');
+        await tap(t, sw ? 'Mauzo ya haraka' : 'Quick sale');
+        await tap(t, sw ? 'Chagua bidhaa' : 'Choose items');
+        await tap(t, sw ? 'Maziwa' : 'Milk');
+        await t.enterText(find.byType(TextField).first, '0.5');
+        if (owner) await t.enterText(find.byType(TextField).last, '0.05');
+        await tap(t, sw ? 'Ongeza' : 'Add');
+        await tap(t, sw ? 'Malipo' : 'Checkout');
+        final credit = sw ? 'Mkopo' : 'Credit';
+        final save = sw ? 'Hifadhi mauzo' : 'Record sale';
+        expect(find.text(credit), owner ? findsOneWidget : findsNothing);
+        expect(customers, 0);
+        if (!owner) return;
+        await tap(t, credit);
+        await tap(t, 'Demo B');
+        final cash = find.widgetWithText(
+          TextField,
+          sw ? 'Pesa taslimu zilizopokelewa (KES)' : 'Cash received (KES)',
+        );
+        final mobile = find.widgetWithText(
+          TextField,
+          sw ? 'M-Pesa iliyopokelewa (KES)' : 'M-Pesa received (KES)',
+        );
+        await t.scrollUntilVisible(
+          cash,
+          120,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await settle(t);
+        await t.enterText(cash, '22.90');
+        await settle(t);
+        await tap(t, save);
+        expect(sales, isEmpty);
+        await t.enterText(cash, '2');
+        await t.enterText(mobile, '3.20');
+        await settle(t);
+        expect(find.textContaining('KES 17.70'), findsOneWidget);
+        await tap(t, save);
+        final body = jsonDecode(sales.single) as Map;
+        expect(body['customer_id'], other['id']);
+        expect(body['credit_cents'], '1770');
+        expect(body['cash_cents'], '200');
+        expect(body['mpesa_cents'], '320');
+        expect(body['lines'].single['discount_cents'], '5');
+        expect(sales.single, isNot(contains('Demo B')));
+        expect(find.text('Demo B'), findsNothing);
+        expect(find.textContaining('KES 17.70'), findsOneWidget);
+        await tap(t, sw ? 'Jaribu tena' : 'Try again');
+        expect(sales, hasLength(2));
+        expect(sales.last, sales.first);
+        expect(customers, 1);
       });
 
       testWidgets('credit checkout owner=$owner sw=$sw', (t) async {

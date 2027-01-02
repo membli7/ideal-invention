@@ -21,6 +21,7 @@ abstract interface class SaleRequest {
   BigInt get total;
   BigInt get cashCents;
   BigInt get mpesaCents;
+  BigInt get creditCents;
 }
 
 final _quantity = RegExp(r'^(0|[1-9][0-9]{0,12})(?:\.([0-9]{1,3}))?$');

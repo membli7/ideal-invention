@@ -76,15 +76,26 @@ class _AmountPanelState extends State<AmountPanel> {
     _mobile.clear();
   }
 
-  CreditDraft? get _creditDraft =>
-      CreditDraft.parse(_amount.text, _cash.text, _mobile.text);
+  CreditDraft? get _creditDraft {
+    final lines = _lines;
+    if (lines == null)
+      return CreditDraft.parse(_amount.text, _cash.text, _mobile.text);
+    final total = lines.fold<BigInt>(
+      BigInt.zero,
+      (sum, line) => sum + line.total,
+    );
+    return CreditDraft.forTotal(total, _cash.text, _mobile.text);
+  }
 
-  AmountSale _credit() {
+  SaleRequest _credit() {
     final customer = _customer;
     final draft = _creditDraft;
     if (draft == null || customer == null || widget.customers == null)
       throw const FormatException();
-    return draft.sale(widget.shop, customer.id);
+    final lines = _lines;
+    return lines == null
+        ? draft.sale(widget.shop, customer.id)
+        : ItemSale.credit(widget.shop, lines, customer.id, draft);
   }
 
   void _reset() {
@@ -113,7 +124,7 @@ class _AmountPanelState extends State<AmountPanel> {
       final lines = _lines;
       _sale ??= lines != null
           ? switch (_tender) {
-              _Tender.credit => throw const FormatException(),
+              _Tender.credit => _credit(),
               _Tender.cash => ItemSale.cash(widget.shop, lines),
               _Tender.mpesa => ItemSale.mpesa(widget.shop, lines),
               _Tender.split => ItemSale.split(widget.shop, lines, _cash.text),
@@ -195,7 +206,7 @@ class _AmountPanelState extends State<AmountPanel> {
       );
     }
     final directory = widget.customers;
-    if (_choosing && directory != null && lines == null) {
+    if (_choosing && directory != null) {
       return CustomerPicker(
         shop: widget.shop,
         directory: directory,
@@ -235,7 +246,7 @@ class _AmountPanelState extends State<AmountPanel> {
       _Tender.cash: l.openingCash,
       _Tender.mpesa: l.openingMpesa,
       _Tender.split: l.saleSplit,
-      if (lines == null && directory != null) _Tender.credit: l.saleCredit,
+      if (directory != null) _Tender.credit: l.saleCredit,
     };
     String money(BigInt cents) => l.kesAmount(formatStockCents(cents));
     return Scaffold(
@@ -384,7 +395,7 @@ class _AmountPanelState extends State<AmountPanel> {
                     money(sale.total),
                     style: Theme.of(context).textTheme.headlineSmall,
                   ),
-                  if (sale is AmountSale && sale.creditCents > BigInt.zero)
+                  if (sale.creditCents > BigInt.zero)
                     Text('${l.receiptUnpaid} · ${money(sale.creditCents)}'),
                   if (sale.cashCents > BigInt.zero)
                     Text('${l.openingCash} · ${money(sale.cashCents)}'),

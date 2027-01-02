@@ -7,6 +7,7 @@ import 'package:ideal_invention/features/accounts/android_auth_api.dart';
 import 'package:ideal_invention/features/accounts/android_vault.dart';
 import 'package:ideal_invention/features/accounts/browser_auth_api.dart';
 import 'package:ideal_invention/features/catalog/product_page.dart';
+import 'package:ideal_invention/features/sales/amount_sale.dart';
 import 'package:ideal_invention/features/sales/item_sale.dart';
 
 void main() {
@@ -37,6 +38,41 @@ void main() {
       ).products.single;
   final tea = product(id, '101');
   final half = SaleLine(tea, '0.5');
+
+  test('item credit must match the final discounted basket and customer', () {
+    final owner = product(id, '101', owner: true);
+    final line = SaleLine(owner, '0.5', discount: '0.01');
+    final full = CreditDraft.forTotal(line.total, '', '')!;
+    final sale = ItemSale.credit(shop, [line], second, full);
+    expect(sale.creditCents, BigInt.from(50));
+    expect(sale.cashCents, BigInt.zero);
+    expect(sale.mpesaCents, BigInt.zero);
+    expect(sale.data['credit_cents'], '50');
+    expect(sale.data['customer_id'], second);
+    expect(() => sale.data.clear(), throwsUnsupportedError);
+    expect(
+      () => ItemSale.credit(shop, [line], 'bad', full),
+      throwsFormatException,
+    );
+    expect(
+      () => ItemSale.credit(shop, [half], second, full),
+      throwsFormatException,
+    );
+    expect(
+      () => ItemSale.credit(shop, [SaleLine(tea, '0.49')], second, full),
+      throwsFormatException,
+    );
+    final staffLine = SaleLine(tea, '0.5');
+    final staffDraft = CreditDraft.forTotal(staffLine.total, '', '')!;
+    expect(
+      () => ItemSale.credit(shop, [staffLine], second, staffDraft),
+      throwsFormatException,
+    );
+    expect(CreditDraft.forTotal(line.total, '0.5', '0.01'), isNull);
+    expect(CreditDraft.forTotal(line.total, '', 'bad'), isNull);
+    expect(CreditDraft.forTotal(BigInt.zero, '', ''), isNull);
+    expect(CreditDraft.forTotal(BigInt.one << 63, '', ''), isNull);
+  });
 
   test('merge repeated units before rounding and reject stale or excessive quantities', () {
     final extended = half.addUnit(tea);

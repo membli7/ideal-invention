@@ -4202,3 +4202,32 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
 - Next reconcile CI and finish the owner item checkout in both languages.
   Verify lost-response retries, exact credit previews, staff exclusion
   and lock clearing before tackling credit returns.
+
+## 2027-01-02 · T8 · Owner item credit checkout
+
+- Verified main and the archived tree at 62ad361. Both hosted jobs
+  passed on 8c0ab4c in run 53240615069. Reconciled the API and client
+  diffs before applying the independently tested checkout work.
+- Four owner browser widget cases failed before the change. The new
+  item sale unit test could not construct credit. On the original UI
+  both Android item lock cases failed at customer selection, while the
+  existing amount cases passed. The old expectation of no credit on a
+  basket now explicitly requires it for owners and forbids it for staff.
+- Reused the localized picker and credit fields. Sum discounted line
+  cents, reject an invalid customer or changed total and keep the same
+  immutable body and request ID after an uncertain response. Editing
+  the basket clears the selection. Checked the diff for privacy and
+  integer precision. No new strings, schema changes or dependencies.
+- flutter test --no-pub and --platform chrome passed 15 focused cases
+  each. Chromium ran on isolated loopback without external fonts.
+  flutter test --coverage passed 155 tests in seven suites including
+  both languages at 320 by 568, Android lock and lost-response checks.
+  Flutter sales coverage was 902/946 lines, item_sale.dart 65/65.
+  The same checkout code produced the 50 API round trips above.
+- git diff --check and clean make check passed 86 tests, 537 subtests,
+  354 Flutter tests, web build, deployment checks, lint, strict types
+  and local scans. Daybreak unavailable. No physical timing or fluent
+  review. No real messages, payments or deployment.
+- Next reconcile hosted results and test return allocations across
+  debt and money received. Keep the payment-only service restricted
+  to fully paid original sales until atomic credit reversal exists.

@@ -383,8 +383,11 @@ The reverse migration refuses to remove stored credit history.
 
 ## T8 · Entering credit at checkout
 
-Only an owner who chooses Credit on an amount sale and selects a
-customer can submit a credit share. Show the customer ID alongside
+Only an owner who chooses Credit and selects a customer can submit
+a credit share on an amount or item sale. For a basket, calculate
+the unpaid amount from the sum of rounded, discounted lines. Clear
+the credit selection when editing the basket or switching away
+from credit. Show the customer ID alongside
 the label to distinguish duplicate names. A new reference is saved
 separately and remains available even if the owner cancels the sale.
 Keep the selection local to this shop and screen. Discard it on lock

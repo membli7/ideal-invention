@@ -494,31 +494,39 @@ void main() {
     },
   );
   for (final sw in [true, false]) {
-    testWidgets('lock removes credit choice sw=$sw', (t) async {
-      await start(t, sw ? 'sw' : 'en');
-      await submit(t, phone);
-      await submit(t, code);
-      await submit(t, pin);
-      await authorize(t);
-      for (final title in [
-        sw ? 'Maduka' : 'Shops',
-        'Duka',
-        sw ? 'Mauzo ya haraka' : 'Quick sale',
-        sw ? 'Mkopo' : 'Credit',
-        'Private B',
-      ]) {
-        final target = find.text(title);
-        await t.ensureVisible(target);
-        await t.pump();
-        await t.tap(target);
-        await t.pumpAndSettle();
-      }
-      expect(find.textContaining('Private B'), findsWidgets);
-      await resume(t);
-      expect(find.textContaining('Private B'), findsNothing);
-      await authorize(t);
-      expect(find.textContaining('Private B'), findsNothing);
-    });
+    for (final items in [false, true]) {
+      testWidgets('lock removes credit choice sw=$sw items=$items', (t) async {
+        await start(t, sw ? 'sw' : 'en');
+        await submit(t, phone);
+        await submit(t, code);
+        await submit(t, pin);
+        await authorize(t);
+        for (final title in [
+          sw ? 'Maduka' : 'Shops',
+          'Duka',
+          sw ? 'Mauzo ya haraka' : 'Quick sale',
+          if (items) ...[
+            sw ? 'Chagua bidhaa' : 'Choose items',
+            sw ? 'Maziwa' : 'Milk',
+            sw ? 'Ongeza' : 'Add',
+            sw ? 'Malipo' : 'Checkout',
+          ],
+          sw ? 'Mkopo' : 'Credit',
+          'Private B',
+        ]) {
+          final target = find.text(title);
+          await t.ensureVisible(target);
+          await t.pump();
+          await t.tap(target);
+          await t.pumpAndSettle();
+        }
+        expect(find.textContaining('Private B'), findsWidgets);
+        await resume(t);
+        expect(find.textContaining('Private B'), findsNothing);
+        await authorize(t);
+        expect(find.textContaining('Private B'), findsNothing);
+      });
+    }
     for (final returning in ['none', 'editing', 'discarded', 'reopened']) {
       testWidgets('lock removes item receipt sw=$sw returning=$returning', (
         t,
