@@ -23,7 +23,7 @@ from shops.creation import create_shop
 from shops.permissions import Action
 from shops.scope import shop_scope
 
-from .models import AmountSaleRecord, Sale
+from .models import AmountSaleRecord, ItemReturn, Sale, SaleLine
 
 if TYPE_CHECKING:
     from django.test.client import _MonkeyPatchedWSGIResponse
@@ -396,6 +396,77 @@ class SaleHttpTests(SimpleTestCase):
             self.assertEqual(JournalRecord.objects.filter(shop_id=self.shop).count(), 1)
             self.assertEqual(StockMovement.objects.filter(shop_id=self.shop).count(), 1)
 
+    def test_credit_returns_require_exact_debt_and_protect_retries(self) -> None:
+        body = self.item_credit_body()
+        self.assertEqual(self.post(body, self.token).status_code, 201)
+        self.path = f"/shops/{self.shop}/sales/returns"
+        with shop_scope(self.owner, self.shop, Action.MANAGE_LEDGER):
+            product = SaleLine.objects.get(shop_id=self.shop).product_id
+        first = {
+            "request_id": str(uuid4()),
+            "sale_id": body["request_id"],
+            "product_id": str(product),
+            "quantity_thousandths": "500",
+            "cash_cents": "0",
+            "mpesa_cents": "125",
+            "debt_reduction_cents": "1150",
+            "disposition": "resalable",
+        }
+        for token, status in ((None, 401), (self.attendant, 403), (self.outside, 404)):
+            denied = self.post(first, token)
+            self.assertEqual((denied.status_code, denied.content), (status, b""))
+        other = create_shop(self.owner, uuid4(), "Other")
+        hidden = self.post(first, self.token, path=f"/shops/{other}/sales/returns")
+        self.assertEqual((hidden.status_code, hidden.content), (404, b""))
+        for invalid in (None, True, 1150, "01150", "-1", "1151", "9223372036854775808"):
+            with self.subTest(invalid=invalid):
+                denied = self.post(
+                    {**first, "debt_reduction_cents": invalid}, self.token
+                )
+                self.assertEqual((denied.status_code, denied.content), (400, b""))
+        for change in (
+            {"customer_id": body["customer_id"]},
+            {"debt_id": body["request_id"]},
+            {"debt_reduction_cents": "1149", "cash_cents": "1"},
+            {"mpesa_cents": "124"},
+        ):
+            self.assertEqual(
+                self.post({**first, **change}, self.token).status_code, 400
+            )
+        with shop_scope(self.owner, self.shop, Action.MANAGE_LEDGER):
+            self.assertFalse(ItemReturn.objects.filter(shop_id=self.shop).exists())
+        final = {
+            **first,
+            "request_id": str(uuid4()),
+            "disposition": "discarded",
+            "cash_cents": "1275",
+            "mpesa_cents": "0",
+            "debt_reduction_cents": "0",
+        }
+        for part in (first, final, first, final):
+            response = self.post(part, self.token)
+            self.assertEqual(response.status_code, 201)
+            self.assertEqual(response.json(), {"id": part["request_id"]})
+            self.assertIn("no-store", response["Cache-Control"])
+            omitted = {k: v for k, v in part.items() if k != "debt_reduction_cents"}
+            self.assertEqual(self.post(omitted, self.token).status_code, 409)
+        changed = {**first, "debt_reduction_cents": "0"}
+        self.assertEqual(self.post(changed, self.token).status_code, 409)
+        with shop_scope(self.owner, self.shop, Action.MANAGE_LEDGER):
+            debt = DebtEntry.objects.get(shop_id=self.shop)
+            self.assertEqual(debt.cents, 1150)
+            self.assertCountEqual(
+                ItemReturn.objects.filter(shop_id=self.shop).values_list(
+                    "debt_id", "debt_cents"
+                ),
+                [(debt.pk, 1150), (debt.pk, 0)],
+            )
+            self.assertEqual(
+                JournalRecord.objects.filter(shop_id=self.shop, event="return").count(),
+                2,
+            )
+            self.assertEqual(StockMovement.objects.filter(shop_id=self.shop).count(), 2)
+
     def test_reject_item_injection_and_ambiguous_json(self) -> None:
         self.path = f"/shops/{self.shop}/sales/items"
         product = create_product(self.owner, self.shop, details())
@@ -557,6 +628,8 @@ class SaleHttpTests(SimpleTestCase):
                 self.assertEqual(
                     self.post({**payload, **changed}, self.token).status_code, 400
                 )
+        wrong_shape = {**payload, "debt_reduction_cents": "0"}
+        self.assertEqual(self.post(wrong_shape, self.token).status_code, 409)
         for _ in range(2):
             response = self.post(payload, self.token)
             self.assertEqual(response.status_code, 201)

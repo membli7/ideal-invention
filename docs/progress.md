@@ -4306,3 +4306,26 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
   with explicit debt_reduction_cents, including zero. Reject payment-only
   credit retries and check actual cash and M-Pesa amounts. Then provide
   an owner preview and confirmation in both languages. T8 remains open.
+
+## 2027-01-02 · T8 · Confirm debt reduction on the owner returns API
+
+- Verified b3bee2e on main by head and archive tree. Hosted check and
+  Android still running. Require explicit nonnegative reduction on
+  credit returns only, even after the debt is cleared. No inferred
+  payout, customer ID or debt ID from the caller. No payment initiated.
+- Restricted Django sales.http_checks initially failed twice with 400
+  for the new shape. Added strict parsing and dispatch to the locked
+  credit service. Verified both half returns and later retries, missing
+  and changed reductions, staff and cross-shop denials and no duplicate
+  stock or journal. Original receipt and debt stay unchanged.
+- 31 focused PostgreSQL tests passed. Fresh migrate, migration drift,
+  59 account tests and 218 application-role tests passed. Clean make
+  check passed 91 tests, 585 subtests, 354 Flutter tests, web build,
+  types, deploy settings and local scans. Reviewed diff and compared
+  the clean checkout tree with the index. Only progress differed.
+  Rechecked docs, git diff --check and Gitleaks including the synthetic
+  probe. No migrations or dependencies added. Daybreak out of credits.
+- Next verify hosted CI and provide an owner-only read-only preview
+  of the exact reduction, money out and per-account limits for the
+  requested quantity, including earlier returns and stale previews.
+  Then wire explicit confirmation in en and sw. T8 remains open.

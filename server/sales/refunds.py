@@ -244,6 +244,7 @@ def return_receipt_item(
     disposition: object,
     cash: int,
     mpesa: int,
+    reduction: int | None = None,
 ) -> UUID:
     """An original receipt uniquely identifies a line by product within the shop."""
     if disposition == "resalable":
@@ -259,4 +260,16 @@ def return_receipt_item(
         ).first()
         if line is None:
             raise ShopNotVisible
+    if reduction is not None:
+        return record_credit_return(
+            user,
+            shop_id,
+            key,
+            line.id,
+            quantity,
+            resalable=disposition == "resalable",
+            cash=cash,
+            mpesa=mpesa,
+            reduction=reduction,
+        )
     return operation(user, shop_id, key, line.id, quantity, cash=cash, mpesa=mpesa)

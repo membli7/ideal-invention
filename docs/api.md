@@ -550,13 +550,21 @@ POST `/shops/{shop_id}/sales/returns` requires an active owner. Send JSON
 up to 2,048 bytes, without query fields. Authenticate using the existing
 browser or Android flow. Use a fresh UUIDv4 `request_id` per operation
 and retry with the identical body. The response contains only `id`.
-Only fully paid original sales are eligible. An `item_credit` sale
-returns 409 even if the proposed refund fits the paid share. This
-operation cannot reverse a customer debt.
+The original item receipt determines which fields the owner must confirm.
+A payment-only request for an `item_credit` sale returns 409. Including
+a debt reduction on a fully paid sale also returns 409.
 
 - Use the original `sale_id` and `product_id` UUIDs from an item receipt.
 - Provide positive `quantity_thousandths` and nonnegative `cash_cents`
   and `mpesa_cents` as canonical digit strings.
+- For `item_credit` only, include `debt_reduction_cents` as a canonical
+  digit string, even when it is `"0"`. The return reduces the remaining
+  debt on the original sale first. Only the balance can be paid out,
+  within the remaining amounts for each tender across the entire receipt.
+  The server checks all three amounts. Never supply debt or customer IDs.
+  For example, a return worth 1275 cents against 1150 cents outstanding
+  can reduce debt by 1150 and refund 125 via M-Pesa if available. The
+  original receipt remains unchanged.
 - Set `disposition` to `resalable` to restore stock or `discarded` to
   record goods that cannot be resold. The server derives cost and checks
   the refund against cumulative quantity, discount and remaining tender.

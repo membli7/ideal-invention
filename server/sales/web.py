@@ -68,14 +68,16 @@ def _items(user: User, shop: UUID, key: UUID, data: Payload) -> UUID:
 
 
 def _return_item(user: User, shop: UUID, key: UUID, data: Payload) -> UUID:
-    if data.keys() != {
+    fields = {
         "sale_id",
         "product_id",
         "quantity_thousandths",
         "cash_cents",
         "mpesa_cents",
         "disposition",
-    }:
+    }
+    credit = data.keys() == fields | {"debt_reduction_cents"}
+    if not credit and data.keys() != fields:
         raise ValueError
     units = data["quantity_thousandths"]
     if not isinstance(units, str) or not re.fullmatch(r"[1-9][0-9]{0,15}", units):
@@ -88,6 +90,7 @@ def _return_item(user: User, shop: UUID, key: UUID, data: Payload) -> UUID:
         request_uuid(data["product_id"]),
         Decimal(f"{units}e-3"),
         disposition=data["disposition"],
+        reduction=_cents(data["debt_reduction_cents"]) if credit else None,
         cash=_cents(data["cash_cents"]),
         mpesa=_cents(data["mpesa_cents"]),
     )
