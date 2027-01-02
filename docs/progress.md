@@ -4231,3 +4231,39 @@ bounded replies, and denial of overlapping or ambiguous refresh attempts.
 - Next reconcile hosted results and test return allocations across
   debt and money received. Keep the payment-only service restricted
   to fully paid original sales until atomic credit reversal exists.
+
+## 2027-01-02 · T8 · Credit return allocation, calculation only
+
+- Verified main at 2c8c271 and the downloaded tree. Checked the
+  receipt, payment, return and journal constraints. Documented a
+  working assumption in accounting.md and questions.md. Reduce the
+  outstanding debt on that sale first. The owner specifies any money
+  actually refunded. Never allocate against another receipt or infer
+  a payment. No change to posting, public routes or the refund guard.
+- python -m pytest -q tests/test_credit_returns.py first failed importing
+  plan_credit_return. Corrected Ruff C408 in the fixture. With the
+  existing sale return suite, 10 tests and 48 subtests passed. Strict
+  mypy passed. Reviewed the diff for overflow, invalid cents, exhausted
+  tender, unknown cost and partial allocations crossing the debt limit.
+- First standalone oracle lacked Django settings. Reran with the test
+  settings and Decimal half-up at precision 80, seed 20270102. Across
+  10,000 synthetic sales, all 33,987 cumulative allocations matched and
+  each additional one-cent payout was refused. No debt or tender left
+  after a complete return.
+- Isolated PostgreSQL 19 fresh migrate, migration drift, 59 account
+  and 212 restricted tests passed. Clean make check passed 91 tests,
+  585 subtests, 354 Flutter tests, web build, deployment checks, strict
+  types and local scans. Compared the checked tree with the index.
+  Only the progress log differed. Rechecked docs, secrets and git diff
+  --check. No schema, dependency or localization changes. Daybreak
+  reported credits_exhausted. No physical timings or fluent review.
+- GitHub Actions snapshot before this push
+  - 62ad361 android in_progress, check success
+  - 2c8c271 check in_progress, android in_progress
+- Next reconcile hosted CI, then write restricted PostgreSQL tests
+  for an append-only debt reduction linked to the original shop,
+  customer, sale and return. Exercise a resalable return with cash,
+  M-Pesa, receivable, sales returns, inventory and COGS. The current
+  return journal allows five entries and this case needs six. Verify
+  balanced posting, concurrent retries, rollback, shop isolation and
+  migration safety before opening any credit return path. T8 is open.

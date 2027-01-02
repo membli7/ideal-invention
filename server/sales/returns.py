@@ -43,3 +43,39 @@ def allocated_cents(cents: int, total: int, start: int, end: int) -> int:
     ):
         raise ValueError
     return rounded_ratio(cents, end, total) - rounded_ratio(cents, start, total)
+
+
+@dataclass(frozen=True, slots=True)
+class CreditReturnPlan:
+    debt_reduction: int
+    cash: int
+    mpesa: int
+
+    @property
+    def money_out(self) -> int:
+        return self.cash + self.mpesa
+
+
+def plan_credit_return(
+    refund: int,
+    *,
+    outstanding: int,
+    cash_left: int,
+    mpesa_left: int,
+    cash: int,
+    mpesa: int,
+) -> CreditReturnPlan:
+    """Use the allocated line share and remaining balances of one locked sale.
+
+    The owner records the actual money returned. Only the server can
+    supply the outstanding debt and unrefunded tender limits.
+    """
+    values = (refund, outstanding, cash_left, mpesa_left, cash, mpesa)
+    if any(type(value) is not int or not 0 <= value < 2**63 for value in values):
+        raise ValueError
+    if outstanding + cash_left + mpesa_left >= 2**63:
+        raise ValueError
+    reduction = min(outstanding, refund)
+    if cash > cash_left or mpesa > mpesa_left or cash + mpesa != refund - reduction:
+        raise ValueError
+    return CreditReturnPlan(reduction, cash, mpesa)

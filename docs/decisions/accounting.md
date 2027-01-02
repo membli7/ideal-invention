@@ -421,3 +421,26 @@ with the journal ID and sale date. Preserve unknown costs on the lines.
 The customer policy applies to item reads and inserts in addition to
 existing shop and actor policies. Rolling back the migration requires
 that no itemised credit history would be discarded.
+
+## T8 · Planning a return against credit
+
+Working assumption for the pilot. Apply a return to the outstanding
+debt on that sale first. This avoids a cash payout for goods the
+customer has yet to pay for. A 1,250-cent return with 550 cents still
+due reduces the debt by 550 cents and requires exactly 700 cents back
+in actual payments. The owner specifies the cash and M-Pesa amounts.
+Never infer a transfer, initiate a payment or treat debt relief as
+money leaving the shop.
+
+Use the original discounted line's cumulative return allocation once.
+Read the outstanding amount and remaining cash and M-Pesa limits from
+the same locked sale across all its lines. Never use the customer's
+other debts. Reject a refund above either remaining tender or an
+allocation that does not add up. A zero-cent return can still affect
+stock. Preserve unknown cost independently of the tender calculation.
+
+This calculation alone posts nothing. Keep payment-only returns closed
+to credit sales. Before enabling them, require an append-only reduction
+tied to the original debt, stock and journal updates in one transaction,
+plus database enforcement and replay tests. T13 must account for any
+repayments before computing the outstanding amount and refund limits.
